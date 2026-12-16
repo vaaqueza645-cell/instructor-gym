@@ -1,0 +1,310 @@
+// El instructor: arma la rutina, decide series, repeticiones, descansos y cuándo subir el peso.
+// Es lógica pura (sin pantalla ni internet) para poder probarla por separado.
+import { EJERCICIOS, POR_ID, EQUIPO_CASA, tipoCarga } from './ejercicios.js';
+
+const EQ_GYM = ['mancuernas', 'banda', 'barraDom', 'kettlebell', 'banco', 'barra', 'rack', 'polea', 'maquina', 'cardioMaq'];
+
+export const OBJETIVOS = {
+  musculo: { n: 'Ganar músculo', d: 'Más volumen, pesos medios' },
+  fuerza:  { n: 'Ser más fuerte', d: 'Pesos altos, descansos largos' },
+  grasa:   { n: 'Bajar grasa', d: 'Fuerza más cardio, ritmo ágil' },
+  salud:   { n: 'Salud y energía', d: 'Cuerpo completo, sin excesos' },
+};
+export const NIVELES = {
+  1: { n: 'Recién empiezo', d: 'Menos de 6 meses entrenando' },
+  2: { n: 'Ya tengo base', d: 'De 6 meses a 2 años' },
+  3: { n: 'Avanzado', d: 'Más de 2 años constante' },
+};
+export const MOLESTIAS = { rodilla: 'Rodilla', espalda: 'Espalda baja', hombro: 'Hombro', muneca: 'Muñeca' };
+
+const SESIONES = {
+  completoA: { n: 'Cuerpo completo A', zona: 'todo', s: ['sentadilla', 'empujeH', 'jalonH', 'bisagra', 'core', 'empujeV', 'biceps', 'pantorrilla'] },
+  completoB: { n: 'Cuerpo completo B', zona: 'todo', s: ['bisagra', 'jalonV', 'empujeV', 'zancada', 'core', 'empujeH', 'triceps', 'lateral'] },
+  completoC: { n: 'Cuerpo completo C', zona: 'todo', s: ['zancada', 'empujeH', 'jalonV', 'gluteo', 'core', 'lateral', 'jalonH', 'triceps'] },
+  altoA:  { n: 'Tren superior A', zona: 'arriba', s: ['empujeH', 'jalonH', 'empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior'] },
+  bajoA:  { n: 'Tren inferior A', zona: 'abajo', s: ['sentadilla', 'bisagra', 'zancada', 'femoral', 'pantorrilla', 'core', 'gluteo'] },
+  altoB:  { n: 'Tren superior B', zona: 'arriba', s: ['jalonV', 'empujeV', 'jalonH', 'empujeH', 'apertura', 'triceps', 'biceps', 'posterior'] },
+  bajoB:  { n: 'Tren inferior B', zona: 'abajo', s: ['bisagra', 'sentadilla', 'gluteo', 'cuadriceps', 'pantorrilla', 'core', 'zancada'] },
+  empuje: { n: 'Empuje', zona: 'arriba', s: ['empujeH', 'empujeV', 'empujeH', 'lateral', 'triceps', 'apertura', 'triceps'] },
+  jalon:  { n: 'Jalón', zona: 'arriba', s: ['jalonV', 'jalonH', 'posterior', 'biceps', 'jalonH', 'biceps', 'core'] },
+  pierna: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'bisagra', 'zancada', 'cuadriceps', 'femoral', 'pantorrilla', 'core'] },
+};
+const REPARTO = {
+  1: ['completoA', 'completoB', 'completoC'],
+  2: ['completoA', 'completoB'],
+  3: ['completoA', 'completoB', 'completoC'],
+  4: ['altoA', 'bajoA', 'altoB', 'bajoB'],
+  5: ['altoA', 'bajoA', 'empuje', 'jalon', 'pierna'],
+  6: ['empuje', 'jalon', 'pierna', 'empuje', 'jalon', 'pierna'],
+  7: ['empuje', 'jalon', 'pierna', 'empuje', 'jalon', 'pierna'],
+};
+const PRINCIPAL = new Set(['sentadilla', 'bisagra', 'empujeH', 'empujeV', 'jalonH', 'jalonV', 'zancada']);
+const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
+  femoral: ['bisagra', 'gluteo'], cuadriceps: ['sentadilla', 'zancada'], apertura: ['empujeH'], lateral: ['empujeV'],
+  posterior: ['jalonH'], jalonV: ['jalonH'], empujeV: ['lateral', 'empujeH'], bisagra: ['gluteo', 'femoral'],
+  sentadilla: ['gluteo'], zancada: ['gluteo'], triceps: ['empujeH'], empujeH: ['empujeV'], jalonH: ['jalonV'], biceps: ['jalonH'],
+};
+const COMPLEMENTO = {
+  arriba: ['core', 'posterior', 'lateral', 'biceps', 'triceps', 'jalonV', 'core', 'gluteo'],
+  abajo: ['core', 'gluteo', 'femoral', 'pantorrilla', 'core', 'posterior'],
+  todo: ['gluteo', 'posterior', 'pantorrilla', 'biceps', 'triceps', 'core'],
+};
+const NOMBRE_PATRON = {
+  sentadilla: 'Sentadilla', bisagra: 'Cadera y parte de atrás', zancada: 'Una pierna', gluteo: 'Glúteos', femoral: 'Isquiotibiales',
+  cuadriceps: 'Cuádriceps', pantorrilla: 'Pantorrillas', empujeH: 'Empuje al frente', empujeV: 'Empuje hacia arriba', jalonH: 'Jalón al cuerpo',
+  jalonV: 'Jalón desde arriba', apertura: 'Pecho', lateral: 'Hombro lateral', posterior: 'Hombro posterior', biceps: 'Bíceps',
+  triceps: 'Tríceps', core: 'Abdomen', cardio: 'Cardio', calentar: 'Calentamiento', estirar: 'Estiramiento',
+};
+export const nombrePatron = s => NOMBRE_PATRON[s] || s;
+
+/* ---------- equipo y selección ---------- */
+export function equipoDisponible(perfil, lugar) {
+  return lugar === 'gym' ? EQ_GYM : (perfil.equipo || []).filter(x => EQUIPO_CASA.includes(x));
+}
+export function puedeHacer(e, equipo, perfil) {
+  return e.eq.every(x => equipo.includes(x))
+    && !e.evita.some(m => (perfil.molestias || []).includes(m))
+    && !(perfil.vetados || []).includes(e.id);
+}
+function puntaje(e, perfil, lugar) {
+  let p = e.pref || 0;
+  if (e.eq.length) p += lugar === 'gym' ? 4 : 3;            // aprovecha el equipo que hay
+  if (lugar === 'gym' && perfil.nivel === 1 && (e.eq.includes('maquina') || e.eq.includes('polea'))) p += 1.5;
+  if (lugar === 'gym' && e.eq.length === 1 && e.eq[0] === 'banda') p -= 3;  // en el gym hay mejores opciones
+  if (lugar === 'casa' && e.eq.length === 1 && e.eq[0] === 'banda') p -= 0.8; // con mancuernas es más fácil medir el avance
+  if (perfil.objetivo === 'fuerza' && e.eq.includes('barra')) p += 3;
+  p -= Math.abs(perfil.nivel - e.nivel) * 1.2;
+  if (e.seg && e.slot !== 'core' && e.slot !== 'cardio') p -= 2;
+  return p;
+}
+export function candidatos(slot, perfil, lugar, usados = []) {
+  const eq = equipoDisponible(perfil, lugar);
+  return EJERCICIOS
+    .filter(e => e.slot === slot && e.nivel <= perfil.nivel && !usados.includes(e.id) && puedeHacer(e, eq, perfil))
+    .map(e => ({ e, p: puntaje(e, perfil, lugar) }))
+    .sort((a, b) => b.p - a.p || a.e.id.localeCompare(b.e.id))
+    .map(x => x.e);
+}
+// Reemplazos para cuando la máquina está ocupada o algo no gusta
+export function alternativas(ejId, perfil, lugar, usados = []) {
+  const e = POR_ID[ejId];
+  const propios = candidatos(e.slot, perfil, lugar, [...usados, ejId]);
+  const extra = (RESPALDO[e.slot] || []).flatMap(s => candidatos(s, perfil, lugar, [...usados, ejId]).slice(0, 2));
+  return [...propios, ...extra].slice(0, 10);
+}
+function elegir(slot, perfil, lugar, usados, giro) {
+  const swap = (perfil.cambios || {})[`${lugar}:${slot}:${giro % 6}`];
+  if (swap && !usados.includes(swap) && POR_ID[swap] && puedeHacer(POR_ID[swap], equipoDisponible(perfil, lugar), perfil)) return POR_ID[swap];
+  for (const s of [slot, ...(RESPALDO[slot] || [])]) {
+    const c = candidatos(s, perfil, lugar, usados);
+    if (c.length) {
+      // Rota solo entre los que están casi empatados con el mejor
+      const mejor = puntaje(c[0], perfil, lugar);
+      const top = c.filter(x => mejor - puntaje(x, perfil, lugar) <= 1.5).slice(0, 3);
+      return top[giro % top.length];
+    }
+  }
+  return null;
+}
+
+/* ---------- series, repeticiones, descanso ---------- */
+export function semanaDelPlan(perfil, ahora = Date.now()) {
+  return Math.max(0, Math.floor((ahora - (perfil.inicio || ahora)) / 6048e5));
+}
+export const esDescarga = (perfil, ahora) => perfil.nivel > 1 && semanaDelPlan(perfil, ahora) % 6 === 5;
+
+export function dosis(e, perfil, descarga = false) {
+  const fuerte = PRINCIPAL.has(e.slot), cargable = e.eq.some(x => ['barra', 'mancuernas', 'maquina', 'polea', 'kettlebell'].includes(x));
+  const n = perfil.nivel;
+  let sets, rep, desc;
+  switch (perfil.objetivo) {
+    case 'fuerza':
+      if (fuerte && cargable) { sets = n === 1 ? 3 : 4; rep = n === 1 ? [6, 8] : e.eq.includes('barra') ? [4, 6] : [6, 10]; desc = n === 1 ? 120 : 165; }
+      else { sets = 3; rep = [8, 12]; desc = 90; }
+      break;
+    case 'grasa': sets = 3; rep = fuerte ? [10, 12] : [12, 15]; desc = fuerte ? 60 : 45; break;
+    case 'salud': sets = n === 1 ? 2 : 3; rep = [10, 12]; desc = 60; break;
+    default: sets = fuerte && n > 1 ? 4 : 3; rep = fuerte ? [8, 12] : [10, 15]; desc = fuerte ? 90 : 60;
+  }
+  if (!cargable && fuerte) rep = [8, 15];
+  if (['pantorrilla', 'gluteo'].includes(e.slot) && !e.eq.includes('barra')) rep = [12, 20];
+  if (e.slot === 'core') { rep = [10, 15]; desc = 45; sets = Math.min(sets, 3); }
+  if (e.slot === 'cardio') { sets = e.unaSerie ? 1 : 3; desc = 30; }
+  if (e.reps) rep = e.reps;
+  if (descarga && !e.unaSerie) sets = Math.max(2, sets - 1);
+  return { sets, rep, seg: e.seg || 0, desc };
+}
+const preparar = e => e.unaSerie ? 60 : (tipoCarga(e) === 'barra' ? 60 : 30);
+export function segundosDe(it) {
+  const e = POR_ID[it.id], lados = e.uni ? 2 : 1;
+  const trabajo = it.seg ? it.seg * lados : ((it.rep[0] + it.rep[1]) / 2) * 3 * lados;
+  if (it.tipo !== 'fuerza') return trabajo + 8;
+  return preparar(e) + it.sets * trabajo + (it.sets - 0.5) * it.desc;
+}
+export const minutosDe = items => Math.round(items.reduce((a, it) => a + segundosDe(it), 0) / 60);
+
+/* ---------- sesión del día ---------- */
+export const repartoDe = perfil => REPARTO[Math.max(1, (perfil.dias || [1, 3, 5]).length)];
+
+function movilidad(slot, zona, perfil, cuantos) {
+  const l = EJERCICIOS.filter(e => e.slot === slot && puedeHacer(e, [], perfil));
+  const orden = [...l.filter(e => e.zona === zona), ...l.filter(e => e.zona === 'todo' && zona !== 'todo'), ...l.filter(e => zona === 'todo' && e.zona !== 'todo')];
+  return orden.slice(0, cuantos);
+}
+const itemMov = (e, tipo) => ({ id: e.id, tipo, sets: 1, rep: null, seg: e.seg, desc: 0 });
+
+export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.now() }) {
+  const reparto = repartoDe(perfil), pos = indice % reparto.length, clave = reparto[pos], ses = SESIONES[clave];
+  const descarga = esDescarga(perfil, ahora), bloque = Math.floor(semanaDelPlan(perfil, ahora) / 6);
+  const corto = minutos <= 25;
+  const cal = movilidad('calentar', ses.zona, perfil, corto ? 2 : 4).sort((a, b) => (b.id === 'c-marcha') - (a.id === 'c-marcha')).map(e => itemMov(e, 'calentar'));
+  const est = movilidad('estirar', ses.zona, perfil, corto ? 1 : 3).map(e => itemMov(e, 'estirar'));
+  const quiereCardio = perfil.objetivo === 'grasa' || (perfil.objetivo === 'salud' && minutos >= 30);
+
+  let cardio = null;
+  if (quiereCardio) {
+    const c = candidatos('cardio', perfil, lugar);
+    const cortos = c.filter(e => minutos >= 40 || !e.unaSerie), buenos = cortos.length ? cortos : c;
+    const e = buenos[(indice + bloque) % Math.max(1, Math.min(3, buenos.length))];
+    if (e) cardio = { id: e.id, tipo: 'fuerza', slot: 'cardio', ...dosis(e, perfil, descarga) };
+  }
+  const tope = minutos * 60;
+  const fijos = [...cal, ...est, ...(cardio ? [cardio] : [])].reduce((a, it) => a + segundosDe(it), 0);
+  const fuerza = [], usados = [], visto = {};
+  let total = fijos;
+  const agregar = (slot, estricto) => {
+    // "giro" distingue A/B y la 2.ª aparición del mismo patrón, y cambia cada bloque de 6 semanas
+    visto[slot] = (visto[slot] || 0) + 1;
+    const giro = bloque + pos + (visto[slot] - 1);
+    const e = elegir(slot, perfil, lugar, usados, giro);
+    if (!e) return;
+    const it = { id: e.id, tipo: 'fuerza', slot, giro: giro % 6, ...dosis(e, perfil, descarga) };
+    if (corto && it.sets > 2) it.sets = fuerza.length < 1 ? 3 : 2;
+    let s = segundosDe(it);
+    if (total + s > tope + 90 && (estricto || fuerza.length >= 3)) { // prueba con una serie menos antes de descartarlo
+      if (it.sets > 2) { it.sets--; s = segundosDe(it); }
+      if (total + s > tope + 90) return;
+    }
+    total += s; usados.push(e.id); fuerza.push(it);
+  };
+  for (const slot of ses.s) if (fuerza.length < 8) agregar(slot);
+  // Los tres primeros entran siempre: si la sesión se pasó, recorta series empezando por el último
+  for (let v = 0; v < 3 && total > tope + 120; v++) for (const it of [...fuerza].reverse()) {
+    if (total <= tope + 120 || it.sets <= 2) continue;
+    total -= segundosDe(it); it.sets--; total += segundosDe(it);
+  }
+  while (total > tope + 240 && fuerza.length > 2) total -= segundosDe(fuerza.pop());
+  // Si sobra tiempo: una serie más en los principales y luego ejercicios de complemento
+  if (!descarga) for (const it of fuerza) {
+    if (!PRINCIPAL.has(it.slot) || it.sets >= 4 + (perfil.nivel > 1)) continue;
+    const mas = segundosDe({ ...it, sets: it.sets + 1 }) - segundosDe(it);
+    if (total + mas <= tope - 60) { it.sets++; total += mas; }
+  }
+  for (const slot of COMPLEMENTO[ses.zona]) if (tope - total > 300 && fuerza.length < 9) agregar(slot, true);
+  return { clave, nombre: ses.n, lugar, minutos, descarga, items: [...cal, ...fuerza, ...(cardio ? [cardio] : []), ...est] };
+}
+
+/* ---------- sesiones rápidas ---------- */
+export const RAPIDAS = {
+  express: { n: 'Express 15 minutos', d: 'Cuerpo completo, sin equipo' },
+  hiit:    { n: 'Cardio por intervalos', d: '30 segundos fuerte, 30 suave' },
+  abdomen: { n: 'Abdomen', d: 'Corto y sin equipo' },
+  movil:   { n: 'Movilidad y estirar', d: 'Para días de descanso' },
+};
+export function armarRapida(tipo, perfil, giro = 0) {
+  const rota = (slot, n) => {
+    const c = candidatos(slot, perfil, 'casa').filter(e => !e.eq.length);
+    return Array.from({ length: Math.min(n, c.length) }, (_, i) => c[(giro + i) % c.length]);
+  };
+  const cal = n => movilidad('calentar', 'todo', perfil, n).map(e => itemMov(e, 'calentar'));
+  const est = n => movilidad('estirar', 'todo', perfil, n).map(e => itemMov(e, 'estirar'));
+  const it = (e, o) => ({ id: e.id, tipo: 'fuerza', slot: e.slot, ...dosis(e, perfil), ...o });
+  let items;
+  if (tipo === 'express') items = [...cal(2), ...['sentadilla', 'empujeH', 'gluteo', 'jalonH', 'core'].flatMap(s => rota(s, 1)).map(e => it(e, { sets: 2, desc: 30 })), ...est(1)];
+  else if (tipo === 'hiit') items = [...cal(3), ...rota('cardio', 5).map(e => it(e, { sets: 3, seg: 30, desc: 30 })), ...est(2)];
+  else if (tipo === 'abdomen') items = [...cal(1), ...rota('core', 4).map(e => it(e, { sets: 2, desc: 30 })), ...est(1)];
+  else items = [...cal(4), ...EJERCICIOS.filter(e => e.slot === 'estirar' && puedeHacer(e, [], perfil)).map(e => itemMov(e, 'estirar'))];
+  return { clave: 'rapida:' + tipo, nombre: RAPIDAS[tipo].n, lugar: 'casa', rapida: true, items };
+}
+
+/* ---------- progresión ---------- */
+// Todo el peso se guarda en kg. historial = [{ fecha, items:[{ id, logs:[{ w, r, s }], esfuerzo }] }], del más antiguo al más nuevo.
+const SALTO = { barra: 2.5, mancuernas: 2, maquina: 2.5, mochila: 1, corporal: 0 };
+export function ultimas(historial, id, n = 3) {
+  const out = [];
+  for (let i = historial.length - 1; i >= 0 && out.length < n; i--) {
+    const it = historial[i].items.find(x => x.id === id && x.logs?.length);
+    if (it) out.push({ ...it, fecha: historial[i].fecha, descarga: historial[i].descarga });
+  }
+  return out;
+}
+export const mejorSerie = logs => logs.reduce((a, l) => (!a || l.w > a.w || (l.w === a.w && l.r > a.r)) ? l : a, null);
+// Epley; más de 12 repeticiones deja de ser una estimación confiable
+export const rm1 = (w, r) => !w || !r ? 0 : r === 1 ? w : w * (1 + Math.min(r, 12) / 30);
+
+export function sugerir(it, historial, perfil, descarga = false) {
+  const e = POR_ID[it.id], tipo = tipoCarga(e), prev = ultimas(historial, it.id, 6).filter(x => !x.descarga);
+  if (it.tipo !== 'fuerza') return { w: 0, r: 0, seg: it.seg, msg: '' };
+
+  if (it.seg) {
+    if (e.unaSerie || e.slot === 'cardio') return { w: 0, r: 0, seg: it.seg, msg: e.unaSerie ? 'Ritmo en el que todavía puedas hablar.' : 'Elige un ritmo que puedas sostener hasta el final.' };
+    if (!prev.length) return { w: 0, r: 0, seg: it.seg, msg: 'Mantén la forma perfecta; si se rompe, para.' };
+    const logrado = Math.min(...prev[0].logs.map(l => l.s || 0));
+    if (logrado >= it.seg && prev[0].esfuerzo !== 'duro') {
+      const s = Math.max(logrado, Math.min(90, logrado + 5));
+      return { w: 0, r: 0, seg: s, sube: s > logrado, msg: s > logrado ? `La última vez aguantaste ${logrado} s. Hoy vamos por ${s}.` : 'Ya dominas este tiempo. Cámbialo por una versión más difícil.' };
+    }
+    const s = Math.max(10, logrado || it.seg);
+    return { w: 0, r: 0, seg: s, msg: `Igual que la última vez: ${s} s bien hechos.` };
+  }
+  const [min, max] = it.rep;
+  if (!prev.length) {
+    const nuevo = perfil.nivel === 1;
+    const inicial = { barra: perfil.pesoBarra ?? 20, mancuernas: nuevo ? 4 : 8, maquina: nuevo ? 10 : 20, mochila: nuevo ? 2 : 5, corporal: 0 }[tipo];
+    return { w: inicial, r: min, msg: tipo === 'corporal' ? 'Primera vez: para cuando sientas que podrías hacer 2 o 3 más.' : 'Primera vez: empieza liviano. Termina sintiendo que podías hacer 2 o 3 más.' };
+  }
+  const u = prev[0], w = mejorSerie(u.logs).w || 0, deEse = u.logs.filter(l => (l.w || 0) === w), peor = Math.min(...deEse.map(l => l.r));
+  const salto = SALTO[tipo] * (tipo === 'barra' && ['sentadilla', 'bisagra', 'gluteo'].includes(e.slot) ? 2 : 1);
+  const red = x => Math.max(0, Math.round(x * 2) / 2);
+  if (descarga) return { w: red(w * 0.85), r: min, msg: 'Semana suave: menos esfuerzo para recuperarte y volver más fuerte.' };
+  const completo = deEse.length >= Math.min(u.sets || it.sets, it.sets) && peor >= max;
+  if (completo && u.esfuerzo !== 'duro') {
+    if (!salto) return { w: 0, r: Math.min(peor + 1, 30), sube: true, msg: `Ya haces ${peor} por serie. Busca una más, o cámbialo por una versión más difícil.` };
+    return { w: w + salto, r: min, sube: true, msg: 'Completaste todas las repeticiones. Hoy subimos el peso.' };
+  }
+  const fallo = x => { const b = mejorSerie(x.logs).w || 0; return Math.min(...x.logs.filter(l => (l.w || 0) === b).map(l => l.r)) < min; };
+  if (salto && prev.length >= 2 && fallo(prev[0]) && fallo(prev[1])) return { w: red(w * 0.9), r: min, msg: 'Dos sesiones sin llegar al mínimo. Bajamos 10 % para retomar con buena técnica.' };
+  if (u.esfuerzo === 'facil' && salto && peor >= min) return { w: w + salto, r: min, sube: true, msg: 'La última vez te resultó fácil. Sube un poco el peso.' };
+  return { w, r: Math.min(max, Math.max(min, peor + 1)), msg: salto ? 'Mismo peso que la última vez: busca una repetición más.' : 'Busca una repetición más que la última vez.' };
+}
+
+/* ---------- discos por lado ---------- */
+export function discosPorLado(total, barra, unidad = 'kg') {
+  const juego = unidad === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  let r = (total - barra) / 2;
+  const out = [];
+  if (r < -0.01) return null;
+  for (const d of juego) while (r >= d - 0.01) { out.push(d); r -= d; }
+  return { discos: out, falta: Math.round(r * 2 * 100) / 100 };
+}
+
+/* ---------- resumen de progreso ---------- */
+export const lunes = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+export function semanaPrevia(t, n = 1) { const d = new Date(lunes(t)); d.setDate(d.getDate() - 7 * n); return d.getTime(); }
+
+export function racha(historial, meta, ahora = Date.now()) {
+  const cuenta = {};
+  historial.filter(h => h.clave !== 'rapida:movil').forEach(h => { const k = lunes(h.fecha); (cuenta[k] ||= new Set()).add(new Date(h.fecha).toDateString()); });
+  const ok = k => (cuenta[k]?.size || 0) >= meta;
+  let n = ok(lunes(ahora)) ? 1 : 0, k = semanaPrevia(ahora);
+  while (ok(k)) { n++; k = semanaPrevia(k); }
+  return n;
+}
+export function seriesPorGrupo(historial, desde, hasta = Infinity) {
+  const g = { piernas: 0, espalda: 0, pecho: 0, hombros: 0, brazos: 0, core: 0 };
+  historial.filter(h => h.fecha >= desde && h.fecha < hasta).forEach(h => h.items.forEach(it => { const e = POR_ID[it.id]; if (e && e.g in g) g[e.g] += it.logs?.length || 0; }));
+  return g;
+}
+export function serieRM(historial, id) {
+  return historial.flatMap(h => h.items.filter(i => i.id === id && i.logs?.length).map(i => ({ t: h.fecha, v: Math.max(...i.logs.map(l => rm1(l.w, l.r))) }))).filter(p => p.v > 0);
+}
