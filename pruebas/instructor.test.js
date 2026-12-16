@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { EJERCICIOS, POR_ID, EQUIPO, GRUPOS } from '../js/ejercicios.js';
 import { ANIMS } from '../js/figura.js';
 import * as I from '../js/instructor.js';
@@ -137,4 +138,23 @@ test('el género ajusta los pesos de inicio y no toca lo registrado', () => {
   assert.equal(uno('elev-lateral', 'mujer'), 2); assert.equal(uno('elev-lateral', 'hombre'), 4); assert.equal(uno('elev-lateral'), 4);
   const p = { ...base, nivel: 2, genero: 'mujer' };
   assert.equal(I.sugerir(it, [h(s3(50, 12, 12, 12), 'bien')], p).w, 52.5, 'con historial manda lo registrado');
+});
+
+test('el cuerpo en 3D hace bien todos los ejercicios', async () => {
+  const { leer, armar, V } = await import('../js/cuerpo3d.js'), { ANIM3, postura, escena } = await import('../js/escena3d.js');
+  const b = readFileSync(new URL('../img/cuerpo.bin', import.meta.url)); leer(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const angulo = (a, c, d) => Math.acos(Math.max(-1, Math.min(1, V.pt(V.uni(V.menos(a, c)), V.uni(V.menos(d, c)))))) * 180 / Math.PI;
+  for (const n of new Set(EJERCICIOS.map(e => e.anim))) {
+    const an = ANIM3[n]; assert.ok(an, `falta ${n} en 3D`);
+    for (const sexo of ['H', 'M']) for (let i = 0; i < (an.ciclo ? an.p.length : Math.max(1, an.p.length - 1)); i++) for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const e = postura(an, i, t, sexo), { X, piezas } = escena(n, i, t, sexo), donde = `${n} ${sexo} ${i + t}`;
+      for (const k in X) assert.ok(X[k].flat().every(Number.isFinite), `${donde}: ${k}`);
+      for (const p of piezas) assert.ok([...p.M].every(Number.isFinite), `${donde}: equipo`);
+      for (const l of ['D', 'I']) {
+        assert.ok(X['mano' + l][1] > -3 && X['codo' + l][1] > -0.5 && X['rodilla' + l][1] > -0.5 && X['pie' + l][1] > -0.5, `${donde}: algo queda bajo el piso`);
+        assert.ok(angulo(X['pelvis' + l], X['rodilla' + l], X['pie' + l]) > 24, `${donde}: rodilla imposible`); assert.ok(angulo(X['hombro' + l], X['codo' + l], X['muneca' + l]) > 14, `${donde}: codo imposible`);
+        if (e.brazos[l].apoyo === 1) assert.ok(V.largo(V.menos(e.brazos[l].mano.d ? X['muneca' + l] : X['mano' + l], e.brazos[l].a)) < 5.5, `${donde}: la mano no llega a su apoyo`);
+      }
+    }
+  }
 });

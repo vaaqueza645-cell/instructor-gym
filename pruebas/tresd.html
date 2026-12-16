@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Revisión 3D</title>
+<style>body{margin:0;font:12px sans-serif;display:flex;flex-wrap:wrap;gap:3px;background:#fff}figure{margin:0;text-align:center}canvas{background:#e8edf4;display:block}</style>
+<script type="module">
+// ?solo=a,b  ?d=0&n=20  ?c=5 (cuadros)  ?g=M  ?yaw=0  ?w=180
+import * as C from '../js/cuerpo3d.js'; import { escena, contorno, ANIM3, pintados } from '../js/escena3d.js'; import { EJERCICIOS } from '../js/ejercicios.js';
+const q = new URLSearchParams(location.search), sx = q.get('g') || 'H', w = +(q.get('w') || 180), h = Math.round(w * 0.95), c = +(q.get('c') || 2);
+await C.cargar(); C.hayGL();
+const todos = [...new Set(EJERCICIOS.map(e => e.anim))], l = q.get('solo') ? q.get('solo').split(',') : todos.slice(+(q.get('d') || 0), +(q.get('d') || 0) + +(q.get('n') || 20));
+const t0 = performance.now();
+for (const n of l) {
+  const an = ANIM3[n], sec = EJERCICIOS.find(e => e.anim === n)?.sec || [], f = document.createElement('figure'), fila = document.createElement('div'); fila.style.cssText = 'display:flex;gap:2px'; f.append(fila, n); document.body.append(f);
+  try {
+    const { l: pts, cen } = contorno(n, sx), tr = an.ciclo ? an.p.length : an.p.length - 1, [y, p] = an.cam || [35, 10];
+    for (let k = 0; k < c; k++) {
+      const g = Math.min(tr - 1e-6, k / Math.max(1, an.ciclo ? c : c - 1) * tr), i = Math.floor(g), cv = document.createElement('canvas'); cv.width = w; cv.height = h; fila.append(cv);
+      const s = escena(n, i, g - i, sx, g - i), cam = C.camara((q.has('yaw') ? +q.get('yaw') : y) * Math.PI / 180, (q.has('pit') ? +q.get('pit') : p) * Math.PI / 180, pts, w / h);
+      C.pintar(cv.getContext('2d'), w, h, { sexo: sx, E: s.E, M: pintados(sec), piezas: s.piezas, cam, cen });
+    }
+  } catch (e) { f.append(' ' + e.stack); f.style.color = 'red'; f.style.maxWidth = '380px'; }
+}
+document.title = 'ok ' + Math.round(performance.now() - t0);
+</script>

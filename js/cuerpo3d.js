@@ -1,0 +1,341 @@
+// Persona en 3D dibujada en el celular, sin internet: carga img/cuerpo.bin (cuerpo libre de MakeHuman, licencia CC0)
+// y la mueve con huesos de verdad. Aquí van el esqueleto, los músculos y el dibujo; las posturas están en escena3d.js.
+
+/* ---------- vectores ---------- */
+export const V = {
+  mas: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], menos: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], por: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+  pt: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cruz: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  largo: a => Math.hypot(a[0], a[1], a[2]), uni: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mezcla: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+};
+const { mas, menos, por, pt, cruz, largo, uni, mezcla } = V;
+export const orto = (a, d) => uni(mas(a, d, -pt(a, d)));                     // a sin su parte a lo largo de d
+// Rotaciones como matrices de 3 columnas
+export const marco = (d, a) => { const e1 = uni(d), e3 = orto(a, e1); return [e1, cruz(e3, e1), e3]; };
+export const apl = (M, v) => [M[0][0] * v[0] + M[1][0] * v[1] + M[2][0] * v[2], M[0][1] * v[0] + M[1][1] * v[1] + M[2][1] * v[2], M[0][2] * v[0] + M[1][2] * v[1] + M[2][2] * v[2]];
+const tras = M => [[M[0][0], M[1][0], M[2][0]], [M[0][1], M[1][1], M[2][1]], [M[0][2], M[1][2], M[2][2]]];
+const prod = (A, B) => B.map(c => apl(A, c));
+const llevar = (a, b) => prod(b, tras(a));                                     // gira el marco a hasta el marco b
+export const gira = (eje, g) => { const [x, y, z] = uni(eje), c = Math.cos(g), s = Math.sin(g), t = 1 - c; return [[t * x * x + c, t * x * y + s * z, t * x * z - s * y], [t * x * y - s * z, t * y * y + c, t * y * z + s * x], [t * x * z + s * y, t * y * z - s * x, t * z * z + c]]; };
+export const minima = (a, b) => { const e = cruz(a, b), s = largo(e), c = pt(a, b); return s < 1e-5 ? (c > 0 ? gira([0, 1, 0], 0) : gira(orto([0.13, 0.2, 0.97], a), Math.PI)) : gira(e, Math.atan2(s, c)); };
+function cuat(M) {
+  const [a, b, c] = M, tr = a[0] + b[1] + c[2]; let q;
+  if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [(b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s, s / 4]; }
+  else if (a[0] > b[1] && a[0] > c[2]) { const s = Math.sqrt(1 + a[0] - b[1] - c[2]) * 2; q = [s / 4, (b[0] + a[1]) / s, (c[0] + a[2]) / s, (b[2] - c[1]) / s]; }
+  else if (b[1] > c[2]) { const s = Math.sqrt(1 + b[1] - a[0] - c[2]) * 2; q = [(b[0] + a[1]) / s, s / 4, (c[1] + b[2]) / s, (c[0] - a[2]) / s]; }
+  else { const s = Math.sqrt(1 + c[2] - a[0] - b[1]) * 2; q = [(c[0] + a[2]) / s, (c[1] + b[2]) / s, s / 4, (a[1] - b[0]) / s]; }
+  return q;
+}
+const matC = ([x, y, z, w]) => [[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]];
+export function medio(A, B, t) { // entre dos rotaciones
+  const a = cuat(A); let b = cuat(B), c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  if (c < 0) { b = b.map(x => -x); c = -c; }
+  const w = Math.acos(Math.min(1, c)), s = Math.sin(w), p = s < 1e-4 ? 1 - t : Math.sin((1 - t) * w) / s, q = s < 1e-4 ? t : Math.sin(t * w) / s;
+  return matC(a.map((x, i) => x * p + b[i] * q));
+}
+
+/* ---------- archivo del cuerpo ---------- */
+let datos = null, cargando = null;
+export const listo = () => !!datos;
+export function leer(buf) {
+  const d = new DataView(buf), l = d.getUint32(0, true), c = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, l))); let o = 4 + l;
+  const toma = (T, n) => { const x = new T(buf, o, n); o += Math.ceil(n * T.BYTES_PER_ELEMENT / 4) * 4; return x; };
+  const idx = toma(Uint16Array, c.t), pos = { H: toma(Int16Array, c.n * 3), M: toma(Int16Array, c.n * 3) }, hu = toma(Uint8Array, c.n * 4), pe = toma(Uint8Array, c.n * 4), mat = toma(Uint8Array, c.n);
+  datos = { ...c, idx, hu, pe, mat, sexo: {} };
+  for (const s of ['H', 'M']) datos.sexo[s] = reposo(Float32Array.from(pos[s], x => x / c.e), idx, c[s]);
+  return datos;
+}
+export const cargar = () => cargando ??= fetch(new URL('../img/cuerpo.bin', import.meta.url)).then(r => { if (!r.ok) throw Error('cuerpo'); return r.arrayBuffer(); }).then(leer).catch(e => { cargando = null; throw e; });
+const LADOS = [['D', 1], ['I', -1]];
+function reposo(pos, idx, j) { // marcos de cada hueso con el cuerpo en reposo
+  const n = new Float32Array(pos.length);
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], u = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], v = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]], w = cruz(u, v);
+    for (const k of [a, b, c]) { n[k] += w[0]; n[k + 1] += w[1]; n[k + 2] += w[2]; }
+  }
+  for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+  const m = {}, L = {};
+  for (const [l, s] of LADOS) {
+    const u = uni(menos(j['codo' + l], j['brazo' + l])), w = uni(menos(j['mano' + l], j['codo' + l])), h = uni(cruz(u, w)), d = uni(menos(j['nud' + l], j['mano' + l])), t = orto(menos(j['ind' + l], j['men' + l]), d);
+    const mu = uni(menos(j['pierna' + l], j['muslo' + l])), pi = uni(menos(j['pie' + l], j['pierna' + l])), pu = menos(j['punta' + l], j['pie' + l]);
+    m['brazo' + l] = marco(u, h); m['ante' + l] = marco(w, h); m['giro' + l] = marco(w, t); m['mano' + l] = marco(d, t); m['muslo' + l] = marco(mu, [0, 0, -1]); m['pierna' + l] = marco(pi, [0, 0, -1]); m['pie' + l] = marco([pu[0], 0, pu[2]], [0, 0, 1]);
+    m['u' + l] = u; m['palma' + l] = s > 0 ? cruz(t, d) : cruz(d, t); m['d' + l] = d; m['t' + l] = t;
+  }
+  L.muslo = largo(menos(j.piernaD, j.musloD)); L.pierna = largo(menos(j.pieD, j.piernaD)); L.brazo = largo(menos(j.codoD, j.brazoD)); L.ante = largo(menos(j.manoD, j.codoD)); L.torso = (j.brazoD[1] + j.brazoI[1]) / 2 - j.cadera[1]; L.tob = j.pieD[1]; L.torax = j.torax[1] - j.cadera[1]; L.hombro = j.brazoD[2]; L.cadera = j.musloD[2];
+  return { pos, nor: n, j, m, L };
+}
+export const medidas = s => datos.sexo[s].L;
+
+/* ---------- esqueleto: de la postura a la posición de cada hueso ----------
+   e = { H: centro de la cadera, Rp: rotación de la pelvis, Rt: rotación del tórax, cuello: [flexión, giro], brazos: {D, I}, piernas: {D, I} }
+   brazo: { u, w } direcciones, o { a: punto del agarre, polo: hacia dónde va el codo }; más mano: { d, t, puno }
+   pierna: { a: tobillo, polo: hacia dónde va la rodilla, d: dirección del pie, lat: eje del pie } */
+export function dosHuesos(o, a, l1, l2, polo) {
+  const v = menos(a, o), d = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(largo(v), l1 + l2 - 0.02)), e = uni(v), q = orto(polo, e), c = (l1 * l1 + d * d - l2 * l2) / (2 * d), s = Math.sqrt(Math.max(0, l1 * l1 - c * c));
+  const j = mas(mas(o, e, c), q, s), f = mas(o, e, d);
+  return { j, f, u: uni(menos(j, o)), w: uni(menos(f, j)), bis: cruz(q, e) };
+}
+export const AGARRE = 6.4;
+export function armar(sexo, e) {
+  const { j, m, L } = datos.sexo[sexo], R = {}, P = {}, pone = (h, M, rep, en) => { R[h] = M; P[h] = mas(en, apl(M, rep), -1); P[h].en = en; };
+  const { H, Rp, Rt } = e, X = {}; X.cadera = H;
+  const cad = (h, M, o, rep, rep0) => { const en = mas(o, apl(R.ult, menos(rep, rep0))); pone(h, M, rep, en); R.ult = M; return en; };
+  pone('pelvis', Rp, j.cadera, H); R.ult = Rp;
+  let o = cad('lumbar', medio(Rp, Rt, 0.34), H, j.lumbar, j.cadera); o = cad('dorsal', medio(Rp, Rt, 0.72), o, j.dorsal, j.lumbar); o = cad('torax', Rt, o, j.torax, j.dorsal);
+  const T = o, [cf = 0, cg = 0, cl = 0] = e.cuello || [], Rn = prod(Rt, prod(gira([0, 1, 0], cg), prod(gira([0, 0, 1], -cf), gira([1, 0, 0], cl))));
+  o = cad('cuello', medio(Rt, Rn, 0.5), T, j.cuello, j.torax); o = cad('cabeza', Rn, o, j.cabeza, j.cuello); X.cabeza = mas(o, apl(Rn, [2, 8, 0])); delete R.ult;
+  X.torax = T; X.Rt = Rt;
+  for (const [l, s] of LADOS) {
+    const b = e.brazos[l], cl0 = mas(T, apl(Rt, menos(j['clav' + l], j.torax))), lat = apl(Rt, [0, 0, s]), arriba = apl(Rt, [0, 1, 0]), fr = apl(Rt, [1, 0, 0]);
+    const hombro = M => mas(cl0, apl(M, menos(j['brazo' + l], j['clav' + l])));
+    // al subir el brazo también sube la clavícula, como en el cuerpo real
+    const dir = b.u || uni(menos(b.a, hombro(Rt))), sube = Math.max(0, (Math.acos(Math.max(-1, Math.min(1, -pt(dir, arriba)))) - 1.15) / 2) * 0.62, adel = Math.max(-0.5, Math.min(1, pt(dir, fr))) * 0.2 + (b.omo || 0);
+    const Rc = prod(gira(fr, s * -sube), prod(gira(arriba, s * adel), Rt)), h = hombro(Rc); pone('clav' + l, Rc, j['clav' + l], cl0);
+    const man = b.mano || {}, sigue = !man.d, lf = L.ante + (b.muneca ? 0 : sigue ? AGARRE : 0);
+    let q;
+    if (b.u) { const u = uni(b.u), w = uni(b.w), jn = mas(h, u, L.brazo), x = cruz(u, w), sn = largo(x), ba = apl(minima(por(arriba, -1), u), apl(Rt, [0, 0, 1])); q = { j: jn, f: mas(jn, w, L.ante), u, w, bis: orto(mas(x, ba, Math.max(0.02, 0.3 - sn) * (pt(x, ba) < 0 ? 0.3 : 1)), u) }; }
+    else { const a = b.recto ? mezcla(b.a, mas(h, uni(menos(b.a, h)), (L.brazo + lf) * 0.998), b.recto) : b.a; q = dosHuesos(h, a, L.brazo, lf, b.polo); q.f = mas(q.j, q.w, L.ante); }
+    const { u, w, bis } = q, Rb = llevar(m['brazo' + l], marco(u, bis)), Rmin = prod(minima(apl(Rt, m['u' + l]), u), Rt), Ra = llevar(m['ante' + l], marco(w, bis));
+    pone('brazo1' + l, medio(Rmin, Rb, 0.45), j['brazo' + l], h); { const M = Rb, rep = mas(j['brazo' + l], menos(j['codo' + l], j['brazo' + l]), 0.5); pone('brazo2' + l, M, rep, mas(h, u, L.brazo / 2)); }
+    const d = man.d ? uni(man.d) : w, t = orto(man.t || cruz(bis, w), d), Rm = llevar(m['mano' + l], marco(d, t)), Rg = llevar(m['giro' + l], marco(w, orto(t, w)));
+    pone('ante1' + l, medio(Ra, Rg, 0.25), j['codo' + l], q.j); pone('ante2' + l, medio(Ra, Rg, 0.8), mas(j['codo' + l], menos(j['mano' + l], j['codo' + l]), 0.5), mas(q.j, w, L.ante / 2));
+    pone('mano' + l, Rm, j['mano' + l], q.f);
+    const palma = s > 0 ? cruz(t, d) : cruz(d, t), c = man.puno ?? 0.12, eje = cruz(d, palma);
+    const D1 = prod(gira(eje, c * 1.35), Rm), n1 = mas(q.f, apl(Rm, menos(j['nud' + l], j['mano' + l]))), D2 = prod(gira(eje, c * 2.75), Rm), n2 = mas(n1, apl(D1, menos(j['fal' + l], j['nud' + l])));
+    pone('dedos1' + l, D1, j['nud' + l], n1); pone('dedos2' + l, D2, j['fal' + l], n2);
+    pone('pulgar' + l, prod(gira(eje, c * 0.55), prod(gira(d, -s * c * 0.75), Rm)), j['pul' + l], mas(q.f, apl(Rm, menos(j['pul' + l], j['mano' + l]))));
+    X['hombro' + l] = h; X['codo' + l] = q.j; X['muneca' + l] = q.f; X['mano' + l] = mas(mas(q.f, d, AGARRE), palma, 1.7); X['eje' + l] = t; X['dir' + l] = d; X['palma' + l] = palma;
+
+    const g = e.piernas[l], c0 = mas(H, apl(Rp, menos(j['muslo' + l], j.cadera))), k = dosHuesos(c0, g.a, L.muslo, L.pierna, g.polo);
+    pone('muslo' + l, llevar(m['muslo' + l], marco(k.u, k.bis)), j['muslo' + l], c0); pone('pierna' + l, llevar(m['pierna' + l], marco(k.w, k.bis)), j['pierna' + l], k.j);
+    const Rf = llevar(m['pie' + l], marco(g.d, g.lat)); pone('pie' + l, Rf, j['pie' + l], k.f);
+    const pu = [j['punta' + l][0], 2, j['punta' + l][2]], en = mas(k.f, apl(Rf, menos(pu, j['pie' + l]))); pone('punta' + l, g.dobla ? prod(gira(apl(Rf, [0, 0, 1]), g.dobla), Rf) : Rf, pu, en);
+    X['pelvis' + l] = c0; X['rodilla' + l] = k.j; X['pie' + l] = k.f; X['punta' + l] = mas(en, apl(R['punta' + l], [3, 0, 0])); X['Rpie' + l] = Rf;
+  }
+  const Q = new Float32Array(datos.huesos.length * 4), D = new Float32Array(datos.huesos.length * 4);
+  datos.huesos.forEach((h, i) => {
+    const q = cuat(R[h]), t = P[h], [x, y, z, w] = q; Q.set(q, i * 4);
+    D.set([0.5 * (t[0] * w + t[1] * z - t[2] * y), 0.5 * (-t[0] * z + t[1] * w + t[2] * x), 0.5 * (t[0] * y - t[1] * x + t[2] * w), 0.5 * (-t[0] * x - t[1] * y - t[2] * z)], i * 4);
+  });
+  return { Q, D, X };
+}
+
+/* ---------- músculos: qué parte del cuerpo se pinta ---------- */
+const mascaras = {};
+function mascara(sexo, mus) { // 0..1 por vértice; el borde queda en 0.5
+  const k = sexo + mus; if (mascaras[k]) return mascaras[k];
+  const { pos, j, L } = datos.sexo[sexo], { hu, pe, huesos, mat, n } = datos, r = new Float32Array(n), G = 180 / Math.PI;
+  const grupo = huesos.map(h => /^(brazo|ante|mano|dedos|pulgar)/.test(h) ? 1 : /^(muslo|pierna|pie|punta)/.test(h) ? 2 : /^(cuello|cabeza)/.test(h) ? 3 : 0);
+  const u = uni(menos(j.codoD, j.brazoD)), w = uni(menos(j.manoD, j.codoD)), fb = orto(w, u), mu = uni(menos(j.piernaD, j.musloD)), pi = uni(menos(j.pieD, j.piernaD)), cy = j.cadera[1], sy = j.brazoD[1];
+  const cil = (p, o, d, l, f) => { const v = menos(p, o), t = pt(v, d) / l, lado = cruz(d, f), q = mas(v, d, -pt(v, d)); return [t, Math.atan2(pt(q, lado), pt(q, f)) * G]; };
+  const gota = (t, a, t0, t1, a0, aw) => { let da = Math.abs(a - a0); if (da > 180) da = 360 - da; return 1 - Math.pow(Math.abs((t - (t0 + t1) / 2) / ((t1 - t0) / 2)), 2.2) - Math.pow(da / aw, 2.2); };
+  const elip = (p, c, e, q = 2) => 1 - Math.pow(Math.abs((p[0] - c[0]) / e[0]), q) - Math.pow(Math.abs((p[1] - c[1]) / e[1]), q) - Math.pow(Math.abs((p[2] - c[2]) / e[2]), q);
+  for (let i = 0; i < n; i++) {
+    if (mat[i]) continue;
+    const g = [0, 0, 0, 0]; for (let t = 0; t < 4; t++) g[grupo[hu[i * 4 + t]]] += pe[i * 4 + t] / 255;
+    const p = [pos[i * 3], pos[i * 3 + 1], Math.abs(pos[i * 3 + 2])]; let v = -1;
+    if (g[3] > 0.6) { r[i] = 0; continue; }
+    const brazo = () => cil(p, j.brazoD, u, L.brazo, fb), ante = () => cil(p, j.codoD, w, L.ante, orto(por(u, 1), w)), muslo = () => cil(p, j.musloD, mu, L.muslo, orto([1, 0, 0], mu)), pierna = () => cil(p, j.piernaD, pi, L.pierna, orto([1, 0, 0], pi));
+    // en el muslo y la pierna: 0° delante, -90° afuera, 90° adentro, 180° atrás
+    if (g[1] > 0.5) { const [t, a] = brazo(); if (mus === 'bic') v = gota(t, a, 0.22, 1, 0, 68); if (mus === 'tri') v = gota(t, a, 0.16, 1, 180, 88); if (mus === 'ant') { const [q] = ante(); v = t > 0.9 ? 1 - Math.pow(Math.abs((q - 0.32) / 0.44), 3) : -1; } }
+    if (mus === 'del') v = elip(p, mas(mas(j.brazoD, u, 2.6), [0, 1, 0.8]), [7.6, 8.8, 7.4]);
+    if (g[2] > 0.35 || p[1] < cy + 12 && g[1] < 0.3) {
+      const [t, a] = muslo(), [q, b] = pierna();
+      if (mus === 'cua') v = gota(t, a, 0.1, 0.98, -8, 78); if (mus === 'isq') v = gota(t, a, 0.2, 1, 180, 66); if (mus === 'adu') v = gota(t, a, 0.02, 0.72, 95, 48); if (mus === 'fle') v = gota(t, a, -0.14, 0.34, -5, 62);
+      if (mus === 'gem') v = gota(q, b, 0, 0.62, 180, 82);
+      if (mus === 'glu') v = Math.min(elip(p, [-7, cy - 1.5, 7.4], [9.5, 10.5, 8.4]), (1.5 - p[0]) * 0.4); if (mus === 'med') v = elip(p, [-2.5, cy + 5, 12], [6.6, 7, 7]);
+    }
+    if (g[1] < 0.55 && g[2] < 0.5) {
+      const al = (a, b) => (p[1] - (a + b) / 2) / ((b - a) / 2), del = p[0] - 0.5;
+      if (mus === 'abd') v = Math.min(1 - Math.pow(Math.abs(al(cy + 2, sy - 13)), 5) - Math.pow(p[2] / 6.4, 4), del); if (mus === 'obl') v = 1 - Math.pow(Math.abs(al(cy + 3, sy - 15)), 3) - Math.pow(Math.abs((p[2] - 10.8) / 4.6), 3) - (p[0] < -4 ? 1 : 0);
+      if (mus === 'pec') v = Math.min(1 - Math.pow(Math.abs((p[1] - sy + 5.6) / 7), 2.6) - Math.pow(Math.abs((p[2] - 8) / 8), 2.8), (p[0] - j.torax[0] - 3) * 0.5);
+      const tras = -(p[0] - j.dorsal[0]) * 0.4 + 0.3;
+      if (mus === 'dor') v = Math.min(1 - Math.pow(Math.abs(al(cy + 8, sy - 3)), 2.4) - Math.pow(Math.abs((p[2] - 9.4) / 8.6), 2.4), tras + 1.2); if (mus === 'tra') v = Math.min(1.05 - Math.abs(p[2]) / 15 - Math.abs((p[1] - sy - 1) / (p[1] > sy ? 10 : 17)), tras + 0.6); if (mus === 'lum') v = Math.min(1 - Math.pow(Math.abs(al(cy + 4, cy + 19)), 3) - Math.pow(p[2] / 5.6, 3), tras);
+    }
+    r[i] = Math.max(0, Math.min(1, 0.5 + v * 1.4));
+  }
+  return mascaras[k] = r;
+}
+
+/* ---------- dibujo con la tarjeta gráfica ---------- */
+const VS_LUZ = 'uniform mat4 uVP;uniform vec3 uOjo;';
+const FS_LUZ = `
+vec3 luz(vec3 c,vec3 n,vec3 p,float brillo){
+  vec3 v=normalize(uOjo-p);n=normalize(n);if(dot(n,v)<0.0&&uDoble>0.5)n=-n;
+  vec3 L=normalize(uLuz),R=normalize(vec3(-uLuz.x,0.25,-uLuz.z));
+  float k=dot(n,L),d=max(0.0,k*0.82+0.18),r=max(0.0,dot(n,R)),cielo=n.y*0.5+0.5;
+  vec3 a=mix(vec3(0.40,0.41,0.47),vec3(0.64,0.66,0.70),cielo);
+  vec3 o=c*(a+vec3(0.60,0.57,0.52)*d+vec3(0.10,0.12,0.17)*r);
+  float f=pow(1.0-max(0.0,dot(n,v)),3.0);
+  o*=1.0-0.28*f;o+=brillo*pow(max(0.0,dot(n,normalize(L+v))),28.0);
+  return o;
+}`;
+const VS_C = `attribute vec3 aPos,aNor;attribute vec4 aHu,aPe;attribute float aMat;attribute vec2 aMus;uniform vec4 uQ[32],uD[32];${VS_LUZ}varying vec3 vR,vN,vP;varying vec2 vM;varying vec3 vG;varying float vT;uniform vec4 uGru[8];
+float gr(int g){float s=0.0;for(int i=0;i<4;i++){float h=i==0?aHu.x:i==1?aHu.y:i==2?aHu.z:aHu.w;float p=i==0?aPe.x:i==1?aPe.y:i==2?aPe.z:aPe.w;float q=h<3.5?0.0:h<5.5?3.0:h<7.5?0.0:h<23.5?1.0:2.0;if(q==float(g))s+=p;}return s;}
+void main(){
+  ivec4 h=ivec4(aHu);vec4 q0=uQ[h.x],q1=uQ[h.y],q2=uQ[h.z],q3=uQ[h.w];vec4 p=aPe;
+  p.y*=dot(q0,q1)<0.0?-1.0:1.0;p.z*=dot(q0,q2)<0.0?-1.0:1.0;p.w*=dot(q0,q3)<0.0?-1.0:1.0;
+  vec4 r=q0*p.x+q1*p.y+q2*p.z+q3*p.w,d=uD[h.x]*p.x+uD[h.y]*p.y+uD[h.z]*p.z+uD[h.w]*p.w;float l=length(r);r/=l;d/=l;
+  vec3 v=aPos+2.0*cross(r.xyz,cross(r.xyz,aPos)+r.w*aPos)+2.0*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));
+  vN=aNor+2.0*cross(r.xyz,cross(r.xyz,aNor)+r.w*aNor);vP=v;vR=aPos;vM=aMus;vT=aMat;vG=vec3(gr(1),gr(2),gr(3));gl_Position=uVP*vec4(v,1.0);
+}`;
+const FS_C = `precision highp float;uniform vec3 uOjo,uLuz;uniform float uDoble,uSombra,uMujer;varying vec3 vR,vN,vP,vG;varying vec2 vM;varying float vT;
+uniform vec3 uBr,uBd,uMs,uMd,uCue,uCad,uCab,uOj;uniform vec3 uMus1,uMus2;
+${FS_LUZ}
+float b(float x){return smoothstep(-0.14,0.14,x);}
+void main(){
+  if(uSombra>0.5){gl_FragColor=vec4(clamp(1.0-vP.y/150.0,0.12,1.0));return;}
+  vec3 piel=vec3(0.86,0.63,0.48),c=piel;float br=0.05;vec3 p=vec3(vR.x,vR.y,abs(vR.z));
+  if(vT>2.5){c=vec3(0.17,0.115,0.09);br=0.1;}
+  else if(vT>1.5){float e=length(p-uOj-vec3(1.2,0.0,0.0));vec2 k=vec2(p.y-uOj.y,p.z-uOj.z+0.1);float i=length(k);c=mix(vec3(0.96),vec3(0.20,0.12,0.08),1.0-smoothstep(0.62,0.72,i));br=0.25;}
+  else if(vT>0.5){float s=p.y;c=mix(vec3(0.13,0.18,0.32),vec3(0.95,0.96,0.98),smoothstep(1.5,1.75,s));br=0.06;}
+  else{
+    float tb=dot(p-uBr,uBd)/dot(uBd,uBd),tm=dot(p-uMs,uMd)/dot(uMd,uMd);
+    float man=(0.55-tb)*18.0,bra=step(0.5,vG.x);
+    vec3 n=(p-uCue-vec3(1.5,1.5,0.0))/vec3(6.6,5.6,7.4);float cue=(length(n)-1.0)*5.0;
+    float cam=mix(min(cue,p.y-uCad.y-1.0),man,bra)*step(vG.z,0.6)+(-9.0)*step(0.6,vG.z);
+    if(vG.z>0.6)cam=-1.0;
+    float pan=mix(min(uCad.y+2.5-p.y,(0.55-tm)*30.0),-1.0,bra);
+    vec3 ca=vec3(0.33,0.50,0.76),pa=vec3(0.15,0.20,0.34);
+    float mus1=smoothstep(0.46,0.54,vM.x),mus2=smoothstep(0.46,0.54,vM.y);
+    // cara: cejas, labios y pelo
+    if(vG.z>0.4){
+      vec3 h=p-uCab;float y0=mix(-0.8,8.0,smoothstep(-3.0,-1.6,h.x));y0=mix(y0,4.4,smoothstep(1.6,2.4,h.x));y0=mix(y0,11.4,smoothstep(3.4,6.2,h.x));float lin=h.y-y0;
+      vec2 l=vec2((p.y-uOj.y+6.55)/0.62,p.z/2.0);float lab=1.0-dot(l,l);c=mix(c,vec3(0.72,0.39,0.35),smoothstep(0.0,0.5,lab)*step(uOj.x,p.x+2.0)*0.75);
+      vec2 j=vec2((p.y-uOj.y-2.5+0.13*(p.z-2.6)*(p.z-2.6))/0.4,(p.z-3.0)/1.8);float cj=1.0-dot(j,j);c=mix(c,vec3(0.22,0.15,0.11),smoothstep(0.0,0.4,cj)*step(uOj.x-1.5,p.x));
+      float oreja=step(7.5,h.z)*step(h.y,8.6)*step(-3.2,h.x);c=mix(c,vec3(0.17,0.115,0.09),b(lin)*(1.0-oreja));
+    }
+    c=mix(c,pa,b(pan));float o=1.0-0.16*(1.0-smoothstep(0.0,0.5,abs(cam)))*step(0.0,cam);c=mix(c,ca*o,b(cam));
+    c=mix(c,uMus2,mus2);c=mix(c,uMus1,mus1);
+    float bor=max(1.0-smoothstep(0.0,0.07,abs(vM.x-0.5)),1.0-smoothstep(0.0,0.07,abs(vM.y-0.5)));c*=1.0-0.22*bor;
+  }
+  gl_FragColor=vec4(luz(c,vN,vP,br),1.0);
+}`;
+const VS_O = `attribute vec3 aPos,aNor;uniform mat4 uM;${VS_LUZ}varying vec3 vN,vP;void main(){vec4 p=uM*vec4(aPos,1.0);vP=p.xyz;vN=mat3(uM)*aNor;gl_Position=uVP*p;}`;
+const FS_O = `precision highp float;uniform vec3 uOjo,uLuz,uCol;uniform float uDoble,uSombra,uBrillo,uAlfa;varying vec3 vN,vP;${FS_LUZ}void main(){if(uSombra>0.5){gl_FragColor=vec4(clamp(1.0-vP.y/150.0,0.12,1.0));return;}gl_FragColor=vec4(luz(uCol,vN,vP,uBrillo)*uAlfa,uAlfa);}`;
+const FS_P = `precision highp float;uniform sampler2D uTex;uniform vec3 uCen,uLuz,uPiso;uniform float uRad,uLado;varying vec3 vP;
+void main(){float s=0.0;vec2 q=(vP.xz-uCen.xz)/uLado*0.5+0.5;for(int i=0;i<20;i++){float a=float(i)*2.39996,r=sqrt((float(i)+0.5)/20.0)*0.028;vec4 t=texture2D(uTex,q+vec2(cos(a),sin(a))*r);s+=t.a*t.a;}s/=20.0;
+float d=length(vP.xz-uCen.xz)/uRad,f=1.0-smoothstep(0.55,1.0,d);gl_FragColor=vec4(mix(uPiso,vec3(0.10,0.14,0.26),s*0.42),1.0)*f;}`;
+
+let gl = null, lienzo = null, prog = {}, bufC = {}, sombra = null;
+export const LADO_MAX = 1000;
+function compila(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(p));
+  const u = {}, a = {};
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const x = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[x] = gl.getUniformLocation(p, x); }
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i < n; i++) { const x = gl.getActiveAttrib(p, i).name; a[x] = gl.getAttribLocation(p, x); }
+  return { p, u, a };
+}
+const buf = (d, t = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
+function prepara() {
+  prog = { C: compila(VS_C, FS_C), O: compila(VS_O, FS_O), P: compila(VS_O, FS_P) }; bufC = { mus: {} }; mallas = new Map();
+  for (const s of ['H', 'M']) bufC[s] = { pos: buf(datos.sexo[s].pos), nor: buf(datos.sexo[s].nor) };
+  bufC.hu = buf(datos.hu); bufC.pe = buf(datos.pe); bufC.mat = buf(Float32Array.from(datos.mat)); bufC.idx = buf(datos.idx, gl.ELEMENT_ARRAY_BUFFER);
+  const tex = gl.createTexture(), fb = gl.createFramebuffer(), rb = gl.createRenderbuffer(), N = 256;
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, N, N); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); sombra = { tex, fb, N };
+}
+export function hayGL() { // false si el equipo no puede dibujar en 3D
+  if (gl) return true; if (gl === false || typeof document === 'undefined') return false;
+  lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = LADO_MAX;
+  gl = lienzo.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }) || false;
+  if (gl) { lienzo.addEventListener('webglcontextlost', ev => ev.preventDefault()); lienzo.addEventListener('webglcontextrestored', () => { prog = {}; document.dispatchEvent(new Event('figuras3d')); }); }
+  return !!gl;
+}
+
+/* ---------- formas del equipo ---------- */
+let mallas = new Map();
+const malla = (k, f) => { if (!mallas.has(k)) { const { p, n, i } = f(); mallas.set(k, { pos: buf(new Float32Array(p)), nor: buf(new Float32Array(n)), idx: buf(new Uint16Array(i), gl.ELEMENT_ARRAY_BUFFER), t: i.length }); } return mallas.get(k); };
+function cajaM(w, h, d, r) {
+  const p = [], n = [], i = [], S = [w / 2, h / 2, d / 2], c = s => [-s, -s + r * 0.12, -s + r * 0.45, -s + r, s - r, s - r * 0.45, s - r * 0.12, s], N = 8;
+  for (let e = 0; e < 3; e++) for (const g of [1, -1]) {
+    const a = (e + 1) % 3, b = (e + 2) % 3, o = p.length / 3, ca = c(S[a]), cb = c(S[b]);
+    for (const x of ca) for (const y of cb) { const q = []; q[e] = g * S[e]; q[a] = x; q[b] = y; const k = q.map((v, t) => Math.max(-S[t] + r, Math.min(S[t] - r, v))), m = uni(menos(q, k)); p.push(...mas(k, m, r)); n.push(...m); }
+    for (let x = 0; x < N - 1; x++) for (let y = 0; y < N - 1; y++) { const q = o + x * N + y; g > 0 ? i.push(q, q + N, q + 1, q + 1, q + N, q + N + 1) : i.push(q, q + 1, q + N, q + 1, q + N + 1, q + N); }
+  }
+  return { p, n, i };
+}
+function tornoM(perfil, R = 28) { // perfil [[radio, altura]...] girado alrededor del eje Y
+  const p = [], n = [], i = [];
+  for (let s = 0; s + 1 < perfil.length; s++) {
+    const [r0, y0] = perfil[s], [r1, y1] = perfil[s + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1, nr = (y1 - y0) / l, ny = -(r1 - r0) / l, o = p.length / 3;
+    for (let k = 0; k <= R; k++) { const a = k / R * 2 * Math.PI, c = Math.cos(a), t = Math.sin(a); p.push(r0 * c, y0, r0 * t, r1 * c, y1, r1 * t); n.push(nr * c, ny, nr * t, nr * c, ny, nr * t); }
+    for (let k = 0; k < R; k++) { const q = o + k * 2; i.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); }
+  }
+  return { p, n, i };
+}
+function aroM(R, r, g0, g1) { // aro o arco en el plano XY
+  const p = [], n = [], i = [], A = 32, B = 10;
+  for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++) { const g = g0 + (g1 - g0) * a / A, f = b / B * 2 * Math.PI, c = Math.cos(g), s = Math.sin(g), q = Math.cos(f), z = Math.sin(f); p.push((R + r * q) * c, (R + r * q) * s, r * z); n.push(q * c, q * s, z); }
+  for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) { const q = a * (B + 1) + b; i.push(q, q + B + 1, q + 1, q + 1, q + B + 1, q + B + 2); }
+  return { p, n, i };
+}
+const base = (M, o, e = [1, 1, 1]) => [...por(M[0], e[0]), 0, ...por(M[1], e[1]), 0, ...por(M[2], e[2]), 0, ...o, 1];
+const IDENT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+// Cada pieza: { m: malla, M: matriz, c: color, b: brillo }
+const alEje = (a, b) => { const y = uni(menos(b, a)), x = orto(Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1], y); return [x, y, cruz(x, y)]; };
+export const Pieza = {
+  caja: (o, [w, h, d], c, { M = IDENT, r = 1.2, b = 0.05 } = {}) => { r = Math.min(r, w / 2.01, h / 2.01, d / 2.01); const k = [w, h, d, r].map(x => Math.round(x * 10) / 10); return { f: ['caja' + k, () => cajaM(...k)], M: base(M, o), c, b, o, e: Math.max(w, h, d) / 2 }; },
+  tubo: (a, b, r, c, { b: br = 0.22, alfa } = {}) => ({ f: ['tubo', () => tornoM([[0, 0], [1, 0], [1, 1], [0, 1]], 18)], M: base(alEje(a, b), a, [r, largo(menos(b, a)), r]), c, b: br, alfa }),
+  torno: (k, perfil, o, M, c, b = 0.12) => ({ f: ['torno' + k, () => tornoM(perfil)], M: base(M, o), c, b }),
+  aro: (R, r, o, M, c, { g0 = 0, g1 = 2 * Math.PI, e = [1, 1, 1], b = 0.15 } = {}) => ({ f: [`aro${R},${r},${g0},${g1}`, () => aroM(R, r, g0, g1)], M: base(M, o, e), c, b }),
+  bola: (o, r, c, { e = [1, 1, 1], M = IDENT, b = 0.1 } = {}) => ({ f: ['bola', () => tornoM(Array.from({ length: 15 }, (_, i) => [Math.sin(i / 14 * Math.PI), -Math.cos(i / 14 * Math.PI)]))], M: base(M, o, e.map(x => x * r)), c, b }),
+};
+
+/* ---------- cámara y cuadro ---------- */
+const FOV = 20 * Math.PI / 180;
+export function camara(yaw, pit, pts, asp, margen = 1.03) { // encuadra todos los puntos [x, y, z, radio]
+  const cp = Math.cos(pit), d = [Math.sin(yaw) * cp, Math.sin(pit), Math.cos(yaw) * cp], r = [Math.cos(yaw), 0, -Math.sin(yaw)], u = cruz(d, r);
+  const q = pts.map(p => [pt(p, r), pt(p, u), pt(p, d), p[3] || 0]), T = Math.tan(FOV / 2); let cx = 0, cy = 0, al = 70, cz = 0; for (const p of q) cz += p[2] / q.length;
+  for (let k = 0; k < 4; k++) { // ajusta centro y distancia contando la perspectiva
+    const D = al / T; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const [x, y, z, g] of q) { const e = D / (D - z + cz); a0 = Math.min(a0, (x - cx - g) * e); a1 = Math.max(a1, (x - cx + g) * e); b0 = Math.min(b0, (y - cy - g) * e); b1 = Math.max(b1, (y - cy + g) * e); }
+    cx += (a0 + a1) / 2; cy += (b0 + b1) / 2; al = Math.max((b1 - b0) / 2, (a1 - a0) / 2 / asp, 50) * margen;
+  }
+  const D = al / T, ojo = mas(mas(por(r, cx), u, cy), d, cz + D), fo = 1 / T, n = Math.max(20, D - 230), l = D + 330;
+  const V4 = [r[0], u[0], d[0], 0, r[1], u[1], d[1], 0, r[2], u[2], d[2], 0, -pt(r, ojo), -pt(u, ojo), -pt(d, ojo), 1], P = [fo / asp, 0, 0, 0, 0, fo, 0, 0, 0, 0, -(l + n) / (l - n), -1, 0, 0, -2 * l * n / (l - n), 0];
+  const VP = mult(P, V4);
+  return { VP, ojo, d, r, u, ve: p => { const w = VP[3] * p[0] + VP[7] * p[1] + VP[11] * p[2] + VP[15]; return [((VP[0] * p[0] + VP[4] * p[1] + VP[8] * p[2] + VP[12]) / w + 1) / 2, (1 - (VP[1] * p[0] + VP[5] * p[1] + VP[9] * p[2] + VP[13]) / w) / 2]; } };
+}
+const mult = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let f = 0; f < 4; f++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + f] * b[c * 4 + k]; o[c * 4 + f] = s; } return o; };
+const ata = (P, n, b, t = 3, tipo = gl.FLOAT, norma = false) => { const a = P.a[n]; if (a === undefined) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, t, tipo, norma, 0, 0); };
+
+function dibCuerpo(sexo, E, mus, VP, ojo, L, sm) {
+  const P = prog.C, { u } = P, S = datos.sexo[sexo], { j } = S; gl.useProgram(P.p);
+  ata(P, 'aPos', bufC[sexo].pos); ata(P, 'aNor', bufC[sexo].nor); ata(P, 'aHu', bufC.hu, 4, gl.UNSIGNED_BYTE); ata(P, 'aPe', bufC.pe, 4, gl.UNSIGNED_BYTE, true); ata(P, 'aMat', bufC.mat, 1); ata(P, 'aMus', mus, 2);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufC.idx); gl.uniform4fv(u.uQ, E.Q); gl.uniform4fv(u.uD, E.D); gl.uniformMatrix4fv(u.uVP, false, VP);
+  gl.uniform3fv(u.uOjo, ojo); gl.uniform3fv(u.uLuz, L); gl.uniform1f(u.uDoble, 0); gl.uniform1f(u.uSombra, sm ? 1 : 0);
+  for (const [k, v] of Object.entries({ uBr: j.brazoD, uBd: menos(j.codoD, j.brazoD), uMs: j.musloD, uMd: menos(j.piernaD, j.musloD), uCue: j.cuello, uCad: j.cadera, uCab: j.cabeza, uOj: j.ojoD, uMus1: [0.86, 0.13, 0.2], uMus2: [0.96, 0.58, 0.2] })) gl.uniform3fv(u[k], v);
+  gl.drawElements(gl.TRIANGLES, datos.t, gl.UNSIGNED_SHORT, 0);
+}
+function dibPiezas(l, VP, ojo, L, sm) {
+  const P = prog.O, { u } = P; gl.useProgram(P.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uOjo, ojo); gl.uniform3fv(u.uLuz, L); gl.uniform1f(u.uDoble, 1); gl.uniform1f(u.uSombra, sm ? 1 : 0);
+  for (const x of l) { if (sm && x.alfa) continue; const m = malla(...x.f); ata(P, 'aPos', m.pos); ata(P, 'aNor', m.nor); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx); gl.uniformMatrix4fv(u.uM, false, x.M); gl.uniform3fv(u.uCol, x.c); gl.uniform1f(u.uBrillo, x.b); gl.uniform1f(u.uAlfa, x.alfa || 1); gl.drawElements(gl.TRIANGLES, m.t, gl.UNSIGNED_SHORT, 0); }
+}
+function musculos(sexo, M) { // M = { cua: 1, glu: 2 }
+  const k = sexo + JSON.stringify(M); if (bufC.mus[k]) return bufC.mus[k];
+  const r = new Float32Array(datos.n * 2);
+  for (const [m, g] of Object.entries(M)) { const x = mascara(sexo, m); for (let i = 0; i < datos.n; i++) r[i * 2 + g - 1] = Math.max(r[i * 2 + g - 1], x[i]); }
+  return bufC.mus[k] = buf(r);
+}
+/* Dibuja una escena en el contexto 2D dado. E = esqueleto armado, piezas = equipo, cam = cámara */
+export function pintar(ctx, w, h, { sexo, E, M, piezas, cam, cen, piso = [0.8, 0.84, 0.89] }) {
+  if (gl.isContextLost()) return false;
+  if (!prog.C) prepara();
+  const L = [cam.d[0] * 0.55 + cam.r[0] * -0.5, 1.05, cam.d[2] * 0.55 + cam.r[2] * -0.5], mus = musculos(sexo, M), lado = 130;
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
+  // sombra en el piso: la escena vista desde abajo, luego difuminada
+  const S = new Float32Array([1 / lado, 0, 0, 0, -0.16 / lado, 0, 1 / 260, 0, 0, 1 / lado, 0, 0, -cen[0] / lado, -cen[2] / lado, -0.5, 1]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sombra.fb); gl.viewport(0, 0, sombra.N, sombra.N); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); dibCuerpo(sexo, E, mus, S, cam.ojo, L, true); dibPiezas(piezas, S, cam.ojo, L, true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, LADO_MAX - h, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, LADO_MAX - h, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const P = prog.P, pl = malla('piso', () => ({ p: [-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1], n: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], i: [0, 2, 1, 1, 2, 3] })), R = 128;
+  gl.useProgram(P.p); ata(P, 'aPos', pl.pos); ata(P, 'aNor', pl.nor); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, pl.idx); gl.uniformMatrix4fv(P.u.uVP, false, cam.VP); gl.uniformMatrix4fv(P.u.uM, false, [R, 0, 0, 0, 0, 1, 0, 0, 0, 0, R, 0, cen[0], 0, cen[2], 1]);
+  gl.uniform3fv(P.u.uCen, cen); gl.uniform3fv(P.u.uPiso, piso); gl.uniform1f(P.u.uRad, R); gl.uniform1f(P.u.uLado, lado); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sombra.tex); gl.uniform1i(P.u.uTex, 0); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); gl.depthMask(true);
+  dibCuerpo(sexo, E, mus, cam.VP, cam.ojo, L, false); dibPiezas(piezas.filter(x => !x.alfa), cam.VP, cam.ojo, L, false);
+  const tr = piezas.filter(x => x.alfa); if (tr.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); dibPiezas(tr, cam.VP, cam.ojo, L, false); gl.depthMask(true); gl.disable(gl.BLEND); }
+  gl.disable(gl.SCISSOR_TEST);
+  ctx.clearRect(0, 0, w, h); ctx.drawImage(lienzo, 0, 0, w, h, 0, 0, w, h); return true;
+}

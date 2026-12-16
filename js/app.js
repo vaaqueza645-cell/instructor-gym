@@ -1,6 +1,6 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento } from './figura.js';
+import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe } from './vista3d.js';
 import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS } from './guia.js';
 
@@ -234,7 +234,8 @@ const SIMPLE = { Cuádriceps: 'muslo por delante (cuádriceps)', Isquiotibiales:
 const musculo = m => SIMPLE[m] || m.toLowerCase();
 function htmlFigura(e) {
   const l = posturas(e.anim), nota = notaFigura(e.anim), [uno, ...otros] = e.sec.filter(m => m !== 'Cardio' && m !== 'Equilibrio'), verbo = e.slot === 'estirar' ? 'Se estira' : e.slot === 'calentar' ? 'Se prepara' : 'Trabaja más';
-  return `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva' })}</div>${nota ? `<p class="vista">${esc(nota)}</p>` : ''}
+  return `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva', gira: true })}</div>${nota ? `<p class="vista">${esc(nota)}</p>` : ''}
+    ${puedeGirar() ? `<div class="girar"><p>Pasa el dedo sobre la persona para girarla</p><div role="group" aria-label="Desde dónde mirar">${[['diagonal', 'Diagonal'], ['lado', 'De lado'], ['frente', 'De frente'], ['detras', 'Por detrás']].map(([v, t], i) => `<button data-a="verDe" data-v="${v}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>` : ''}
     <button class="lento" data-a="lento" aria-pressed="false">Ver en cámara lenta</button>
     ${uno ? `<ul class="leyenda"><li class="pri">${verbo}: <b>${esc(musculo(uno))}</b></li>${otros.length ? `<li class="ayu">${otros.length > 1 ? 'Ayudan' : 'Ayuda'}: <b>${esc(otros.map(musculo).join(', '))}</b></li>` : ''}</ul>` : ''}
     ${l.length ? `<div class="cuadros n${l.length}">${l.map((c, i) => `<figure>${figura(e.anim, { sec: e.sec, cual: c, guia: !i && l.length === 2 })}<figcaption>${l.length > 2 ? i + 1 : i ? 'Final' : 'Inicio'}</figcaption></figure>`).join('')}</div>` : ''}`;
@@ -577,6 +578,7 @@ const ACC = {
   ir: d => { vista = d.v; pintar(true); },
   cerrar: () => cerrarHoja(),
   lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
+  verDe: (d, b) => verDe(b),
   confirmado: () => { const f = pendiente; pendiente = null; cerrarHoja(); f?.(); },
   // bienvenida
   sigue: () => {

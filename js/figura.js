@@ -265,7 +265,7 @@ function gira3(a, b, t) { // interpola dos direcciones en el espacio
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); };
 
 // Brazo visto de lado. Con "b" se dan las direcciones [adelante, abajo, afuera] respecto al torso: brazo y antebrazo.
-function brazoLado(p, k) {
+export function brazoLado(p, k) {
   const ya = p.br?.[k]; if (ya) return ya;
   const { s, h } = p;
   if (p.b && k === 'm') {
@@ -282,7 +282,7 @@ function tresD(q, p) { // direcciones del brazo respecto al torso
   return [a(p.s, q.j), a(q.j, q.fin)];
 }
 // Pie visto de lado: tobillo final y hacia dónde apunta la punta
-function pieLado(p, k) {
+export function pieLado(p, k) {
   const ya = p.pie?.[k]; if (ya) return ya;
   const { h } = p, f = p[k] || p.f; if (k === 'f' && p.rod) return { pi: f, a: ang(f, p.toe || [f[0] + 10, f[1]]) };
   const emp = p.emp & (k === 'f' ? 1 : 2);
@@ -337,7 +337,7 @@ function entreLado(o, a, b, t, an) {
 }
 // Brazo visto de frente, en tres dimensiones (z = hacia quien mira). i: 0 = lado izquierdo de la pantalla, 1 = derecho
 const ANCHO_H = () => mujer ? 11.8 : 13.2;
-function brazoFrente(p, i) {
+export function brazoFrente(p, i) {
   const ya = p.br?.[i]; if (ya) return ya;
   const sg = i ? 1 : -1, [sx, sy] = p.s, gi = (p.gira || 0) * GR, s = [sx + sg * ANCHO_H() * Math.cos(gi), sy + 3, -sg * ANCHO_H() * Math.sin(gi)], dir = p.b && (Array.isArray(p.b[0][0]) ? p.b[i] : p.b);
   if (dir) {
@@ -354,7 +354,7 @@ function brazoFrente(p, i) {
   const q = [1, -1].map(d => hueso(s, mano, BRAZO, ANTE, d)).sort((x, y) => (y.j[1] + sg * y.j[0] * 0.6) - (x.j[1] + sg * x.j[0] * 0.6))[0];
   return { s, j: [...q.j, 0], fin: [...q.fin, 0], u: unit([q.j[0] - s[0], q.j[1] - s[1], 0]), w: unit([q.fin[0] - q.j[0], q.fin[1] - q.j[1], 0]) };
 }
-function entre(a, b, t, an = {}) {
+export function entre(a, b, t, an = {}) {
   const o = { ...a };
   for (const q of ['h', 's', 'curva', 'cab', 'm', 'f', 'ym', 'yf', 'cx', 'k', 'rod', 'T', 'gira']) {
     const va = a[q] ?? (q === 'yf' && b.yf ? [141, 141] : q === 'cx' && b.cx ? a.h[0] : undefined), vb = b[q] ?? (q === 'yf' && a.yf ? [141, 141] : undefined);
@@ -423,7 +423,7 @@ const MUSCULOS = {
   'Abdomen': ['abd'], 'Abdomen profundo': ['abd'], 'Abdomen bajo': ['abd'], 'Oblicuos': ['obl'], 'Espalda baja': ['lum'], 'Espalda': ['dor', 'tra', 'lum'], 'Espalda alta': ['tra'], 'Trapecio': ['tra'], 'Dorsales': ['dor'],
   'Pecho': ['pec'], 'Pecho superior': ['pec'], 'Hombros': ['del'], 'Hombro lateral': ['del'], 'Hombro posterior': ['del'], 'Bíceps': ['bic'], 'Tríceps': ['tri'], 'Antebrazo': ['ant'], 'Agarre': ['ant'], 'Todo el cuerpo': ['cua', 'pec', 'del', 'abd'],
 };
-function pintados(sec) { // el primero es el principal, los demás ayudan
+export function pintados(sec) { // el primero es el principal, los demás ayudan
   const m = {};
   sec.forEach((s, i) => (MUSCULOS[s] || []).forEach(k => m[k] ??= i ? 2 : 1));
   return m;
@@ -655,8 +655,8 @@ export const ponerLento = si => { camaraLenta = si ? 2.4 : 1; };
 
 /* ---------- animación: un solo reloj para todas las figuras marcadas ---------- */
 let vivas = [], reloj = 0;
-const suave = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-function ritmo(an, fases) { // cuánto dura cada tramo y la pausa que le sigue
+export const suave = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+export function ritmo(an, fases) { // cuánto dura cada tramo y la pausa que le sigue
   const n = an.ciclo ? an.p.length : 2;
   return Array.from({ length: n }, (_, i) => an.v ? [an.v, 0] : [fases && LENTAS.test(fases[i]) && fases[0] !== fases[1] ? 1900 : 1250, 550]);
 }
