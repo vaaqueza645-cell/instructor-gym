@@ -1,6 +1,6 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar, posturas, notaFigura, ponerGenero } from './figura.js';
+import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento } from './figura.js';
 import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS } from './guia.js';
 
@@ -77,6 +77,7 @@ function hoja(html, clase = '') {
 }
 function cerrarHoja(porAtras = false) {
   if (!hojaAbierta) return;
+  ponerLento(false);
   hojaAbierta = false; $('#hoja').classList.remove('ver'); $('#hoja').innerHTML = '';
   if (!porAtras) { ignorarPop++; history.back(); }
   focoPrevio?.isConnected && focoPrevio.focus({ preventScroll: true });
@@ -234,6 +235,7 @@ const musculo = m => SIMPLE[m] || m.toLowerCase();
 function htmlFigura(e) {
   const l = posturas(e.anim), nota = notaFigura(e.anim), [uno, ...otros] = e.sec.filter(m => m !== 'Cardio' && m !== 'Equilibrio'), verbo = e.slot === 'estirar' ? 'Se estira' : e.slot === 'calentar' ? 'Se prepara' : 'Trabaja más';
   return `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva' })}</div>${nota ? `<p class="vista">${esc(nota)}</p>` : ''}
+    <button class="lento" data-a="lento" aria-pressed="false">Ver en cámara lenta</button>
     ${uno ? `<ul class="leyenda"><li class="pri">${verbo}: <b>${esc(musculo(uno))}</b></li>${otros.length ? `<li class="ayu">${otros.length > 1 ? 'Ayudan' : 'Ayuda'}: <b>${esc(otros.map(musculo).join(', '))}</b></li>` : ''}</ul>` : ''}
     ${l.length ? `<div class="cuadros n${l.length}">${l.map((c, i) => `<figure>${figura(e.anim, { sec: e.sec, cual: c, guia: !i && l.length === 2 })}<figcaption>${l.length > 2 ? i + 1 : i ? 'Final' : 'Inicio'}</figcaption></figure>`).join('')}</div>` : ''}`;
 }
@@ -254,6 +256,7 @@ function historialEj(id) {
 }
 const textoLog = l => l.s ? dur(l.s) : l.w ? `${peso(l.w)} × ${l.r}` : `${l.r} rep.`;
 function verDetalle(id, i) {
+  ponerLento(false);
   const e = POR_ID[id], it = i !== undefined && vista === 'hoy' && !enEntreno ? sesionHoy().items[i] : null, vetado = S.perfil.vetados.includes(id);
   const puede = e.g !== 'movilidad';
   let botones = '';
@@ -573,6 +576,7 @@ function validar(d) {
 const ACC = {
   ir: d => { vista = d.v; pintar(true); },
   cerrar: () => cerrarHoja(),
+  lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
   confirmado: () => { const f = pendiente; pendiente = null; cerrarHoja(); f?.(); },
   // bienvenida
   sigue: () => {
@@ -664,7 +668,7 @@ const ACC = {
   actualizar: () => location.reload(),
 };
 
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) ACC[b.dataset.a]?.(b.dataset); });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b) ACC[b.dataset.a]?.(b.dataset, b); });
 document.addEventListener('pointerdown', tocarGrafico);
 document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) tocarGrafico(ev); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && hojaAbierta) cerrarHoja(); if (ev.key === 'Enter' && ev.target.id === 'nombre') ACC.sigue(); });

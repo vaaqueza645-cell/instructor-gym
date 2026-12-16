@@ -24,7 +24,7 @@
 .f-piel { fill: #d9a47e; stroke: #a06c4b; stroke-width: .7; } .f-sin { stroke: none; } .f-cuello { stroke: #cd9771; stroke-width: 7.5; stroke-linecap: round; }
 .f-camisa { fill: #6f8fbd; stroke: #49658f; stroke-width: .7; } .f-short { fill: #27365a; } .f-zap { fill: #fff; stroke: #27365a; stroke-width: .8; } .f-suela { fill: #27365a; }
 .f-camisa.f-sin, .f-short.f-sin, .f-piel.f-sin { stroke: none; }
-.f-pelo { fill: #35261f; } .f-ojo { fill: #2a1d18; } .f-boca { fill: none; stroke: #8a4f3a; stroke-width: 1; stroke-linecap: round; }
+.f-pelo { fill: #35261f; } .f-ojo { fill: #2a1d18; } .f-linea { fill: none; stroke: #a06c4b; stroke-width: .7; } .f-boca { fill: none; stroke: #8a4f3a; stroke-width: 1; stroke-linecap: round; }
 .f-lejos .f-piel { fill: #b07f5d; } .f-lejos .f-camisa { fill: #526f9c; } .f-lejos .f-short { fill: #1b2743; } .f-lejos .f-zap { fill: #cfd7e3; }
 .f-mus1 { fill: #e0263a; stroke: #a21426; stroke-width: .7; } .f-mus2 { fill: #f59a3c; stroke: #c06d16; stroke-width: .7; } .f-lejos .f-mus1 { fill: #b01c2d; } .f-lejos .f-mus2 { fill: #cf7a22; }
 .f-tubo { stroke: #8494ab; stroke-linecap: round; fill: none; } .f-cojin { stroke: #3f4c63; stroke-linecap: round; fill: none; } .f-acolch { fill: #3f4c63; } .f-aro { fill: none; stroke: #8494ab; stroke-width: 4; }
@@ -150,6 +150,8 @@ details.caja { padding: 0 16px; } details.caja summary { display: flex; align-it
 @keyframes sube { from { transform: translateY(40px); opacity: 0; } }
 .panel > h2 { font-size: 27px; padding-right: 48px; } .panel > h2 + p { margin: 6px 0 8px; color: var(--tinta2); } .panel .mini, .panel .opcion { background: var(--hundido); }
 .panel .escena { max-width: 400px; margin: 10px auto 8px; }
+.escena { position: relative; } .fase { position: absolute; left: 10px; top: 8px; font: 800 24px/1.1 var(--cond); color: #14203a; background: rgba(255, 255, 255, .82); border-radius: 8px; padding: 4px 10px; pointer-events: none; } .entreno .fase { left: 6px; top: 6px; font-size: 19px; padding: 3px 8px; }
+.lento { display: block; margin: 0 auto 6px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--hundido); font-weight: 650; } .lento[aria-pressed=true] { background: var(--acento); color: var(--hoja); }
 .vista { font-size: 14.5px; color: var(--tinta2); text-align: center; }
 .leyenda { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0 10px; font-size: 15.5px; } .leyenda li { position: relative; padding-left: 20px; } .leyenda li::before { content: ""; position: absolute; left: 0; top: .32em; width: 13px; height: 13px; border-radius: 50%; background: #e0263a; } .leyenda .ayu::before { background: #f59a3c; }
 .cuadros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cuadros.n3 { grid-template-columns: repeat(3, 1fr); } .cuadros figcaption { text-align: center; font: 700 17px/1.5 var(--cond); }

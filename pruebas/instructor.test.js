@@ -73,6 +73,27 @@ test('todas las figuras se dibujan', async () => {
   for (const g of ['mujer', 'hombre']) { ponerGenero(g); for (const a of Object.keys(ANIMS)) for (let cual = 0; cual < ANIMS[a].p.length; cual++) assert.doesNotMatch(figura(a, { sec: ['Glúteos', 'Abdomen'], cual, guia: true }), /NaN|undefined|Infinity/, a); }
   for (const e of EJERCICIOS) assert.ok(ANIMS[e.anim] && posturas(e.anim).every(i => ANIMS[e.anim].p[i]), e.id);
 });
+test('el movimiento respeta el cuerpo humano', async () => {
+  const { figura, momento, ANIM_FASES, ponerGenero } = await import('../js/figura.js'); ponerGenero('hombre');
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), N = 40;
+  for (const a of new Set(EJERCICIOS.map(e => e.anim))) {
+    const an = ANIMS[a]; let ant, torso, ult = 0;
+    for (let i = 0; i <= N; i++) {
+      const q = momento(a, i / N), p = q.p;
+      for (const k in q) if (Array.isArray(q[k])) assert.ok(q[k].every(Number.isFinite), `${a}: ${k}`);
+      assert.ok(q.m[1] < 148, `${a}: la mano atraviesa el piso`);
+      if (!p.frente) { const L = d(p.h, p.s); assert.ok(L > 39 && L < 46.5, `${a}: el torso mide ${L}`); if (torso) assert.ok(Math.abs(L - torso) < 1.5, `${a}: el torso se estira`); torso = L; }
+      if (ant && !an.ciclo) for (const k of ['m', 'f', 'h', 's']) assert.ok(d(q[k], ant[k]) < 9, `${a}: ${k} da un salto`);
+      // el codo se abre o se cierra en un solo sentido: no se dobla a mitad de camino
+      if (ant && an.p.length === 2 && !p.frente) { const c = d(p.s, q.m) - d(ant.p.s, ant.m); if (Math.abs(c) > 0.2) { assert.ok(!ult || Math.sign(c) === ult, `${a}: el codo se dobla a mitad del movimiento`); ult = Math.sign(c); } }
+      ant = q;
+    }
+    for (const [, d] of figura(a, { guia: true }).matchAll(/<path d="([^"]+)" class="f-fl/g)) for (const x of d.split(/[ML]/).slice(1)) assert.equal(x.split(' ').length, 2, `${a}: flecha mal trazada`);
+    if (ANIM_FASES[a]) assert.equal(ANIM_FASES[a].length, an.ciclo ? an.p.length : 2, `${a}: fases`);
+  }
+  // brazos rectos de principio a fin en los ejercicios que los piden
+  for (const a of ['elevLateral', 'jack', 'pajaros', 'separaBanda', 'angeles', 'apertura']) for (let i = 0; i <= 20; i++) { const b = momento(a, i / 20).p.br[1], L = Math.hypot(...b.fin.map((v, n) => v - b.s[n])); assert.ok(L > 40.5, `${a}: brazo doblado (${L})`); }
+});
 test('cada ejercicio tiene una explicación completa', async () => {
   const { explicar } = await import('../js/explica.js');
   for (const e of EJERCICIOS) {

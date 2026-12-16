@@ -1,9 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>Figuras</title><link rel="stylesheet" href="../css/app.css">
-<style>body{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px;background:#fff;padding:4px;margin:0;font:11px sans-serif}div{text-align:center}svg.figura{width:49.5%;float:left;margin-right:.5%}</style>
+<style>body{display:grid!important;grid-template-columns:repeat(2,1fr);gap:6px;background:#fff;padding:4px;margin:0;font:12px sans-serif}div{text-align:center}div.t svg{width:19.6%;float:left;margin-right:.4%}body.f{grid-template-columns:repeat(4,1fr)}.f svg{width:49.5%;float:left;margin-right:.5%}</style>
 <script type="module">
+// ?d=N muestra 20 ejercicios desde N. Sin más: inicio y final. Con &tira=1: el movimiento en 5 cuadros. &g=mujer
 import { ANIMS, figura, ponerGenero } from '../js/figura.js'; import { EJERCICIOS } from '../js/ejercicios.js';
-const q=new URLSearchParams(location.search), d=+q.get('d')||0; ponerGenero(q.get('g'));
-const usados=Object.keys(ANIMS).filter(a=>EJERCICIOS.some(x=>x.anim===a));
-document.body.innerHTML=usados.slice(d,d+20).map(a=>{const e=EJERCICIOS.find(x=>x.anim===a);return `<div>${figura(a,{sec:e.sec,cual:0,guia:true})}${figura(a,{sec:e.sec,cual:1})}${a}</div>`}).join('');
+const q=new URLSearchParams(location.search), d=+q.get('d')||0, tira=q.get('tira'), solo=q.get('solo')?.split(','); ponerGenero(q.get('g'));
+const usados=Object.keys(ANIMS).filter(a=>EJERCICIOS.some(x=>x.anim===a)), l=solo||usados.slice(d,d+(tira?12:20));
+if(!tira) document.body.className='f';
+document.body.innerHTML=l.map(a=>{const e=EJERCICIOS.find(x=>x.anim===a);return `<div class="${tira?'t':''}">${tira?[0,.25,.5,.75,1].map(t=>figura(a,{sec:e.sec,t})).join(''):figura(a,{sec:e.sec,cual:0,guia:true})+figura(a,{sec:e.sec,cual:1})}${a}</div>`}).join('');
 document.title=usados.length+' figuras';
 </script>
