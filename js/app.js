@@ -102,7 +102,7 @@ function pintar(arriba = false) {
 
 /* ========== bienvenida ========== */
 let paso = 0;
-let borrador = { nombre: '', objetivo: 'musculo', nivel: 1, dias: [1, 3, 5], lugar: 'ambos', minutos: 45, equipo: [], molestias: [], alerta: false, vetados: [], cambios: {} };
+let borrador = { nombre: '', enfoque: 'equilibrado', objetivo: 'musculo', nivel: 1, dias: [1, 3, 5], lugar: 'ambos', minutos: 45, equipo: [], molestias: [], alerta: false, vetados: [], cambios: {} };
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], ORDEN = [1, 2, 3, 4, 5, 6, 0];
 const LUGARES = { casa: { n: 'En casa' }, gym: { n: 'En el gym' }, ambos: { n: 'En los dos', d: 'Eliges cada día' } };
 
@@ -117,8 +117,10 @@ const textoDias = n => n <= 3 ? 'Haremos cuerpo completo cada sesión.' : n === 
 
 const PASOS = [
   p => `<div class="portada">${figura('pesoMuerto', { grupo: 'piernas', clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
-    <p>Responde seis preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
+    <p>Responde unas preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
     <label class="campo">¿Cómo te llamas?<input id="nombre" maxlength="24" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>`,
+  p => `<h1>Tu plan, a tu medida</h1><p>Tu género ajusta los pesos para empezar y te propone una zona. Puedes cambiarla.</p>${opciones(p, 'genero', I.GENEROS)}
+    <h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.ENFOQUES)}`,
   p => `<h1>¿Qué buscas?</h1><p>Define las repeticiones, los descansos y el cardio.</p>${opciones(p, 'objetivo', I.OBJETIVOS)}`,
   p => `<h1>¿Cuánta experiencia tienes?</h1><p>Si dudas, elige la menor. Subir de nivel es fácil.</p>${opciones(p, 'nivel', I.NIVELES)}`,
   p => `<h1>¿Qué días puedes entrenar?</h1><p>${textoDias(p.dias.length)}</p>${selDias(p)}<h2 class="sub">¿Cuántos minutos por sesión?</h2>${selMin(p.minutos)}`,
@@ -128,7 +130,7 @@ const PASOS = [
     <button class="opcion ancha" data-a="alerta" aria-pressed="${p.alerta}"><b>Tengo una condición médica</b><small>Corazón, dolor en el pecho, mareos, presión alta sin control, embarazo o cirugía reciente</small></button>
     ${p.alerta ? '<p class="nota">Habla con tu médico antes de empezar. Mientras tanto, tu plan será suave: nivel inicial y enfocado en salud.</p>' : ''}`,
 ];
-const saltaEquipo = () => paso === 5 && borrador.lugar === 'gym';
+const saltaEquipo = () => paso === 6 && borrador.lugar === 'gym';
 function verBienvenida() {
   $('#nav').innerHTML = '';
   $('#app').innerHTML = `<div class="bienvenida"><div class="avance" role="progressbar" aria-label="Paso" aria-valuemin="1" aria-valuemax="${PASOS.length}" aria-valuenow="${paso + 1}"><i style="width:${(paso + 1) / PASOS.length * 100}%"></i></div>
@@ -142,7 +144,7 @@ function verBienvenida() {
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = [S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p))].join('|');
+  const firma = [S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -184,6 +186,7 @@ function verHoy() {
   return `<header class="cab"><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></header>
   ${semana()}
   ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
+  ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
   <section class="sesion">
     <div class="plataforma">${barra(ses.items)}<p>${!toca || ya ? `La siguiente es <b>${esc(ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase()))}</b>. ` : ''}${esc(mensajeCoach(ses))}</p></div>
     <div class="controles">
@@ -506,6 +509,7 @@ function verPerfil() {
   const p = S.perfil, a = S.ajustes, sec = (t, c, abierto) => `<details class="caja" ${abierto ? 'open' : ''}><summary><h2>${t}</h2></summary>${c}</details>`;
   return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${p.dias.length} días por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
   <section class="caja"><label class="campo">Nombre<input id="nombrePerfil" maxlength="24" value="${esc(p.nombre)}"></label></section>
+  ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.ENFOQUES)}`)}
   ${sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
   ${sec('Días y tiempo', `<p>${textoDias(p.dias.length)}</p>${selDias(p)}<h3>Minutos por sesión</h3>${selMin(p.minutos)}`)}
   ${sec('Equipo en casa', opciones(p, 'equipo', equipoCasa(), true))}${sec('Zonas que cuidar', opciones(p, 'molestias', I.MOLESTIAS, true))}
@@ -521,6 +525,7 @@ function verPerfil() {
 function resumen() {
   const p = S.perfil, h = S.historial.slice(-12);
   return [`Mi plan: ${I.OBJETIVOS[p.objetivo].n}, nivel "${I.NIVELES[p.nivel].n}", ${p.dias.length} días, ${p.minutos} min, semana ${I.semanaDelPlan(p) + 1}.`,
+    `Género: ${I.GENEROS[p.genero]?.n || 'sin indicar'}. Zona a priorizar: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}.`,
     `Equipo en casa: ${p.equipo.map(x => EQUIPO[x]).join(', ') || 'ninguno'}. Cuidar: ${p.molestias.map(x => I.MOLESTIAS[x]).join(', ') || 'nada'}.`,
     S.pesos.length ? `Peso corporal: ${S.pesos.slice(-6).map(x => `${fecha(x.t)} ${peso(x.kg)}`).join('; ')}.` : '',
     `Sesiones totales: ${S.historial.length}. Últimas ${h.length}:`,
@@ -537,7 +542,7 @@ function validar(d) {
   if (!p || !I.OBJETIVOS[p.objetivo] || !I.NIVELES[p.nivel] || !Array.isArray(d.historial) || !Array.isArray(p.dias) || !p.dias.length) return null;
   const lista = (a, ok) => Array.isArray(a) ? a.filter(ok) : [];
   return { ...structuredClone(NUEVO),
-    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}) },
+    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.ENFOQUES, p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}) },
     historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0,
       items: h.items.filter(i => POR_ID[i?.id] && Array.isArray(i.logs)).map(i => ({ id: i.id, sets: n(i.sets) ? i.sets : 1, seg: n(i.seg) ? i.seg : 0, esfuerzo: ['facil', 'bien', 'duro'].includes(i.esfuerzo) ? i.esfuerzo : undefined, logs: i.logs.filter(l => n(l?.r) || n(l?.s)).map(l => n(l.s) ? { s: l.s } : { w: n(l.w) ? l.w : 0, r: l.r }) })).filter(i => i.logs.length) })),
     pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0,
@@ -553,7 +558,8 @@ const ACC = {
   // bienvenida
   sigue: () => {
     if (paso === 0) borrador.nombre = $('#nombre').value.trim();
-    if (paso === 3 && !borrador.dias.length) return aviso('Elige al menos un día.');
+    if (paso === 1 && !borrador.genero) return aviso('Elige una opción. También puedes marcar Prefiero no decirlo.');
+    if (paso === 4 && !borrador.dias.length) return aviso('Elige al menos un día.');
     paso++; if (saltaEquipo()) paso++;
     if (paso >= PASOS.length) { const b = borrador; S.perfil = { ...b, ...(b.alerta ? { nivel: 1, objetivo: 'salud' } : {}), inicio: Date.now() }; guardar(); navigator.storage?.persist?.(); }
     pintar(true);
@@ -563,6 +569,9 @@ const ACC = {
   campo: d => {
     const p = S.perfil || borrador, c = d.c; let v = ['nivel', 'minutos', 'dias'].includes(c) ? +d.v : d.v;
     if (d.m) { const l = p[c]; if (c === 'dias' && l.includes(v) && l.length === 1) return aviso('Deja al menos un día.'); p[c] = l.includes(v) ? l.filter(x => x !== v) : [...l, v]; } else p[c] = v;
+    if (c === 'enfoque') p.enfoqueElegido = true;
+    if (c === 'genero' && !p.enfoqueElegido) p.enfoque = I.GENEROS[v].enfoque; // solo propone: respeta la zona que ya eligió
+    if (c === 'genero' && S.perfil && vista === 'hoy') aviso(`Listo. Zona con más trabajo: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}. Puedes cambiarla en Perfil.`);
     if (S.perfil) guardar();
     const ab = $$('details').map(x => x.open); pintar(); $$('details').forEach((x, i) => x.open = ab[i]);
     $(`[data-a="campo"][data-c="${c}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });

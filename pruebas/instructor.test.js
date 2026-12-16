@@ -72,3 +72,38 @@ test('todas las figuras se dibujan', async () => {
   const { figura } = await import('../js/figura.js');
   for (const a of Object.keys(ANIMS)) for (const t of [0, 0.5, 1]) assert.doesNotMatch(figura(a, { t }), /NaN|undefined|Infinity/, a);
 });
+
+test('la zona elegida cambia la rutina sin romperla', () => {
+  const zonas = { gluteos: ['gluteo', 'femoral', 'bisagra'], torso: ['empujeH', 'apertura', 'lateral', 'empujeV', 'triceps', 'biceps'], espalda: ['jalonH', 'jalonV', 'posterior'], abdomen: ['core'] };
+  const opuesto = { gluteos: ['empujeH', 'empujeV', 'jalonH', 'jalonV'], torso: ['sentadilla', 'bisagra', 'zancada'], espalda: ['sentadilla', 'empujeH', 'empujeV'], abdomen: ['sentadilla', 'empujeH', 'jalonH', 'jalonV'] };
+  let maxMin = 0;
+  const semana = (p, o) => I.repartoDe(p).flatMap((_, indice) => {
+    const s = I.armarSesion(p, { ...o, indice }), f = s.items.filter(i => i.tipo === 'fuerza'), ids = f.map(i => i.id), eq = I.equipoDisponible(p, o.lugar);
+    assert.ok(f.length >= 2); assert.equal(new Set(ids).size, ids.length);
+    f.forEach(i => { assert.ok(I.puedeHacer(POR_ID[i.id], eq, p)); assert.ok(POR_ID[i.id].nivel <= p.nivel); });
+    maxMin = Math.max(maxMin, I.minutosDe(s.items) - o.minutos);
+    return f;
+  });
+  const series = (l, slots) => l.filter(i => slots.includes(POR_ID[i.id].slot)).reduce((a, i) => a + i.sets, 0);
+  const flojos = []; let casos = 0;
+  for (const enfoque of Object.keys(zonas)) for (const objetivo of Object.keys(I.OBJETIVOS)) for (const nivel of [1, 2, 3]) for (const nd of [1, 2, 3, 4, 5, 6, 7])
+    for (const molestias of subconjuntos(Object.keys(I.MOLESTIAS))) for (const [lugar, equipo] of [['gym', []], ['casa', []], ['casa', ['mancuernas', 'banda']]]) for (const minutos of [20, 30, 45, 60, 75]) {
+      const p = { ...base, objetivo, nivel, molestias, equipo, dias: Array.from({ length: nd }, (_, i) => i) }, o = { lugar, minutos };
+      const antes = semana(p, o), des = semana({ ...p, enfoque }, o), n = I.repartoDe({ ...p, enfoque }).length;
+      const a = series(antes, zonas[enfoque]), b = series(des, zonas[enfoque]);
+      if (!molestias.length && minutos >= 45) { casos++; if (b <= a) flojos.push([enfoque, objetivo, nivel, nd, lugar, equipo.length, minutos, a, b].join(' ')); assert.ok(series(des, opuesto[enfoque]) > 0, 'abandona el resto del cuerpo'); }
+    }
+  console.log('desvío máx con zona:', maxMin, 'min. Sin aumento:', flojos.length, 'de', casos);
+  assert.ok(flojos.length < casos * 0.08, flojos.slice(0, 10).join('\n'));
+  assert.ok(maxMin <= 8);
+});
+test('el género ajusta los pesos de inicio y no toca lo registrado', () => {
+  const uno = (id, genero, nivel = 1) => I.pesoInicial(POR_ID[id], { ...base, nivel, genero });
+  for (const e of EJERCICIOS) for (const nivel of [1, 2, 3]) {
+    const [m, hh, x] = ['mujer', 'hombre', undefined].map(g => uno(e.id, g, nivel));
+    assert.ok([m, hh, x].every(v => Number.isFinite(v) && v >= 0), e.id); assert.ok(m <= hh, e.id);
+  }
+  assert.equal(uno('elev-lateral', 'mujer'), 2); assert.equal(uno('elev-lateral', 'hombre'), 4); assert.equal(uno('elev-lateral'), 4);
+  const p = { ...base, nivel: 2, genero: 'mujer' };
+  assert.equal(I.sugerir(it, [h(s3(50, 12, 12, 12), 'bien')], p).w, 52.5, 'con historial manda lo registrado');
+});

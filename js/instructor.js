@@ -13,9 +13,31 @@ export const OBJETIVOS = {
 export const NIVELES = {
   1: { n: 'Recién empiezo', d: 'Menos de 6 meses entrenando' },
   2: { n: 'Ya tengo base', d: 'De 6 meses a 2 años' },
-  3: { n: 'Avanzado', d: 'Más de 2 años constante' },
+  3: { n: 'Nivel avanzado', d: 'Más de 2 años constante' },
 };
 export const MOLESTIAS = { rodilla: 'Rodilla', espalda: 'Espalda baja', hombro: 'Hombro', muneca: 'Muñeca' };
+
+// El género propone un punto de partida (zona y pesos iniciales); la zona siempre se puede cambiar.
+export const GENEROS = {
+  mujer: { n: 'Mujer', enfoque: 'gluteos' },
+  hombre: { n: 'Hombre', enfoque: 'torso' },
+  nodecir: { n: 'Prefiero no decirlo', enfoque: 'equilibrado' },
+};
+export const ENFOQUES = {
+  equilibrado: { n: 'Todo por igual', d: 'El mismo trabajo para todo el cuerpo' },
+  gluteos: { n: 'Glúteos y piernas', d: 'Más cadera, glúteos y parte de atrás' },
+  torso:   { n: 'Pecho, hombros y brazos', d: 'Más empuje y hombro lateral' },
+  espalda: { n: 'Espalda y postura', d: 'Más jalones y hombro posterior' },
+  abdomen: { n: 'Abdomen', d: 'Más fuerza en el centro del cuerpo' },
+};
+// Qué patrones se agregan o se adelantan. Primero busca por sesión y luego por zona.
+const ENFASIS = {
+  gluteos: { todo: ['gluteo', 'femoral'], abajo: ['gluteo', 'gluteo'], arriba: ['gluteo'], gluteos: [] },
+  torso:   { todo: ['lateral', 'triceps'], arriba: ['apertura', 'lateral'], abajo: ['lateral'], jalon: ['biceps'] },
+  espalda: { todo: ['jalonV', 'posterior'], completoB: ['jalonH', 'posterior'], arriba: ['posterior', 'jalonH'], abajo: ['posterior'], empuje: ['posterior'] },
+  abdomen: { todo: ['core', 'core'], arriba: ['core', 'core'], abajo: ['core', 'core'] },
+};
+const OTRA_ZONA = { gluteos: 'arriba', torso: 'abajo', espalda: 'abajo' };
 
 const SESIONES = {
   completoA: { n: 'Cuerpo completo A', zona: 'todo', s: ['sentadilla', 'empujeH', 'jalonH', 'bisagra', 'core', 'empujeV', 'biceps', 'pantorrilla'] },
@@ -28,6 +50,7 @@ const SESIONES = {
   empuje: { n: 'Empuje', zona: 'arriba', s: ['empujeH', 'empujeV', 'empujeH', 'lateral', 'triceps', 'apertura', 'triceps'] },
   jalon:  { n: 'Jalón', zona: 'arriba', s: ['jalonV', 'jalonH', 'posterior', 'biceps', 'jalonH', 'biceps', 'core'] },
   pierna: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'bisagra', 'zancada', 'cuadriceps', 'femoral', 'pantorrilla', 'core'] },
+  gluteos: { n: 'Glúteos y piernas', zona: 'abajo', s: ['gluteo', 'bisagra', 'zancada', 'gluteo', 'femoral', 'core', 'gluteo'] },
 };
 const REPARTO = {
   1: ['completoA', 'completoB', 'completoC'],
@@ -37,6 +60,12 @@ const REPARTO = {
   5: ['altoA', 'bajoA', 'empuje', 'jalon', 'pierna'],
   6: ['empuje', 'jalon', 'pierna', 'empuje', 'jalon', 'pierna'],
   7: ['empuje', 'jalon', 'pierna', 'empuje', 'jalon', 'pierna'],
+};
+// Con 5 días o más, quien prioriza glúteos alterna arriba y abajo en vez de empuje, jalón y piernas
+const REPARTO_GLUTEOS = {
+  5: ['bajoA', 'altoA', 'bajoB', 'altoB', 'gluteos'],
+  6: ['bajoA', 'altoA', 'bajoB', 'altoB', 'gluteos', 'altoA'],
+  7: ['bajoA', 'altoA', 'bajoB', 'altoB', 'gluteos', 'altoA'],
 };
 const PRINCIPAL = new Set(['sentadilla', 'bisagra', 'empujeH', 'empujeV', 'jalonH', 'jalonV', 'zancada']);
 const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
@@ -144,7 +173,25 @@ export function segundosDe(it) {
 export const minutosDe = items => Math.round(items.reduce((a, it) => a + segundosDe(it), 0) / 60);
 
 /* ---------- sesión del día ---------- */
-export const repartoDe = perfil => REPARTO[Math.max(1, (perfil.dias || [1, 3, 5]).length)];
+export function repartoDe(perfil) {
+  const n = Math.max(1, (perfil.dias || [1, 3, 5]).length);
+  return (perfil.enfoque === 'gluteos' && REPARTO_GLUTEOS[n]) || REPARTO[n];
+}
+// Orden de patrones del día: los de la zona elegida entran temprano, después de los primeros principales
+export function patronesDe(clave, perfil, corto = false) {
+  const { s, zona } = SESIONES[clave], en = ENFASIS[perfil.enfoque], l = [...s];
+  const ajena = OTRA_ZONA[perfil.enfoque] === zona, muchos = (perfil.dias || []).length >= 5;
+  let extra = en?.[clave] ?? en?.[zona] ?? [];
+  if (muchos && ajena) extra = [];                                  // ya se trabaja lo suficiente en sus propios días
+  if (muchos && perfil.enfoque === 'abdomen') extra = extra.slice(0, 1);
+  const desde = !corto && (perfil.enfoque === 'abdomen' || ajena) ? 3 : 2;
+  extra.forEach((x, i) => {
+    const pos = desde + i * 2, j = l.indexOf(x, pos);
+    if (j >= 0) l.splice(j, 1);
+    l.splice(pos, 0, x);
+  });
+  return { lista: l, foco: new Set(extra), masSeries: perfil.nivel > 1 && !ajena && perfil.enfoque !== 'abdomen' };
+}
 
 function movilidad(slot, zona, perfil, cuantos) {
   const l = EJERCICIOS.filter(e => e.slot === slot && puedeHacer(e, [], perfil));
@@ -170,6 +217,7 @@ export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.n
   }
   const tope = minutos * 60;
   const fijos = [...cal, ...est, ...(cardio ? [cardio] : [])].reduce((a, it) => a + segundosDe(it), 0);
+  const { lista, foco, masSeries } = patronesDe(clave, perfil, minutos <= 30);
   const fuerza = [], usados = [], visto = {};
   let total = fijos;
   const agregar = (slot, estricto) => {
@@ -187,7 +235,7 @@ export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.n
     }
     total += s; usados.push(e.id); fuerza.push(it);
   };
-  for (const slot of ses.s) if (fuerza.length < 8) agregar(slot);
+  for (const slot of lista) if (fuerza.length < 8) agregar(slot);
   // Los tres primeros entran siempre: si la sesión se pasó, recorta series empezando por el último
   for (let v = 0; v < 3 && total > tope + 120; v++) for (const it of [...fuerza].reverse()) {
     if (total <= tope + 120 || it.sets <= 2) continue;
@@ -195,12 +243,12 @@ export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.n
   }
   while (total > tope + 240 && fuerza.length > 2) total -= segundosDe(fuerza.pop());
   // Si sobra tiempo: una serie más en los principales y luego ejercicios de complemento
-  if (!descarga) for (const it of fuerza) {
-    if (!PRINCIPAL.has(it.slot) || it.sets >= 4 + (perfil.nivel > 1)) continue;
+  if (!descarga) for (const it of [...fuerza].sort((a, b) => foco.has(b.slot) - foco.has(a.slot))) { // la zona elegida va primero
+    if (!(PRINCIPAL.has(it.slot) || (masSeries && foco.has(it.slot))) || it.sets >= 4 + (perfil.nivel > 1 && PRINCIPAL.has(it.slot))) continue;
     const mas = segundosDe({ ...it, sets: it.sets + 1 }) - segundosDe(it);
     if (total + mas <= tope - 60) { it.sets++; total += mas; }
   }
-  for (const slot of COMPLEMENTO[ses.zona]) if (tope - total > 300 && fuerza.length < 9) agregar(slot, true);
+  for (const slot of [...(perfil.enfoque === 'abdomen' ? [] : foco), ...COMPLEMENTO[ses.zona]]) if (tope - total > 300 && fuerza.length < 9) agregar(slot, true);
   return { clave, nombre: ses.n, lugar, minutos, descarga, items: [...cal, ...fuerza, ...(cardio ? [cardio] : []), ...est] };
 }
 
@@ -229,6 +277,21 @@ export function armarRapida(tipo, perfil, giro = 0) {
 
 /* ---------- progresión ---------- */
 // Todo el peso se guarda en kg. historial = [{ fecha, items:[{ id, logs:[{ w, r, s }], esfuerzo }] }], del más antiguo al más nuevo.
+// Peso de la primera vez en kg: [recién empieza, con base]. En promedio hay más diferencia arriba que en piernas.
+const AISLADO = new Set(['lateral', 'posterior', 'biceps', 'triceps', 'apertura']);
+const INICIAL = {
+  mujer:  { mancuernas: { pierna: [6, 10], grande: [4, 6], aislado: [2, 4] }, maquina: { pierna: [15, 30], grande: [10, 20], aislado: [5, 10] }, mochila: { pierna: [3, 6], grande: [2, 4], aislado: [1, 3] } },
+  hombre: { mancuernas: { pierna: [8, 14], grande: [6, 12], aislado: [4, 7] }, maquina: { pierna: [25, 40], grande: [15, 30], aislado: [10, 15] }, mochila: { pierna: [5, 8], grande: [3, 6], aislado: [2, 4] } },
+};
+const esPierna = e => e.g === 'piernas';
+export function pesoInicial(e, perfil) {
+  const tipo = tipoCarga(e), nuevo = perfil.nivel === 1;
+  if (tipo === 'corporal') return 0;
+  if (tipo === 'barra') return perfil.pesoBarra ?? 20;
+  const t = INICIAL[perfil.genero]?.[tipo];
+  if (t) return t[esPierna(e) ? 'pierna' : AISLADO.has(e.slot) || e.slot === 'core' ? 'aislado' : 'grande'][nuevo ? 0 : 1];
+  return { mancuernas: nuevo ? 4 : 8, maquina: nuevo ? 10 : 20, mochila: nuevo ? 2 : 5 }[tipo];
+}
 const SALTO = { barra: 2.5, mancuernas: 2, maquina: 2.5, mochila: 1, corporal: 0 };
 export function ultimas(historial, id, n = 3) {
   const out = [];
@@ -259,12 +322,11 @@ export function sugerir(it, historial, perfil, descarga = false) {
   }
   const [min, max] = it.rep;
   if (!prev.length) {
-    const nuevo = perfil.nivel === 1;
-    const inicial = { barra: perfil.pesoBarra ?? 20, mancuernas: nuevo ? 4 : 8, maquina: nuevo ? 10 : 20, mochila: nuevo ? 2 : 5, corporal: 0 }[tipo];
-    return { w: inicial, r: min, msg: tipo === 'corporal' ? 'Primera vez: para cuando sientas que podrías hacer 2 o 3 más.' : 'Primera vez: empieza liviano. Termina sintiendo que podías hacer 2 o 3 más.' };
+    return { w: pesoInicial(e, perfil), r: min, msg: tipo === 'barra' ? 'Primera vez: solo la barra. Si te pesa mucho, cámbialo por mancuernas o máquina.' : tipo === 'corporal' ? 'Primera vez: para cuando sientas que podrías hacer 2 o 3 más.' : 'Primera vez: empieza liviano. Termina sintiendo que podías hacer 2 o 3 más.' };
   }
   const u = prev[0], w = mejorSerie(u.logs).w || 0, deEse = u.logs.filter(l => (l.w || 0) === w), peor = Math.min(...deEse.map(l => l.r));
-  const salto = SALTO[tipo] * (tipo === 'barra' && ['sentadilla', 'bisagra', 'gluteo'].includes(e.slot) ? 2 : 1);
+  // Con mancuernas livianas, 2 kg de golpe es demasiado salto para el tren superior
+  const salto = tipo === 'mancuernas' && perfil.genero === 'mujer' && !esPierna(e) ? 1 : SALTO[tipo] * (tipo === 'barra' && ['sentadilla', 'bisagra', 'gluteo'].includes(e.slot) ? 2 : 1);
   const red = x => Math.max(0, Math.round(x * 2) / 2);
   if (descarga) return { w: red(w * 0.85), r: min, msg: 'Semana suave: menos esfuerzo para recuperarte y volver más fuerte.' };
   const completo = deEse.length >= Math.min(u.sets || it.sets, it.sets) && peor >= max;

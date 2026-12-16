@@ -100,6 +100,16 @@ export const TEMAS = [
     { id: 'viaje', q: 'Voy de viaje o dejé de entrenar', r: [
       'Con una o dos sesiones por semana mantienes casi todo lo ganado. Elige Casa y 20 minutos.',
       'Si paraste más de dos semanas, vuelve con cerca del 80 % del peso. Lo recuperas rápido: el músculo tiene memoria.'] },
+    { id: 'genero', q: '¿Hombres y mujeres entrenan distinto?', r: [
+      'La técnica, los ejercicios y la forma de progresar son los mismos. No hay ejercicios prohibidos ni exclusivos para nadie.',
+      'En promedio las mujeres empiezan con menos peso, sobre todo en el tren superior. Por eso la app ajusta el peso inicial; después manda lo que tú registras.',
+      'La zona a priorizar es cuestión de gusto. Cámbiala en Perfil cuando quieras.'] },
+    { id: 'regla', q: '¿Puedo entrenar con la regla?', r: [
+      'Sí. Si te sientes bien, entrena normal. Si hay dolor o cansancio, baja el peso, haz menos series o elige Movilidad y estirar.',
+      'Si el dolor es muy fuerte, el sangrado es abundante o tu regla desaparece por meses, consulta con un médico.'] },
+    { id: 'embarazo', q: 'Embarazo y posparto', r: [
+      'Esta app no tiene un plan para embarazo ni posparto. Habla primero con tu médico o matrona: moverse suele ser bueno, pero el plan debe adaptarse a ti.',
+      'Detente y busca atención si hay sangrado, pérdida de líquido, dolor en el pecho, mareo, contracciones o falta de aire antes de esforzarte.'] },
     { id: 'mitos', q: 'Mitos que puedes olvidar', r: [
       'Las pesas no vuelven voluminosas a las mujeres de un día para otro. Ganar mucho músculo toma años de trabajo a propósito.',
       'Sudar más no es quemar más grasa: es perder agua.',
