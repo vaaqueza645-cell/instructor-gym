@@ -35,31 +35,31 @@ const E = (id, n, g, slot, eq, nivel, anim, sec, pasos, err, tip, x = {}) =>
   L.push({ id, n, g, slot, eq, nivel, anim, sec, pasos, err, tip, evita: [], ...x });
 
 /* ---------- PIERNAS: sentadilla ---------- */
-E('sent-silla', 'Sentadilla a la silla', 'piernas', 'sentadilla', [], 1, 'sentadilla', ['Glúteos', 'Cuádriceps'],
+E('sent-silla', 'Sentadilla a la silla', 'piernas', 'sentadilla', [], 1, 'sentSilla', ['Cuádriceps', 'Glúteos'],
   ['Párate delante de una silla, pies al ancho de los hombros.', 'Lleva la cadera atrás y baja hasta rozar el asiento.', 'Empuja el piso con todo el pie y sube.'],
   ['Dejarte caer sobre la silla', 'Juntar las rodillas al subir'], 'Baja en 3 segundos. El control vale más que la velocidad.', { alias: 'ranas' });
-E('sentadilla', 'Sentadilla libre', 'piernas', 'sentadilla', [], 1, 'sentadilla', ['Glúteos', 'Cuádriceps'],
+E('sentadilla', 'Sentadilla libre', 'piernas', 'sentadilla', [], 1, 'sentadilla', ['Cuádriceps', 'Glúteos'],
   ['Pies al ancho de los hombros, puntas un poco hacia afuera.', 'Toma aire, aprieta el abdomen y baja como si te sentaras.', 'Baja hasta donde mantengas la espalda firme y los talones pegados.', 'Sube botando el aire.'],
   ['Levantar los talones', 'Redondear la espalda baja', 'Dejar que las rodillas se metan hacia adentro'], 'Las rodillas apuntan siempre hacia donde apuntan los pies.', { alias: 'ranas', evita: ['rodilla'] });
-E('sent-goblet', 'Sentadilla copa con mancuerna', 'piernas', 'sentadilla', ['mancuernas'], 1, 'goblet', ['Glúteos', 'Cuádriceps', 'Abdomen'],
+E('sent-goblet', 'Sentadilla copa con mancuerna', 'piernas', 'sentadilla', ['mancuernas'], 1, 'goblet', ['Cuádriceps', 'Glúteos', 'Abdomen'],
   ['Sostén una mancuerna vertical pegada al pecho.', 'Baja entre tus caderas con el pecho alto.', 'Los codos rozan la cara interna de las rodillas abajo.', 'Sube empujando el piso.'],
   ['Alejar la mancuerna del cuerpo', 'Inclinar el pecho hacia adelante'], 'Es la mejor forma de aprender a hacer sentadilla con peso.', { evita: ['rodilla'] });
-E('sent-kettle', 'Sentadilla copa con pesa rusa', 'piernas', 'sentadilla', ['kettlebell'], 1, 'goblet', ['Glúteos', 'Cuádriceps', 'Abdomen'],
+E('sent-kettle', 'Sentadilla copa con pesa rusa', 'piernas', 'sentadilla', ['kettlebell'], 1, 'gobletK', ['Cuádriceps', 'Glúteos', 'Abdomen'],
   ['Agarra la pesa por los lados del asa, pegada al pecho.', 'Baja con el pecho alto y los talones en el piso.', 'Sube empujando con todo el pie.'],
   ['Redondear la espalda', 'Subir primero la cadera'], 'Haz una pausa de un segundo abajo para ganar control.', { evita: ['rodilla'] });
-E('sent-mochila', 'Sentadilla con mochila cargada', 'piernas', 'sentadilla', [], 1, 'goblet', ['Glúteos', 'Cuádriceps'],
+E('sent-mochila', 'Sentadilla con mochila cargada', 'piernas', 'sentadilla', [], 1, 'gobletMoch', ['Cuádriceps', 'Glúteos'],
   ['Carga una mochila con libros o botellas y abrázala contra el pecho.', 'Baja controlando 3 segundos.', 'Sube firme sin despegar los talones.'],
   ['Llevar la mochila mal cerrada', 'Bajar rápido y rebotar'], 'Una botella de 2 litros llena pesa 2 kg: úsala para medir tu progreso.', { evita: ['rodilla'], carga: 'mochila', pref: 1 });
-E('sent-barra', 'Sentadilla con barra', 'piernas', 'sentadilla', ['barra', 'rack'], 2, 'sentBarra', ['Glúteos', 'Cuádriceps', 'Espalda baja'],
+E('sent-barra', 'Sentadilla con barra', 'piernas', 'sentadilla', ['barra', 'rack'], 2, 'sentBarra', ['Cuádriceps', 'Glúteos', 'Espalda baja'],
   ['Apoya la barra sobre los trapecios, nunca sobre el cuello.', 'Toma aire, aprieta el abdomen y saca la barra con dos pasos cortos.', 'Baja cadera y rodillas a la vez hasta que el muslo quede paralelo al piso.', 'Sube empujando el piso; bota el aire al pasar la mitad.'],
   ['No poner los seguros del rack', 'Redondear la espalda baja', 'Levantar los talones'], 'Coloca siempre los seguros a la altura de tu punto más bajo.', { evita: ['rodilla', 'espalda', 'hombro'] });
-E('sent-frontal', 'Sentadilla frontal', 'piernas', 'sentadilla', ['barra', 'rack'], 3, 'goblet', ['Cuádriceps', 'Abdomen'],
+E('sent-frontal', 'Sentadilla frontal', 'piernas', 'sentadilla', ['barra', 'rack'], 3, 'sentFrontal', ['Cuádriceps', 'Abdomen'],
   ['Apoya la barra sobre la parte delantera de los hombros, codos altos.', 'Baja con el torso vertical.', 'Sube empujando los codos hacia arriba.'],
   ['Dejar caer los codos', 'Cargar la barra en las muñecas'], 'Si te molestan las muñecas, cruza los brazos sobre la barra.', { evita: ['rodilla', 'muneca', 'espalda'] });
-E('prensa', 'Prensa de piernas', 'piernas', 'sentadilla', ['maquina'], 1, 'prensa', ['Glúteos', 'Cuádriceps'],
+E('prensa', 'Prensa de piernas', 'piernas', 'sentadilla', ['maquina'], 1, 'prensa', ['Cuádriceps', 'Glúteos'],
   ['Apoya toda la espalda y la cadera en el respaldo.', 'Pies al ancho de los hombros, en el centro de la plataforma.', 'Baja hasta que la cadera esté a punto de despegarse.', 'Empuja sin bloquear las rodillas de golpe.'],
   ['Despegar la cadera del asiento', 'Estirar las rodillas con golpe', 'Empujar con las manos en las rodillas'], 'Pies más arriba trabajan más glúteo; más abajo, más cuádriceps.', {});
-E('hack', 'Sentadilla en máquina hack', 'piernas', 'sentadilla', ['maquina'], 2, 'sentBarra', ['Cuádriceps', 'Glúteos'],
+E('hack', 'Sentadilla en máquina hack', 'piernas', 'sentadilla', ['maquina'], 2, 'hack', ['Cuádriceps', 'Glúteos'],
   ['Espalda pegada al respaldo, hombros bajo las almohadillas.', 'Suelta los seguros y baja controlando.', 'Sube sin despegar la espalda.'],
   ['Juntar las rodillas', 'Bajar sin control'], 'Coloca los seguros de nuevo antes de soltar la máquina.', { evita: ['rodilla'] });
 E('sent-pared', 'Silla en la pared', 'piernas', 'cuadriceps', [], 1, 'pared', ['Cuádriceps'],
@@ -76,7 +76,7 @@ E('puente-una', 'Puente a una pierna', 'piernas', 'gluteo', [], 2, 'puenteUna', 
 E('hip-thrust', 'Empuje de cadera con barra', 'piernas', 'gluteo', ['barra', 'banco'], 2, 'hipthrust', ['Glúteos', 'Isquiotibiales'],
   ['Apoya la parte alta de la espalda en el banco y la barra acolchada sobre la cadera.', 'Pies firmes, tibias verticales al subir.', 'Sube hasta que el torso quede paralelo al piso y aprieta glúteos.'],
   ['Arquear la espalda arriba', 'Mirar al techo con el cuello suelto'], 'Mentón hacia el pecho: protege la espalda y activa más el glúteo.', { alias: 'hip thrust' });
-E('hip-thrust-m', 'Empuje de cadera con mancuerna', 'piernas', 'gluteo', ['mancuernas'], 1, 'hipthrust', ['Glúteos', 'Isquiotibiales'],
+E('hip-thrust-m', 'Empuje de cadera con mancuerna', 'piernas', 'gluteo', ['mancuernas'], 1, 'hipthrustM', ['Glúteos', 'Isquiotibiales'],
   ['Espalda alta apoyada en un sofá o banco, mancuerna sobre la cadera.', 'Sube empujando con los talones.', 'Aprieta un segundo arriba y baja controlando.'],
   ['Usar un sofá que se mueve', 'Arquear la espalda baja'], 'Pon una toalla debajo de la mancuerna.', { alias: 'hip thrust' });
 E('patada-gluteo', 'Patada de glúteo en cuatro apoyos', 'piernas', 'gluteo', [], 1, 'patada', ['Glúteos'],
@@ -85,7 +85,7 @@ E('patada-gluteo', 'Patada de glúteo en cuatro apoyos', 'piernas', 'gluteo', []
 E('abduccion-banda', 'Apertura de pierna con banda', 'piernas', 'gluteo', ['banda'], 1, 'abduccion', ['Glúteo medio'],
   ['De pie, banda en los tobillos, apóyate en una pared.', 'Separa una pierna hacia el lado sin inclinarte.', 'Regresa lento resistiendo la banda.'],
   ['Inclinar el torso', 'Dejar que la banda te jale'], 'Ayuda a que tus rodillas no se metan al hacer sentadillas.', { uni: true });
-E('abductora', 'Máquina de abductores', 'piernas', 'gluteo', ['maquina'], 1, 'abduccion', ['Glúteo medio'],
+E('abductora', 'Máquina de abductores', 'piernas', 'gluteo', ['maquina'], 1, 'abductora', ['Glúteo medio'],
   ['Siéntate con la espalda apoyada.', 'Abre las piernas empujando con las rodillas.', 'Cierra lento, sin que choquen las placas.'],
   ['Usar impulso', 'Cerrar de golpe'], 'Haz una pausa de un segundo con las piernas abiertas.');
 E('rdl-mancuernas', 'Peso muerto rumano con mancuernas', 'piernas', 'bisagra', ['mancuernas'], 1, 'rdlManc', ['Isquiotibiales', 'Glúteos', 'Espalda baja'],
@@ -146,7 +146,7 @@ E('curl-fem', 'Curl femoral en máquina', 'piernas', 'femoral', ['maquina'], 1, 
 E('curl-desliz', 'Curl femoral deslizante', 'piernas', 'femoral', [], 2, 'curlDesliz', ['Isquiotibiales', 'Glúteos'],
   ['Boca arriba, talones sobre una toalla o medias en piso liso.', 'Sube la cadera y aleja los talones lento.', 'Jálalos de vuelta sin bajar la cadera.'],
   ['Dejar caer la cadera', 'Alejar los pies muy rápido'], 'Si es muy duro, haz solo la parte de alejar los talones.');
-E('curl-fem-banda', 'Curl femoral con banda', 'piernas', 'femoral', ['banda'], 1, 'curlFem', ['Isquiotibiales'],
+E('curl-fem-banda', 'Curl femoral con banda', 'piernas', 'femoral', ['banda'], 1, 'curlFemBanda', ['Isquiotibiales'],
   ['Boca abajo, banda sujeta a algo firme y al tobillo.', 'Dobla la rodilla acercando el talón.', 'Regresa lento.'],
   ['Levantar la cadera', 'Anclar la banda a algo flojo'], 'Revisa la banda antes de usarla: si tiene cortes, cámbiala.');
 E('pantorrilla', 'Elevación de talones', 'piernas', 'pantorrilla', [], 1, 'pantorrilla', ['Pantorrillas'],
@@ -155,15 +155,15 @@ E('pantorrilla', 'Elevación de talones', 'piernas', 'pantorrilla', [], 1, 'pant
 E('pantorrilla-manc', 'Elevación de talones con mancuernas', 'piernas', 'pantorrilla', ['mancuernas'], 1, 'pantorrillaManc', ['Pantorrillas'],
   ['Mancuernas a los lados, puntas sobre un escalón.', 'Sube, aprieta un segundo.', 'Baja estirando bien.'],
   ['Rebotar abajo', 'Doblar las rodillas'], 'El recorrido completo importa más que el peso.');
-E('pantorrilla-maq', 'Pantorrillas en máquina', 'piernas', 'pantorrilla', ['maquina'], 1, 'pantorrilla', ['Pantorrillas'],
+E('pantorrilla-maq', 'Pantorrillas en máquina', 'piernas', 'pantorrilla', ['maquina'], 1, 'pantorrillaMaq', ['Pantorrillas'],
   ['Puntas sobre la plataforma, talones libres.', 'Sube alto y aprieta.', 'Baja hasta sentir el estiramiento.'],
   ['Rebotar', 'Cargar tanto que no puedas subir completo'], 'Estira 2 segundos abajo en cada repetición.');
 
 /* ---------- PECHO ---------- */
-E('flex-pared', 'Flexiones en la pared', 'pecho', 'empujeH', [], 1, 'flexInclinada', ['Pecho', 'Tríceps'],
+E('flex-pared', 'Flexiones en la pared', 'pecho', 'empujeH', [], 1, 'flexPared', ['Pecho', 'Tríceps'],
   ['Manos en la pared a la altura del pecho.', 'Cuerpo recto, acerca el pecho a la pared.', 'Empuja hasta estirar los brazos.'],
   ['Doblar la cadera', 'Abrir los codos en cruz'], 'Mientras más lejos pongas los pies, más difícil se pone.', { alias: 'planchas lagartijas push up', pref: -2 });
-E('flex-inclinada', 'Flexiones inclinadas', 'pecho', 'empujeH', [], 1, 'flexInclinada', ['Pecho', 'Tríceps', 'Hombros'],
+E('flex-inclinada', 'Flexiones inclinadas', 'pecho', 'empujeH', [], 1, 'flexMesa', ['Pecho', 'Tríceps', 'Hombros'],
   ['Manos en una mesa firme, banco o escalón.', 'Cuerpo recto de cabeza a talones.', 'Baja el pecho al borde y empuja.'],
   ['Hundir la cadera', 'Usar una mesa que se mueve'], 'Cada semana busca un apoyo más bajo hasta llegar al piso.', { alias: 'planchas lagartijas push up', evita: ['muneca'] });
 E('flex-rodillas', 'Flexiones con rodillas apoyadas', 'pecho', 'empujeH', [], 1, 'flexRodillas', ['Pecho', 'Tríceps'],
@@ -175,7 +175,7 @@ E('flexiones', 'Flexiones de pecho', 'pecho', 'empujeH', [], 2, 'flexion', ['Pec
 E('flex-declinada', 'Flexiones con pies elevados', 'pecho', 'empujeH', [], 3, 'flexDeclinada', ['Pecho superior', 'Hombros'],
   ['Pies sobre una silla firme o banco.', 'Baja con el cuerpo recto.', 'Empuja fuerte.'],
   ['Arquear la espalda', 'Dejar caer la cabeza'], 'Más altura significa más trabajo de hombro.', { alias: 'planchas lagartijas push up', evita: ['muneca', 'hombro'] });
-E('flex-mochila', 'Flexiones con mochila', 'pecho', 'empujeH', [], 3, 'flexion', ['Pecho', 'Tríceps'],
+E('flex-mochila', 'Flexiones con mochila', 'pecho', 'empujeH', [], 3, 'flexMochila', ['Pecho', 'Tríceps'],
   ['Mochila cargada y bien ajustada en la espalda alta.', 'Haz la flexión sin perder la línea del cuerpo.', 'Baja en 2 segundos.'],
   ['Mochila suelta que se va a la nuca', 'Perder recorrido por el peso'], 'Sube la carga de a un kilo.', { carga: 'mochila', alias: 'planchas lagartijas push up', evita: ['muneca', 'hombro'] });
 E('press-banca', 'Press de banca con barra', 'pecho', 'empujeH', ['barra', 'banco', 'rack'], 2, 'pressBanca', ['Pecho', 'Tríceps', 'Hombros'],
@@ -199,10 +199,10 @@ E('press-banda', 'Press de pecho con banda', 'pecho', 'empujeH', ['banda'], 1, '
 E('aperturas', 'Aperturas con mancuernas', 'pecho', 'apertura', ['mancuernas', 'banco'], 2, 'apertura', ['Pecho'],
   ['Acostado, brazos arriba con codos apenas doblados.', 'Abre en arco hasta la altura del pecho.', 'Cierra como si abrazaras un árbol.'],
   ['Bajar demasiado', 'Usar mucho peso'], 'Peso ligero y mucho control.', { evita: ['hombro'] });
-E('cruce-polea', 'Cruce de poleas', 'pecho', 'apertura', ['polea'], 1, 'apertura', ['Pecho'],
+E('cruce-polea', 'Cruce de poleas', 'pecho', 'apertura', ['polea'], 1, 'cruce', ['Pecho'],
   ['Poleas a la altura del hombro, un pie adelante.', 'Junta las manos delante del pecho.', 'Abre lento hasta sentir el estiramiento.'],
   ['Doblar y estirar los codos', 'Echarte hacia adelante'], 'Aprieta un segundo cuando las manos se junten.');
-E('peck-deck', 'Máquina de aperturas', 'pecho', 'apertura', ['maquina'], 1, 'apertura', ['Pecho'],
+E('peck-deck', 'Máquina de aperturas', 'pecho', 'apertura', ['maquina'], 1, 'peckDeck', ['Pecho'],
   ['Espalda apoyada, codos a la altura del pecho.', 'Junta los brazos al frente.', 'Abre lento sin pasarte atrás.'],
   ['Abrir más de lo cómodo', 'Cerrar de golpe'], 'Mantén los hombros abajo y atrás.', { alias: 'pec deck mariposa' });
 
@@ -210,7 +210,7 @@ E('peck-deck', 'Máquina de aperturas', 'pecho', 'apertura', ['maquina'], 1, 'ap
 E('pica', 'Flexiones en pica', 'hombros', 'empujeV', [], 2, 'pica', ['Hombros', 'Tríceps'],
   ['Cadera alta, cuerpo en forma de V invertida.', 'Baja la cabeza hacia el piso entre las manos.', 'Empuja hasta estirar los brazos.'],
   ['Bajar la cadera y hacer una flexión normal', 'Golpear la cabeza'], 'Acerca los pies a las manos para hacerlo más difícil.', { evita: ['muneca', 'hombro'] });
-E('press-botellas', 'Press de hombros con botellas', 'hombros', 'empujeV', [], 1, 'pressHombro', ['Hombros', 'Tríceps'],
+E('press-botellas', 'Press de hombros con botellas', 'hombros', 'empujeV', [], 1, 'pressBotellas', ['Hombros', 'Tríceps'],
   ['Una botella llena en cada mano, a la altura de los hombros.', 'Empuja arriba sin arquear la espalda.', 'Baja en 3 segundos.'],
   ['Arquear la espalda baja', 'Subir con las piernas'], 'Con bidones de 5 u 8 litros avanzas bastante.', { carga: 'mochila' });
 E('press-hombro-manc', 'Press de hombros con mancuernas', 'hombros', 'empujeV', ['mancuernas'], 1, 'pressHombro', ['Hombros', 'Tríceps'],
@@ -219,34 +219,34 @@ E('press-hombro-manc', 'Press de hombros con mancuernas', 'hombros', 'empujeV', 
 E('press-militar', 'Press militar con barra', 'hombros', 'empujeV', ['barra'], 2, 'pressMilitar', ['Hombros', 'Tríceps', 'Abdomen'],
   ['Barra en la clavícula, codos un poco adelante.', 'Aprieta glúteos y abdomen.', 'Empuja recto y mete la cabeza al pasar la barra.', 'Baja controlando a la clavícula.'],
   ['Echarte hacia atrás', 'Empujar la barra hacia adelante'], 'Es el levantamiento que más lento sube. Avanza de a poco.', { evita: ['hombro', 'espalda'] });
-E('press-hombro-maq', 'Press de hombros en máquina', 'hombros', 'empujeV', ['maquina'], 1, 'pressHombro', ['Hombros', 'Tríceps'],
+E('press-hombro-maq', 'Press de hombros en máquina', 'hombros', 'empujeV', ['maquina'], 1, 'pressHombroMaq', ['Hombros', 'Tríceps'],
   ['Agarres a la altura de los hombros, espalda apoyada.', 'Empuja sin encoger los hombros.', 'Baja lento.'],
   ['Asiento muy bajo', 'Bloquear los codos con golpe'], 'Si hay agarre paralelo, úsalo: es más cómodo para el hombro.', { evita: ['hombro'] });
-E('press-banda-h', 'Press de hombros con banda', 'hombros', 'empujeV', ['banda'], 1, 'pressHombro', ['Hombros', 'Tríceps'],
+E('press-banda-h', 'Press de hombros con banda', 'hombros', 'empujeV', ['banda'], 1, 'pressHombroBanda', ['Hombros', 'Tríceps'],
   ['Pisa la banda y lleva las manos a los hombros.', 'Empuja hacia arriba.', 'Baja resistiendo la banda.'],
   ['Arquear la espalda', 'Pisar la banda muy en la punta'], 'Pisa con los dos pies para más resistencia.', { evita: ['hombro'] });
 E('elev-lateral', 'Elevaciones laterales', 'hombros', 'lateral', ['mancuernas'], 1, 'elevLateral', ['Hombro lateral'],
   ['Mancuernas a los lados, codos apenas doblados.', 'Sube hasta la altura de los hombros.', 'Baja en 3 segundos.'],
   ['Balancear el cuerpo', 'Subir por encima de los hombros'], 'Guía el movimiento con los codos, no con las manos.');
-E('elev-lateral-polea', 'Elevación lateral en polea', 'hombros', 'lateral', ['polea'], 2, 'elevLateral', ['Hombro lateral'],
+E('elev-lateral-polea', 'Elevación lateral en polea', 'hombros', 'lateral', ['polea'], 2, 'elevPolea', ['Hombro lateral'],
   ['Polea abajo, agarra con la mano más lejana.', 'Sube hasta la altura del hombro.', 'Baja lento.'],
   ['Girar el torso', 'Usar demasiado peso'], 'La polea mantiene tensión en todo el recorrido.', { uni: true });
-E('elev-lateral-casa', 'Elevaciones laterales con botellas', 'hombros', 'lateral', [], 1, 'elevLateral', ['Hombro lateral'],
+E('elev-lateral-casa', 'Elevaciones laterales con botellas', 'hombros', 'lateral', [], 1, 'elevBotellas', ['Hombro lateral'],
   ['Una botella llena en cada mano.', 'Sube hasta la altura de los hombros.', 'Pausa un segundo y baja lento.'],
   ['Balancearte', 'Encoger los hombros'], 'Parece poco peso, pero con pausa arriba se siente.', { carga: 'mochila' });
-E('elev-lateral-banda', 'Elevaciones laterales con banda', 'hombros', 'lateral', ['banda'], 1, 'elevLateral', ['Hombro lateral'],
+E('elev-lateral-banda', 'Elevaciones laterales con banda', 'hombros', 'lateral', ['banda'], 1, 'elevBanda', ['Hombro lateral'],
   ['Pisa la banda y agarra los extremos.', 'Sube los brazos hasta la altura de los hombros.', 'Baja resistiendo.'],
   ['Encoger los hombros', 'Bajar de golpe'], 'Cruza la banda para hacerla más dura.');
-E('pajaros', 'Elevaciones posteriores con mancuernas', 'hombros', 'posterior', ['mancuernas'], 1, 'aperturaInv', ['Hombro posterior', 'Espalda alta'],
+E('pajaros', 'Elevaciones posteriores con mancuernas', 'hombros', 'posterior', ['mancuernas'], 1, 'pajaros', ['Hombro posterior', 'Espalda alta'],
   ['Inclina el torso con la espalda recta.', 'Abre los brazos hacia los lados.', 'Aprieta los omóplatos y baja lento.'],
   ['Usar impulso', 'Redondear la espalda'], 'Mejora la postura si pasas muchas horas sentado.', { alias: 'pajaros', evita: ['espalda'] });
 E('face-pull', 'Jalón a la cara', 'hombros', 'posterior', ['polea'], 1, 'facePull', ['Hombro posterior', 'Espalda alta'],
   ['Polea a la altura de la cara, con cuerda.', 'Jala hacia la frente abriendo las manos.', 'Aprieta los omóplatos y vuelve lento.'],
   ['Echarte hacia atrás', 'Usar mucho peso'], 'Uno de los mejores ejercicios para hombros sanos.', { alias: 'face pull' });
-E('separa-banda', 'Separaciones con banda', 'hombros', 'posterior', ['banda'], 1, 'aperturaInv', ['Hombro posterior', 'Espalda alta'],
+E('separa-banda', 'Separaciones con banda', 'hombros', 'posterior', ['banda'], 1, 'separaBanda', ['Hombro posterior', 'Espalda alta'],
   ['Banda al frente a la altura del pecho, brazos estirados.', 'Ábrela hasta que toque el pecho.', 'Vuelve lento.'],
   ['Encoger los hombros', 'Doblar los codos'], 'Puedes hacerlo todos los días.');
-E('angeles', 'Ángeles en el piso', 'hombros', 'posterior', [], 1, 'superman', ['Hombro posterior', 'Espalda alta'],
+E('angeles', 'Ángeles en el piso', 'hombros', 'posterior', [], 1, 'angeles', ['Hombro posterior', 'Espalda alta'],
   ['Boca abajo, frente apoyada, brazos estirados adelante.', 'Levanta un poco los brazos y llévalos en arco hasta la cadera.', 'Regresa sin tocar el piso.'],
   ['Levantar mucho la cabeza', 'Ir rápido'], 'Con 8 repeticiones lentas ya se siente fuerte.');
 
@@ -257,7 +257,7 @@ E('remo-mesa', 'Remo invertido en mesa', 'espalda', 'jalonH', [], 2, 'remoInv', 
 E('remo-toalla', 'Remo con toalla en la puerta', 'espalda', 'jalonH', [], 1, 'remoDePie', ['Dorsales', 'Bíceps'],
   ['Pasa una toalla resistente por las dos manijas de una puerta abierta, pies a los lados del canto.', 'Échate hacia atrás con el cuerpo recto.', 'Jala el pecho hacia la puerta y vuelve lento.'],
   ['Usar una puerta floja', 'Doblar la cadera'], 'Adelanta los pies para más dificultad. Prueba la firmeza de la puerta primero.');
-E('remo-mochila', 'Remo con mochila', 'espalda', 'jalonH', [], 1, 'remoUna', ['Dorsales', 'Bíceps'],
+E('remo-mochila', 'Remo con mochila', 'espalda', 'jalonH', [], 1, 'remoMoch', ['Dorsales', 'Bíceps'],
   ['Apoya una mano en una silla, espalda recta.', 'Con la otra mano jala la mochila hacia la cadera.', 'Baja lento hasta estirar el brazo.'],
   ['Girar el torso', 'Jalar hacia el hombro'], 'Lleva el codo hacia el bolsillo de atrás.', { uni: true, carga: 'mochila', pref: 1 });
 E('remo-manc', 'Remo con mancuerna a una mano', 'espalda', 'jalonH', ['mancuernas'], 1, 'remoUna', ['Dorsales', 'Bíceps'],
@@ -269,10 +269,10 @@ E('remo-barra', 'Remo con barra', 'espalda', 'jalonH', ['barra'], 2, 'remoBarra'
 E('remo-polea', 'Remo sentado en polea', 'espalda', 'jalonH', ['polea'], 1, 'remoSentado', ['Dorsales', 'Trapecio', 'Bíceps'],
   ['Sentado, rodillas un poco dobladas, pecho alto.', 'Jala el agarre hacia el ombligo.', 'Junta los omóplatos y vuelve lento.'],
   ['Balancearte atrás y adelante', 'Encoger los hombros'], 'Primero se mueven los omóplatos, después los codos.');
-E('remo-maq', 'Remo en máquina', 'espalda', 'jalonH', ['maquina'], 1, 'remoSentado', ['Dorsales', 'Trapecio', 'Bíceps'],
+E('remo-maq', 'Remo en máquina', 'espalda', 'jalonH', ['maquina'], 1, 'remoMaq', ['Dorsales', 'Trapecio', 'Bíceps'],
   ['Pecho apoyado en la almohadilla.', 'Jala llevando los codos atrás.', 'Vuelve lento hasta estirar.'],
   ['Despegar el pecho', 'Usar impulso'], 'Con el pecho apoyado la espalda baja descansa.');
-E('remo-banda', 'Remo con banda', 'espalda', 'jalonH', ['banda'], 1, 'remoSentado', ['Dorsales', 'Bíceps'],
+E('remo-banda', 'Remo con banda', 'espalda', 'jalonH', ['banda'], 1, 'remoBanda', ['Dorsales', 'Bíceps'],
   ['Sentado, banda alrededor de los pies.', 'Jala los codos hacia atrás.', 'Vuelve lento.'],
   ['Redondear la espalda', 'Dejar que la banda se salga de los pies'], 'Dale una vuelta extra a la banda en los pies para que no se suelte.');
 E('dominadas', 'Dominadas', 'espalda', 'jalonV', ['barraDom'], 3, 'dominada', ['Dorsales', 'Bíceps'],
@@ -281,7 +281,7 @@ E('dominadas', 'Dominadas', 'espalda', 'jalonV', ['barraDom'], 3, 'dominada', ['
 E('dominadas-neg', 'Dominadas negativas', 'espalda', 'jalonV', ['barraDom'], 2, 'dominada', ['Dorsales', 'Bíceps'],
   ['Sube con un salto o una silla hasta pasar la barbilla.', 'Baja lo más lento que puedas, 3 a 5 segundos.', 'Vuelve a subir con ayuda.'],
   ['Soltarte de golpe abajo', 'Saltar sin control'], 'Es el camino más rápido hacia tu primera dominada.', { alias: 'barras pull up', evita: ['hombro'], reps: [3, 6] });
-E('dominadas-banda', 'Dominadas con banda de ayuda', 'espalda', 'jalonV', ['barraDom', 'banda'], 1, 'dominada', ['Dorsales', 'Bíceps'],
+E('dominadas-banda', 'Dominadas con banda de ayuda', 'espalda', 'jalonV', ['barraDom', 'banda'], 1, 'dominadaBanda', ['Dorsales', 'Bíceps'],
   ['Cuelga la banda en la barra y apoya un pie o rodilla.', 'Jala los codos hacia las costillas.', 'Baja lento.'],
   ['Rebotar con la banda', 'Soltar el pie sin sujetarte'], 'Usa bandas más delgadas conforme avances.', { alias: 'barras pull up' });
 E('colgarse', 'Colgarse de la barra', 'espalda', 'jalonV', ['barraDom'], 1, 'colgado', ['Agarre', 'Dorsales'],
@@ -293,10 +293,10 @@ E('jalon-pecho', 'Jalón al pecho', 'espalda', 'jalonV', ['polea'], 1, 'jalon', 
 E('jalon-cerrado', 'Jalón con agarre cerrado', 'espalda', 'jalonV', ['polea'], 1, 'jalon', ['Dorsales', 'Bíceps'],
   ['Usa el agarre en V, pecho alto.', 'Jala hacia la parte alta del pecho.', 'Vuelve lento estirando.'],
   ['Balancear el torso', 'Cortar el recorrido arriba'], 'Suele ser el agarre más cómodo para los hombros.');
-E('jalon-banda', 'Jalón con banda', 'espalda', 'jalonV', ['banda'], 1, 'jalon', ['Dorsales', 'Bíceps'],
+E('jalon-banda', 'Jalón con banda', 'espalda', 'jalonV', ['banda'], 1, 'jalonBanda', ['Dorsales', 'Bíceps'],
   ['Ancla la banda en lo alto de una puerta bien cerrada.', 'De rodillas o sentado, jala hacia el pecho.', 'Sube lento.'],
   ['Anclaje flojo', 'Encoger los hombros'], 'Jala la puerta hacia su marco, para que no pueda abrirse.');
-E('jalon-piso', 'Jalón en el piso con toalla', 'espalda', 'jalonV', [], 1, 'superman', ['Dorsales', 'Espalda baja'],
+E('jalon-piso', 'Jalón en el piso con toalla', 'espalda', 'jalonV', [], 1, 'jalonPiso', ['Dorsales', 'Espalda baja'],
   ['Boca abajo, sostén una toalla tensa con los brazos adelante.', 'Levanta apenas el pecho y jala la toalla hacia la clavícula.', 'Estira los brazos de nuevo manteniendo la tensión.'],
   ['Levantar demasiado el pecho', 'Soltar la tensión de la toalla'], 'Tira de los extremos de la toalla como si quisieras romperla.');
 E('superman', 'Superman', 'espalda', 'jalonV', [], 1, 'superman', ['Espalda baja', 'Glúteos'],
@@ -313,13 +313,13 @@ E('curl-martillo', 'Curl martillo', 'brazos', 'biceps', ['mancuernas'], 1, 'curl
 E('curl-barra', 'Curl con barra', 'brazos', 'biceps', ['barra'], 2, 'curlBarra', ['Bíceps'],
   ['Agarre al ancho de los hombros.', 'Sube sin mover los codos.', 'Baja completo y lento.'],
   ['Echar la espalda atrás', 'Medio recorrido'], 'La barra en zigzag (Z) es más cómoda para las muñecas.', { evita: ['muneca'] });
-E('curl-polea', 'Curl en polea', 'brazos', 'biceps', ['polea'], 1, 'curl', ['Bíceps'],
+E('curl-polea', 'Curl en polea', 'brazos', 'biceps', ['polea'], 1, 'curlPolea', ['Bíceps'],
   ['Polea abajo, codos pegados al cuerpo.', 'Sube y aprieta un segundo.', 'Baja resistiendo.'],
   ['Echarte atrás', 'Adelantar los codos'], 'Buena opción para terminar la sesión.');
-E('curl-banda', 'Curl con banda', 'brazos', 'biceps', ['banda'], 1, 'curl', ['Bíceps'],
+E('curl-banda', 'Curl con banda', 'brazos', 'biceps', ['banda'], 1, 'curlBanda', ['Bíceps'],
   ['Pisa la banda con ambos pies.', 'Sube sin mover los codos.', 'Baja lento.'],
   ['Soltar la banda al bajar', 'Mover los hombros'], 'Separa más los pies para aumentar la resistencia.');
-E('curl-mochila', 'Curl con mochila', 'brazos', 'biceps', [], 1, 'curl', ['Bíceps'],
+E('curl-mochila', 'Curl con mochila', 'brazos', 'biceps', [], 1, 'curlMoch', ['Bíceps'],
   ['Sostén la mochila cargada del asa con ambas manos.', 'Sube con los codos pegados.', 'Baja en 3 segundos.'],
   ['Balancearte', 'Doblar las muñecas'], 'También sirve un bidón con agua.', { carga: 'mochila' });
 E('fondos-silla', 'Fondos en silla', 'brazos', 'triceps', [], 1, 'fondosSilla', ['Tríceps', 'Hombros'],
@@ -328,7 +328,7 @@ E('fondos-silla', 'Fondos en silla', 'brazos', 'triceps', [], 1, 'fondosSilla', 
 E('flex-diamante', 'Flexiones diamante', 'brazos', 'triceps', [], 2, 'flexion', ['Tríceps', 'Pecho'],
   ['Manos juntas debajo del pecho formando un diamante.', 'Baja con los codos cerca del cuerpo.', 'Empuja sin perder la línea.'],
   ['Abrir los codos', 'Hundir la cadera'], 'Hazlas con rodillas apoyadas si todavía no te salen.', { evita: ['muneca', 'hombro'] });
-E('flex-cerrada-mesa', 'Flexión cerrada en mesa', 'brazos', 'triceps', [], 1, 'flexInclinada', ['Tríceps', 'Pecho'],
+E('flex-cerrada-mesa', 'Flexión cerrada en mesa', 'brazos', 'triceps', [], 1, 'flexMesa', ['Tríceps', 'Pecho'],
   ['Manos juntas en el borde de una mesa firme.', 'Baja con los codos pegados al cuerpo.', 'Empuja hasta estirar los brazos.'],
   ['Abrir los codos', 'Doblar la cadera'], 'Mientras más bajo el apoyo, más difícil.', {});
 E('ext-triceps', 'Extensión de tríceps sobre la cabeza', 'brazos', 'triceps', ['mancuernas'], 1, 'triceps', ['Tríceps'],
@@ -340,7 +340,7 @@ E('patada-triceps', 'Patada de tríceps', 'brazos', 'triceps', ['mancuernas'], 1
 E('triceps-polea', 'Extensión de tríceps en polea', 'brazos', 'triceps', ['polea'], 1, 'triPolea', ['Tríceps'],
   ['Codos pegados al cuerpo.', 'Empuja hacia abajo hasta estirar los brazos.', 'Sube lento hasta la altura del pecho.'],
   ['Separar los codos', 'Empujar con el cuerpo'], 'Con cuerda, separa las manos al final.');
-E('triceps-banda', 'Extensión de tríceps con banda', 'brazos', 'triceps', ['banda'], 1, 'triPolea', ['Tríceps'],
+E('triceps-banda', 'Extensión de tríceps con banda', 'brazos', 'triceps', ['banda'], 1, 'triBanda', ['Tríceps'],
   ['Ancla la banda arriba, codos pegados.', 'Empuja hacia abajo hasta estirar.', 'Sube lento.'],
   ['Mover los codos', 'Anclaje flojo'], 'Retrocede un paso para más tensión.');
 E('fondos-par', 'Fondos en paralelas', 'brazos', 'triceps', ['maquina'], 3, 'fondosPar', ['Tríceps', 'Pecho'],
@@ -378,7 +378,7 @@ E('rueda', 'Rueda abdominal o toalla deslizante', 'core', 'core', [], 3, 'rueda'
 E('pallof', 'Press Pallof', 'core', 'core', ['polea'], 1, 'pallof', ['Oblicuos', 'Abdomen'],
   ['De lado a la polea, agarre en el pecho.', 'Empuja al frente y aguanta 2 segundos.', 'Vuelve sin dejar que te gire.'],
   ['Girar el torso', 'Aguantar la respiración'], 'Tu trabajo es no dejarte girar.', { uni: true });
-E('pallof-banda', 'Press Pallof con banda', 'core', 'core', ['banda'], 1, 'pallof', ['Oblicuos', 'Abdomen'],
+E('pallof-banda', 'Press Pallof con banda', 'core', 'core', ['banda'], 1, 'pallofBanda', ['Oblicuos', 'Abdomen'],
   ['Banda anclada a un lado, manos en el pecho.', 'Empuja al frente y aguanta 2 segundos.', 'Vuelve sin girar.'],
   ['Girar la cadera', 'Anclaje flojo'], 'Aléjate un paso para hacerlo más duro.', { uni: true });
 E('crunch-polea', 'Abdominal en polea', 'core', 'core', ['polea'], 2, 'crunchPolea', ['Abdomen'],
@@ -431,25 +431,25 @@ const M = (id, n, slot, anim, seg, pasos, tip, x = {}) =>
   E(id, n, 'movilidad', slot, [], 1, anim, [], pasos, [], tip, { seg, ...x });
 
 M('c-marcha', 'Marcha suave', 'calentar', 'rodillas', 45, ['Marcha en el sitio moviendo los brazos.', 'Sube el ritmo poco a poco.'], 'Busca entrar en calor, no cansarte.', { zona: 'todo' });
-M('c-brazos', 'Círculos de brazos', 'calentar', 'circulos', 30, ['Círculos grandes hacia adelante 15 segundos.', 'Luego hacia atrás 15 segundos.'], 'Empieza chico y agranda el círculo.', { zona: 'arriba' });
-M('c-gato', 'Gato y vaca', 'calentar', 'gato', 30, ['En cuatro apoyos, redondea la espalda botando el aire.', 'Luego arquéala suave tomando aire.'], 'Muévete al ritmo de tu respiración.', { zona: 'todo' });
-M('c-piernas', 'Balanceo de piernas', 'calentar', 'balanceo', 30, ['Apóyate en una pared.', 'Balancea una pierna adelante y atrás; cambia a la mitad.'], 'Sin forzar la altura.', { zona: 'abajo' });
-M('c-sentadilla', 'Sentadillas lentas', 'calentar', 'sentadilla', 30, ['Baja hasta donde te sea cómodo.', 'Sube lento, sin peso.'], 'Baja un poco más en cada repetición.', { zona: 'abajo' });
-M('c-cadera', 'Zancada con apertura', 'calentar', 'flexorCadera', 40, ['Da un paso largo y baja la cadera.', 'Estira el brazo hacia arriba; cambia a la mitad.'], 'Abre cadera y espalda a la vez.', { zona: 'abajo' });
-M('c-oruga', 'Caminata de manos', 'calentar', 'oruga', 40, ['Dóblate y camina con las manos hasta la posición de flexión.', 'Camina de vuelta con las manos y ponte de pie.'], 'Dobla las rodillas si no llegas al piso.', { zona: 'arriba', evita: ['muneca', 'espalda'] });
-M('c-omoplatos', 'Deslizamiento de brazos en pared', 'calentar', 'pressHombro', 30, ['Espalda en la pared, brazos en forma de W.', 'Deslízalos hacia arriba y baja.'], 'Intenta no despegar la espalda baja.', { zona: 'arriba' });
-M('c-jacks', 'Pasos laterales con brazos', 'calentar', 'jack', 40, ['Abre un pie y sube los brazos.', 'Vuelve y cambia de lado, sin saltar.'], 'Termina con la respiración un poco acelerada.', { zona: 'todo' });
+M('c-brazos', 'Círculos de brazos', 'calentar', 'circulos', 30, ['Círculos grandes hacia adelante 15 segundos.', 'Luego hacia atrás 15 segundos.'], 'Empieza chico y agranda el círculo.', { sec: ['Hombros'], zona: 'arriba' });
+M('c-gato', 'Gato y vaca', 'calentar', 'gato', 30, ['En cuatro apoyos, redondea la espalda botando el aire.', 'Luego arquéala suave tomando aire.'], 'Muévete al ritmo de tu respiración.', { sec: ['Espalda'], zona: 'todo' });
+M('c-piernas', 'Balanceo de piernas', 'calentar', 'balanceo', 30, ['Apóyate en una pared.', 'Balancea una pierna adelante y atrás; cambia a la mitad.'], 'Sin forzar la altura.', { sec: ['Cadera'], zona: 'abajo' });
+M('c-sentadilla', 'Sentadillas lentas', 'calentar', 'sentadilla', 30, ['Baja hasta donde te sea cómodo.', 'Sube lento, sin peso.'], 'Baja un poco más en cada repetición.', { sec: ['Cuádriceps'], zona: 'abajo' });
+M('c-cadera', 'Zancada con apertura', 'calentar', 'flexorCadera', 40, ['Da un paso largo y baja la cadera.', 'Estira el brazo hacia arriba; cambia a la mitad.'], 'Abre cadera y espalda a la vez.', { sec: ['Cadera'], zona: 'abajo' });
+M('c-oruga', 'Caminata de manos', 'calentar', 'oruga', 40, ['Dóblate y camina con las manos hasta la posición de flexión.', 'Camina de vuelta con las manos y ponte de pie.'], 'Dobla las rodillas si no llegas al piso.', { sec: ['Isquiotibiales'], zona: 'arriba', evita: ['muneca', 'espalda'] });
+M('c-omoplatos', 'Deslizamiento de brazos en pared', 'calentar', 'omoplatos', 30, ['Espalda en la pared, brazos en forma de W.', 'Deslízalos hacia arriba y baja.'], 'Intenta no despegar la espalda baja.', { sec: ['Espalda alta'], zona: 'arriba' });
+M('c-jacks', 'Pasos laterales con brazos', 'calentar', 'pasoLateral', 40, ['Abre un pie y sube los brazos.', 'Vuelve y cambia de lado, sin saltar.'], 'Termina con la respiración un poco acelerada.', { sec: ['Glúteo medio'], zona: 'todo' });
 
 /* ---------- ESTIRAMIENTOS ---------- */
-M('e-femoral', 'Estiramiento de isquiotibiales', 'estirar', 'estFemoral', 40, ['Sentado con las piernas estiradas.', 'Inclínate desde la cadera con la espalda larga.'], 'Tensión suave, nunca dolor.', { zona: 'abajo' });
-M('e-cuad', 'Estiramiento de cuádriceps', 'estirar', 'estCuad', 40, ['De pie, lleva un talón al glúteo.', 'Cambia de pierna a la mitad.'], 'Apóyate en la pared. Rodillas juntas.', { zona: 'abajo', evita: ['rodilla'] });
-M('e-cadera', 'Estiramiento de cadera', 'estirar', 'flexorCadera', 40, ['Una rodilla en el piso, la otra adelante.', 'Aprieta el glúteo y empuja la cadera adelante. Cambia a la mitad.'], 'Muy útil si trabajas sentado.', { zona: 'abajo' });
-M('e-gluteo', 'Estiramiento de glúteo', 'estirar', 'estGluteo', 40, ['Boca arriba, cruza un tobillo sobre la otra rodilla.', 'Acerca la pierna al pecho. Cambia a la mitad.'], 'Relaja los hombros en el piso.', { zona: 'abajo' });
-M('e-pantorrilla', 'Estiramiento de pantorrilla', 'estirar', 'estPantorrilla', 40, ['Manos en la pared, una pierna atrás.', 'Talón pegado al piso. Cambia a la mitad.'], 'La pierna de atrás va estirada.', { zona: 'abajo' });
-M('e-nino', 'Postura del niño', 'estirar', 'nino', 40, ['De rodillas, siéntate sobre los talones.', 'Estira los brazos adelante y respira hondo.'], 'Bota el aire más largo de lo que lo tomas.', { zona: 'todo' });
-M('e-cobra', 'Cobra suave', 'estirar', 'cobra', 30, ['Boca abajo, manos junto al pecho.', 'Sube el pecho sin levantar la cadera.'], 'Sube solo hasta donde la espalda esté cómoda.', { zona: 'todo', evita: ['espalda'] });
-M('e-pecho', 'Estiramiento de pecho', 'estirar', 'estPecho', 40, ['Antebrazos en el marco de una puerta.', 'Da un paso adelante hasta sentir el pecho.'], 'Compensa las horas de celular y computadora.', { zona: 'arriba' });
-M('e-hombro', 'Estiramiento de hombro', 'estirar', 'estHombro', 40, ['Cruza un brazo frente al pecho.', 'Acércalo con el otro brazo. Cambia a la mitad.'], 'Mantén el hombro abajo.', { zona: 'arriba' });
+M('e-femoral', 'Estiramiento de isquiotibiales', 'estirar', 'estFemoral', 40, ['Sentado con las piernas estiradas.', 'Inclínate desde la cadera con la espalda larga.'], 'Tensión suave, nunca dolor.', { sec: ['Isquiotibiales'], zona: 'abajo' });
+M('e-cuad', 'Estiramiento de cuádriceps', 'estirar', 'estCuad', 40, ['De pie, lleva un talón al glúteo.', 'Cambia de pierna a la mitad.'], 'Apóyate en la pared. Rodillas juntas.', { sec: ['Cuádriceps'], zona: 'abajo', evita: ['rodilla'] });
+M('e-cadera', 'Estiramiento de cadera', 'estirar', 'flexorCadera', 40, ['Una rodilla en el piso, la otra adelante.', 'Aprieta el glúteo y empuja la cadera adelante. Cambia a la mitad.'], 'Muy útil si trabajas sentado.', { sec: ['Cadera'], zona: 'abajo' });
+M('e-gluteo', 'Estiramiento de glúteo', 'estirar', 'estGluteo', 40, ['Boca arriba, cruza un tobillo sobre la otra rodilla.', 'Acerca la pierna al pecho. Cambia a la mitad.'], 'Relaja los hombros en el piso.', { sec: ['Glúteos'], zona: 'abajo' });
+M('e-pantorrilla', 'Estiramiento de pantorrilla', 'estirar', 'estPantorrilla', 40, ['Manos en la pared, una pierna atrás.', 'Talón pegado al piso. Cambia a la mitad.'], 'La pierna de atrás va estirada.', { sec: ['Pantorrillas'], zona: 'abajo' });
+M('e-nino', 'Postura del niño', 'estirar', 'nino', 40, ['De rodillas, siéntate sobre los talones.', 'Estira los brazos adelante y respira hondo.'], 'Bota el aire más largo de lo que lo tomas.', { sec: ['Espalda'], zona: 'todo' });
+M('e-cobra', 'Cobra suave', 'estirar', 'cobra', 30, ['Boca abajo, manos junto al pecho.', 'Sube el pecho sin levantar la cadera.'], 'Sube solo hasta donde la espalda esté cómoda.', { sec: ['Abdomen'], zona: 'todo', evita: ['espalda'] });
+M('e-pecho', 'Estiramiento de pecho', 'estirar', 'estPecho', 40, ['Antebrazos en el marco de una puerta.', 'Da un paso adelante hasta sentir el pecho.'], 'Compensa las horas de celular y computadora.', { sec: ['Pecho'], zona: 'arriba' });
+M('e-hombro', 'Estiramiento de hombro', 'estirar', 'estHombro', 40, ['Cruza un brazo frente al pecho.', 'Acércalo con el otro brazo. Cambia a la mitad.'], 'Mantén el hombro abajo.', { sec: ['Hombros'], zona: 'arriba' });
 
 export const EJERCICIOS = L;
 export const POR_ID = Object.fromEntries(L.map(e => [e.id, e]));

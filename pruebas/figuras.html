@@ -1,8 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Figuras</title><link rel="stylesheet" href="../css/app.css">
-<style>body{display:grid!important;grid-template-columns:repeat(6,1fr);gap:4px;background:#e3e8ee;padding:4px;margin:0;font:11px sans-serif}div{background:#fff;text-align:center}svg{width:50%;float:left}
-.figura path,.figura circle,.figura ellipse{stroke-linecap:round;stroke-linejoin:round}</style>
+<style>body{display:grid!important;grid-template-columns:repeat(4,1fr);gap:5px;background:#fff;padding:4px;margin:0;font:11px sans-serif}div{text-align:center}svg.figura{width:49.5%;float:left;margin-right:.5%}</style>
 <script type="module">
-import { ANIMS, figura } from '../js/figura.js'; import { EJERCICIOS } from '../js/ejercicios.js';
-const q=new URLSearchParams(location.search), d=+q.get('d')||0;
-document.body.innerHTML=Object.keys(ANIMS).slice(d,d+32).map(a=>{const e=EJERCICIOS.find(x=>x.anim===a);return `<div>${figura(a,{grupo:e?.g,t:0})}${figura(a,{grupo:e?.g,t:1})}${a}</div>`}).join('');
+import { ANIMS, figura, ponerGenero } from '../js/figura.js'; import { EJERCICIOS } from '../js/ejercicios.js';
+const q=new URLSearchParams(location.search), d=+q.get('d')||0; ponerGenero(q.get('g'));
+const usados=Object.keys(ANIMS).filter(a=>EJERCICIOS.some(x=>x.anim===a));
+document.body.innerHTML=usados.slice(d,d+20).map(a=>{const e=EJERCICIOS.find(x=>x.anim===a);return `<div>${figura(a,{sec:e.sec,cual:0,guia:true})}${figura(a,{sec:e.sec,cual:1})}${a}</div>`}).join('');
+document.title=usados.length+' figuras';
 </script>

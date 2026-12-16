@@ -69,8 +69,18 @@ test('sesiones rápidas', () => {
   }
 });
 test('todas las figuras se dibujan', async () => {
-  const { figura } = await import('../js/figura.js');
-  for (const a of Object.keys(ANIMS)) for (const t of [0, 0.5, 1]) assert.doesNotMatch(figura(a, { t }), /NaN|undefined|Infinity/, a);
+  const { figura, posturas, ponerGenero } = await import('../js/figura.js');
+  for (const g of ['mujer', 'hombre']) { ponerGenero(g); for (const a of Object.keys(ANIMS)) for (let cual = 0; cual < ANIMS[a].p.length; cual++) assert.doesNotMatch(figura(a, { sec: ['Glúteos', 'Abdomen'], cual, guia: true }), /NaN|undefined|Infinity/, a); }
+  for (const e of EJERCICIOS) assert.ok(ANIMS[e.anim] && posturas(e.anim).every(i => ANIMS[e.anim].p[i]), e.id);
+});
+test('cada ejercicio tiene una explicación completa', async () => {
+  const { explicar } = await import('../js/explica.js');
+  for (const e of EJERCICIOS) {
+    const x = explicar(e);
+    for (const k of ['para', 'ini', 'resp', 'ritmo', 'siente']) assert.ok(x[k]?.length > 5, `${e.id}: falta ${k}`);
+    assert.ok(x.mov.length >= 3, e.id); assert.equal(x.fix.length, e.err.length, `${e.id}: cada error necesita su corrección`);
+    for (const k of ['facil', 'dificil']) if (x[k]) assert.ok(POR_ID[x[k]] && x[k] !== e.id, `${e.id}: ${k}`);
+  }
 });
 
 test('la zona elegida cambia la rutina sin romperla', () => {

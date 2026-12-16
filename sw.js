@@ -1,7 +1,7 @@
 // Guarda la app completa en el celular para abrirla sin internet.
 // VERSION sale del contenido de los archivos: ejecuta "npm run version" antes de publicar y los celulares se actualizan.
-const VERSION = 'd9eace74a2', CACHE = 'instructor-gym-' + VERSION;
-const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/ejercicios.js', 'js/instructor.js', 'js/figura.js', 'js/guia.js',
+const VERSION = '946f8ba63d', CACHE = 'instructor-gym-' + VERSION;
+const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/ejercicios.js', 'js/instructor.js', 'js/figura.js', 'js/explica.js', 'js/guia.js',
   'iconos/180.png', 'iconos/192.png', 'iconos/512.png', 'iconos/mascara-512.png'];
 
 self.addEventListener('install', ev => {

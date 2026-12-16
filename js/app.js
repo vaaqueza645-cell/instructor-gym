@@ -1,6 +1,7 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar } from './figura.js';
+import { figura, animar, posturas, notaFigura, ponerGenero } from './figura.js';
+import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS } from './guia.js';
 
 /* ========== datos guardados en el celular ========== */
@@ -33,7 +34,6 @@ const dur = s => s >= 120 ? `${num(s / 60)} min` : `${s} s`;
 const fecha = (t, o = { day: 'numeric', month: 'short' }) => new Date(t).toLocaleDateString('es-PE', o);
 const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
 const limpio = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const foco = g => `style="--foco:var(--${GRUPOS[g]?.c === 'negro' || GRUPOS[g]?.c === 'acero' ? 'azul' : GRUPOS[g]?.c || 'rojo'})"`;
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
 const ICO = {
@@ -91,6 +91,7 @@ let vista = 'hoy';
 const VISTAS = { hoy: verHoy, ejercicios: verEjercicios, progreso: verProgreso, guia: verGuia, perfil: verPerfil };
 const TITULOS = { hoy: 'Hoy', ejercicios: 'Ejercicios', progreso: 'Progreso', guia: 'Guía', perfil: 'Perfil' };
 function pintar(arriba = false) {
+  ponerGenero((S.perfil || borrador).genero);
   document.body.dataset.modo = !S.perfil ? 'bienvenida' : enEntreno ? 'entreno' : 'app';
   if (!S.perfil) return verBienvenida();
   if (enEntreno) return verEntreno();
@@ -116,7 +117,7 @@ const equipoCasa = () => Object.fromEntries(EQUIPO_CASA.map(k => [k, EQUIPO[k]])
 const textoDias = n => n <= 3 ? 'Haremos cuerpo completo cada sesión.' : n === 4 ? 'Alternaremos tren superior e inferior.' : 'Repartiremos empuje, jalón y piernas.';
 
 const PASOS = [
-  p => `<div class="portada">${figura('pesoMuerto', { grupo: 'piernas', clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
+  p => `<div class="portada">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
     <p>Responde unas preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
     <label class="campo">¿Cómo te llamas?<input id="nombre" maxlength="24" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>`,
   p => `<h1>Tu plan, a tu medida</h1><p>Tu género ajusta los pesos para empezar y te propone una zona. Puedes cambiarla.</p>${opciones(p, 'genero', I.GENEROS)}
@@ -176,7 +177,7 @@ function mensajeCoach(ses) {
 }
 const filaEj = (it, i, extra = '') => {
   const e = POR_ID[it.id];
-  return `<li><button class="fila" data-a="detalle" data-v="${e.id}" data-i="${i}"><span class="mini" ${foco(e.g)}>${figura(e.anim, { grupo: e.g })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span>${extra}</button></li>`;
+  return `<li><button class="fila" data-a="detalle" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span>${extra}</button></li>`;
 };
 function verHoy() {
   const ses = sesionHoy(), p = S.perfil, hoy = new Date(), toca = p.dias.includes(hoy.getDay());
@@ -216,7 +217,7 @@ function coincide(e) {
 }
 const listaEj = () => {
   const l = EJERCICIOS.filter(coincide);
-  return l.length ? `<p class="cuenta">${plural(l.length, 'ejercicio', 'ejercicios')}</p><ul class="lista">${l.map(e => `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini" ${foco(e.g)}>${figura(e.anim, { grupo: e.g })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>`
+  return l.length ? `<p class="cuenta">${plural(l.length, 'ejercicio', 'ejercicios')}</p><ul class="lista">${l.map(e => `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>`
     : '<p class="vacio-txt">Ningún ejercicio coincide. Quita un filtro o busca por músculo, por ejemplo "espalda".</p>';
 };
 function verEjercicios() {
@@ -227,7 +228,25 @@ function verEjercicios() {
   <div class="chips">${Object.entries(GRUPOS).map(([k, g]) => chip('g', k, g.n)).join('')}</div>
   <div id="resultados">${listaEj()}</div>`;
 }
-const htmlPasos = e => `<ol class="pasos">${e.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${e.err.length ? `<h3>Evita</h3><ul class="errores">${e.err.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p class="consejo">${esc(e.tip)}</p>`;
+// Nombre sencillo de cada músculo, con el técnico entre paréntesis
+const SIMPLE = { Cuádriceps: 'muslo por delante (cuádriceps)', Isquiotibiales: 'muslo por detrás (isquiotibiales)', Dorsales: 'lados de la espalda (dorsales)', Tríceps: 'brazo por detrás (tríceps)', Bíceps: 'brazo por delante (bíceps)', Oblicuos: 'costados del abdomen (oblicuos)', Aductores: 'cara interna del muslo (aductores)', 'Glúteo medio': 'costado de la cadera (glúteo medio)', Trapecio: 'parte alta de la espalda (trapecio)', Agarre: 'manos y antebrazos' };
+const musculo = m => SIMPLE[m] || m.toLowerCase();
+function htmlFigura(e) {
+  const l = posturas(e.anim), nota = notaFigura(e.anim), [uno, ...otros] = e.sec.filter(m => m !== 'Cardio' && m !== 'Equilibrio'), verbo = e.slot === 'estirar' ? 'Se estira' : e.slot === 'calentar' ? 'Se prepara' : 'Trabaja más';
+  return `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva' })}</div>${nota ? `<p class="vista">${esc(nota)}</p>` : ''}
+    ${uno ? `<ul class="leyenda"><li class="pri">${verbo}: <b>${esc(musculo(uno))}</b></li>${otros.length ? `<li class="ayu">${otros.length > 1 ? 'Ayudan' : 'Ayuda'}: <b>${esc(otros.map(musculo).join(', '))}</b></li>` : ''}</ul>` : ''}
+    ${l.length ? `<div class="cuadros n${l.length}">${l.map((c, i) => `<figure>${figura(e.anim, { sec: e.sec, cual: c, guia: !i && l.length === 2 })}<figcaption>${l.length > 2 ? i + 1 : i ? 'Final' : 'Inicio'}</figcaption></figure>`).join('')}</div>` : ''}`;
+}
+function htmlPasos(e) {
+  const x = explicar(e), salto = (id, t) => id ? `<button class="fila" data-a="detalle" data-v="${id}"><span class="mini">${figura(POR_ID[id].anim, { sec: POR_ID[id].sec })}</span><span class="txt"><small>${t}</small><b>${esc(POR_ID[id].n)}</b></span></button>` : '';
+  return `<p class="para">${esc(x.para)}</p>
+    <h3>Colócate así</h3><p>${esc(x.ini)}</p>
+    <h3>Haz el movimiento</h3><ol class="pasos">${x.mov.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
+    <dl class="claves"><div><dt>Respira</dt><dd>${esc(x.resp)}</dd></div><div><dt>Ritmo</dt><dd>${esc(x.ritmo)}</dd></div><div><dt>${e.slot === 'estirar' ? 'Debes sentir tensión' : 'Debes sentirlo'}</dt><dd>${esc(x.siente)}</dd></div></dl>
+    ${e.err.length ? `<h3>Errores comunes y cómo corregirlos</h3><ul class="errores">${e.err.map((q, i) => `<li><b>${esc(q)}</b><span>${esc(x.fix[i])}</span></li>`).join('')}</ul>` : ''}
+    <p class="consejo"><b>Consejo:</b> ${esc(e.tip)}</p>
+    ${x.facil || x.dificil ? `<div class="saltos">${salto(x.facil, '¿Te cuesta? Prueba')}${salto(x.dificil, '¿Ya es fácil? Sigue con')}</div>` : ''}`;
+}
 function historialEj(id) {
   const u = I.ultimas(S.historial, id, 5);
   if (!u.length) return '';
@@ -241,16 +260,16 @@ function verDetalle(id, i) {
   if (enEntreno) botones = '<button class="btn" data-a="cerrar">Volver al entrenamiento</button>';
   else if (it) botones = it.tipo === 'fuerza' ? `<button class="btn" data-a="cambiarHoy" data-i="${i}">Cambiar por otro</button><button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>` : `<button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>`;
   else if (puede) botones = `<button class="btn" data-a="agregarHoy" data-v="${id}">Agregar a la sesión de hoy</button>`;
-  hoja(`<div class="escena" ${foco(e.g)}>${figura(e.anim, { grupo: e.g, clase: 'viva' })}</div><h2>${esc(e.n)}</h2>
-    <p class="meta">${GRUPOS[e.g].n}${e.sec.length ? `: ${esc(e.sec.join(', ').toLowerCase())}` : ''}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.</p>
+  hoja(`<h2 class="con-x">${esc(e.n)}</h2>
+    <p class="meta">${GRUPOS[e.g].n}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.</p>
     ${it ? `<p class="dosis">${meta(it)}${it.desc ? `, descanso de ${it.desc} s` : ''}</p>` : ''}
-    ${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>`);
+    ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>`);
 }
 function hojaCambio(id, usados, accion, i, conSiempre) {
   const l = I.alternativas(id, S.perfil, enEntreno ? S.activa.lugar : lugarHoy(), usados);
   hoja(`<h2>Cambiar ${esc(POR_ID[id].n.toLowerCase())}</h2><p>Trabajan lo mismo o algo muy parecido.</p>
     ${conSiempre ? '<label class="interruptor"><input type="checkbox" id="siempre"><span>Usar siempre este reemplazo</span></label>' : ''}
-    ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini" ${foco(e.g)}>${figura(e.anim, { grupo: e.g })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
+    ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
 }
 const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.giro !== undefined ? { giro: base.giro } : {}), ...I.dosis(e, S.perfil, base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
 
@@ -387,18 +406,18 @@ function verEntreno() {
     cuerpo = `${a.cambia ? `<div class="esfuerzo"><h2>¿Cómo sentiste ${esc(e.n.toLowerCase())}?</h2><div class="tres">${[['facil', 'Fácil'], ['bien', 'Justo'], ['duro', 'Al límite']].map(([k, n]) => `<button data-a="esfuerzo" data-v="${k}" aria-pressed="${it.esfuerzo === k}">${n}</button>`).join('')}</div><button class="enlace" data-a="dolio">Me dolió</button></div>` : ''}
       ${a.fin ? `<div class="centro"><p id="estado">Descansa</p><div id="cuenta" class="enorme" role="timer">${mmss((a.fin - Date.now()) / 1000)}</div><div class="pista"><i id="relleno"></i></div>
       <div class="dos"><button data-a="menos">−15 s</button><button data-a="mas">+15 s</button></div>${a.cambia ? '' : `<p class="msg">${esc(a.msg)}</p>`}</div>
-      <div class="sigue"><span class="mini" ${foco(es.g)}>${figura(es.anim, { grupo: es.g })}</span><span class="txt"><small>${a.cambia ? 'Sigue' : `Sigue la serie ${it.logs.length + 1} de ${it.sets}`}</small><b>${esc(es.n)}</b></span></div>
+      <div class="sigue"><span class="mini">${figura(es.anim, { sec: es.sec })}</span><span class="txt"><small>${a.cambia ? 'Sigue' : `Sigue la serie ${it.logs.length + 1} de ${it.sets}`}</small><b>${esc(es.n)}</b></span></div>
       <div class="pie"><button class="btn grande" data-a="seguir">Seguir ahora</button></div>` : '<div class="centro"></div><div class="pie"><button class="btn grande" data-a="finalizar">Terminar entrenamiento</button></div>'}
       <button class="enlace" data-a="corregir">Corregir la serie anterior</button>`;
   } else if (a.fase === 'reloj') {
     const s = a.pausa || a.fin - Date.now(), prep = !a.pausa && Date.now() < a.prep;
-    cuerpo = `<div class="escena">${figura(e.anim, { grupo: e.g, clase: 'viva' })}</div><h1>${esc(e.n)}</h1><p class="msg">${esc(e.pasos.join(' '))}</p>
+    cuerpo = `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva' })}</div><h1>${esc(e.n)}</h1><p class="msg">${esc(e.pasos.join(' '))}</p>
       <div class="centro"><p id="estado">${a.pausa ? 'En pausa' : prep ? 'Prepárate' : 'Mantén el ritmo'}</p><div id="cuenta" class="enorme" role="timer">${mmss(prep ? (a.prep - Date.now()) / 1000 : s / 1000)}</div><div class="pista"><i id="relleno" style="transform:scaleX(${prep ? 0 : Math.max(0, 1 - s / 1000 / a.total)})"></i></div></div>
       <div class="pie doble"><button class="btn suave" data-a="pausa">${a.pausa ? 'Continuar' : 'Pausa'}</button><button class="btn" data-a="terminarReloj">${it.tipo === 'fuerza' ? 'Terminar antes' : 'Siguiente'}</button></div>
       ${it.tipo !== 'fuerza' ? `<button class="enlace" data-a="saltarBloque">${it.tipo === 'calentar' ? 'Saltar calentamiento' : 'Terminar sin estirar'}</button>` : ''}`;
   } else {
     const ctl = (id, n, v, u, modo) => `<div class="contador"><label for="${id}">${n}</label><div><button data-a="paso" data-v="-1" data-c="${id}" aria-label="Menos ${n.toLowerCase()}">−</button><input id="${id}" inputmode="${modo}" value="${v}" autocomplete="off"><button data-a="paso" data-v="1" data-c="${id}" aria-label="Más ${n.toLowerCase()}">+</button></div><small>${u}</small></div>`;
-    cuerpo = `<button class="escena" data-a="detalle" data-v="${e.id}" aria-label="Ver cómo se hace">${figura(e.anim, { grupo: e.g, clase: 'viva' })}<span>Cómo se hace</span></button>
+    cuerpo = `<button class="escena" data-a="detalle" data-v="${e.id}" aria-label="Ver cómo se hace">${figura(e.anim, { sec: e.sec, clase: 'viva' })}<span>Cómo se hace</span></button>
       <h1>${esc(e.n)}</h1><p class="objetivo">${it.sets > 1 ? `Serie ${it.logs.length + 1} de ${it.sets}` : 'Una serie'}, ${it.seg ? dur(it.seg) : `${it.rep[0]} a ${it.rep[1]} repeticiones`}${e.uni ? ' por lado' : ''}</p>
       <p class="msg">${esc(it.msg)}</p>
       ${it.seg ? '<div class="centro"></div>' : `<div class="contadores">${carga !== 'corporal' ? ctl('peso', 'Peso', num(aVer(a.w)), S.ajustes.unidad + (pesas(e) === 2 ? ' cada mancuerna' : ''), 'decimal') : ''}${ctl('reps', 'Repeticiones', a.r, e.uni ? 'por lado' : 'hechas', 'numeric')}</div><p class="discos" id="discos">${textoDiscos(e)}</p>`}
@@ -439,7 +458,7 @@ function verFin() {
 let ejProg = '';
 function verProgreso() {
   const h = S.historial, ahora = Date.now(), ini = I.lunes(ahora), est = h.filter(x => x.fecha >= ini);
-  if (!h.length && !S.pesos.length) return `<header class="cab"><h1>Progreso</h1></header><div class="vacio-caja">${figura('pesoMuerto', { grupo: 'piernas', clase: 'viva' })}<p>Termina tu primer entrenamiento y aquí verás cuánto peso ganas, tus series por músculo y tu historial.</p><button class="btn" data-a="ir" data-v="hoy">Ir a la sesión de hoy</button></div>${bloquePeso()}`;
+  if (!h.length && !S.pesos.length) return `<header class="cab"><h1>Progreso</h1></header><div class="vacio-caja">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}<p>Termina tu primer entrenamiento y aquí verás cuánto peso ganas, tus series por músculo y tu historial.</p><button class="btn" data-a="ir" data-v="hoy">Ir a la sesión de hoy</button></div>${bloquePeso()}`;
   const g = I.seriesPorGrupo(h, ini), max = Math.max(12, ...Object.values(g)), n = I.racha(h, S.perfil.dias.length), metaSeries = S.perfil.nivel === 1 ? 6 : 10;
   const conPeso = [...new Set(h.flatMap(x => x.items.filter(i => i.logs.some(l => l.w)).map(i => i.id)))].filter(id => POR_ID[id]);
   if (!conPeso.includes(ejProg)) ejProg = conPeso.sort((a, b) => I.serieRM(h, b).length - I.serieRM(h, a).length)[0] || '';
@@ -583,7 +602,7 @@ const ACC = {
   continuar: () => { activarAudio(); abrirEntreno(); pintar(true); },
   rapida: d => {
     const s = I.armarRapida(d.v, S.perfil, S.rapidas);
-    hoja(`<h2>${s.nombre}</h2><p>Unos ${I.minutosDe(s.items)} minutos.</p><ul class="lista">${s.items.map(it => { const e = POR_ID[it.id]; return `<li class="fila"><span class="mini" ${foco(e.g)}>${figura(e.anim, { grupo: e.g })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span></li>`; }).join('')}</ul><div class="pila pegada"><button class="btn grande" data-a="empezarRapida" data-v="${d.v}">Empezar</button></div>`);
+    hoja(`<h2>${s.nombre}</h2><p>Unos ${I.minutosDe(s.items)} minutos.</p><ul class="lista">${s.items.map(it => { const e = POR_ID[it.id]; return `<li class="fila"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span></li>`; }).join('')}</ul><div class="pila pegada"><button class="btn grande" data-a="empezarRapida" data-v="${d.v}">Empezar</button></div>`);
   },
   empezarRapida: d => { const ir = () => empezar(I.armarRapida(d.v, S.perfil, S.rapidas)); S.activa ? confirmar('Ya tienes un entrenamiento en curso', `Si empiezas otro, se pierde lo que registraste en ${S.activa.nombre}.`, 'Empezar el nuevo', ir, true) : ir(); },
   detalle: d => verDetalle(d.v, d.i !== undefined ? +d.i : undefined),
@@ -625,7 +644,7 @@ const ACC = {
   minimizar: () => { if (A().fase === 'serie') leerCampos(); salirEntreno(); },
   listaSesion: () => {
     if (A().fase === 'serie') leerCampos();
-    hoja(`<h2>${esc(A().nombre)}</h2><p>Toca un ejercicio para ir directo a él.</p><ul class="lista">${A().items.map((it, i) => { const e = POR_ID[it.id]; return `<li><button class="fila ${i === A().i ? 'aqui' : ''}" data-a="saltarA" data-i="${i}"><span class="mini" ${foco(e.g)}>${figura(e.anim, { grupo: e.g })}</span><span class="txt"><b>${esc(e.n)}</b><small>${it.logs.length ? `${it.logs.length} de ${it.sets} series` : meta(it)}</small></span>${it.logs.length >= it.sets ? ico('ok') : ''}</button></li>`; }).join('')}</ul><div class="pila"><button class="btn" data-a="terminarYa">Terminar aquí y guardar</button><button class="btn texto peligro-txt" data-a="descartar">Descartar este entrenamiento</button></div>`);
+    hoja(`<h2>${esc(A().nombre)}</h2><p>Toca un ejercicio para ir directo a él.</p><ul class="lista">${A().items.map((it, i) => { const e = POR_ID[it.id]; return `<li><button class="fila ${i === A().i ? 'aqui' : ''}" data-a="saltarA" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${it.logs.length ? `${it.logs.length} de ${it.sets} series` : meta(it)}</small></span>${it.logs.length >= it.sets ? ico('ok') : ''}</button></li>`; }).join('')}</ul><div class="pila"><button class="btn" data-a="terminarYa">Terminar aquí y guardar</button><button class="btn texto peligro-txt" data-a="descartar">Descartar este entrenamiento</button></div>`);
   },
   saltarA: d => { const i = +d.i, it = A().items[i]; cerrarHoja(); if (it.tipo === 'fuerza' && it.logs.length >= it.sets) return aviso('Ese ejercicio ya está completo.'); irA(i); },
   terminarYa: () => { cerrarHoja(); finalizar(); },
