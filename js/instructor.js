@@ -252,6 +252,17 @@ export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.n
   return { clave, nombre: ses.n, lugar, minutos, descarga, items: [...cal, ...fuerza, ...(cardio ? [cardio] : []), ...est] };
 }
 
+/* ---------- qué toca cada día ---------- */
+// Los próximos 7 días (desde mañana si hoy ya entrenó). Las rutinas van en fila: si falta un día, la suya pasa al siguiente.
+export function agenda(dias, indice, { hecho = false, ahora = Date.now() } = {}) {
+  let n = indice;
+  return Array.from({ length: 7 }, (_, i) => {
+    const f = new Date(ahora); f.setDate(f.getDate() + i + (hecho ? 1 : 0));
+    const toca = dias.includes(f.getDay());
+    return { t: f.getTime(), d: f.getDay(), toca, indice: toca ? n++ : null };
+  });
+}
+
 /* ---------- sesiones rápidas ---------- */
 export const RAPIDAS = {
   express: { n: 'Express 15 minutos', d: 'Cuerpo completo, sin equipo' },

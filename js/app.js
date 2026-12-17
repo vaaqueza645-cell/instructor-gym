@@ -78,7 +78,7 @@ function hoja(html, clase = '') {
 function cerrarHoja(porAtras = false) {
   if (!hojaAbierta) return;
   ponerLento(false);
-  hojaAbierta = false; $('#hoja').classList.remove('ver'); $('#hoja').innerHTML = '';
+  hojaAbierta = false; diaVer = null; $('#hoja').classList.remove('ver'); $('#hoja').innerHTML = '';
   if (!porAtras) { ignorarPop++; history.back(); }
   focoPrevio?.isConnected && focoPrevio.focus({ preventScroll: true });
 }
@@ -115,7 +115,7 @@ const opciones = (p, campo, l, multi) => `<div class="opciones" role="group">${O
 const selDias = p => `<div class="dias" role="group" aria-label="Días de entrenamiento">${ORDEN.map(d => `<button data-a="campo" data-c="dias" data-v="${d}" data-m="1" aria-pressed="${p.dias.includes(d)}">${DIAS[d]}</button>`).join('')}</div>`;
 const selMin = (v, a = 'campo') => `<div class="segmento" role="group" aria-label="Minutos">${[20, 30, 45, 60, 75].map(m => `<button data-a="${a}" data-c="minutos" data-v="${m}" aria-pressed="${m === v}">${m}</button>`).join('')}</div>`;
 const equipoCasa = () => Object.fromEntries(EQUIPO_CASA.map(k => [k, EQUIPO[k]]));
-const textoDias = n => n <= 3 ? 'Haremos cuerpo completo cada sesión.' : n === 4 ? 'Alternaremos tren superior e inferior.' : 'Repartiremos empuje, jalón y piernas.';
+const textoDias = (n, p = {}) => n >= 5 && p.enfoque === 'gluteos' ? 'Alternaremos tren inferior y superior, con más trabajo de glúteos.' : n <= 3 ? 'Haremos cuerpo completo cada sesión.' : n === 4 ? 'Alternaremos tren superior e inferior.' : 'Repartiremos empuje, jalón y piernas.';
 
 const PASOS = [
   p => `<div class="portada">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
@@ -125,7 +125,8 @@ const PASOS = [
     <h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.ENFOQUES)}`,
   p => `<h1>¿Qué buscas?</h1><p>Define las repeticiones, los descansos y el cardio.</p>${opciones(p, 'objetivo', I.OBJETIVOS)}`,
   p => `<h1>¿Cuánta experiencia tienes?</h1><p>Si dudas, elige la menor. Subir de nivel es fácil.</p>${opciones(p, 'nivel', I.NIVELES)}`,
-  p => `<h1>¿Qué días puedes entrenar?</h1><p>${textoDias(p.dias.length)}</p>${selDias(p)}<h2 class="sub">¿Cuántos minutos por sesión?</h2>${selMin(p.minutos)}`,
+  p => `<h1>¿Qué días puedes entrenar?</h1><p>${textoDias(p.dias.length, p)}</p>${selDias(p)}<h2 class="sub">¿Cuántos minutos por sesión?</h2>${selMin(p.minutos)}
+    ${p.dias.length ? `<h2 class="sub">Lo que harás cada día</h2>${htmlAgenda(p)}<p class="nota">Al terminar las preguntas podrás tocar cada día y ver sus ejercicios.</p>` : ''}`,
   p => `<h1>¿Dónde entrenas?</h1>${opciones(p, 'lugar', LUGARES)}`,
   p => `<h1>¿Qué tienes en casa?</h1><p>Marca lo que tengas. Si no tienes nada, usamos tu cuerpo, una silla y una mochila.</p>${opciones(p, 'equipo', equipoCasa(), true)}`,
   p => `<h1>¿Algo que debamos cuidar?</h1><p>Evitaré los ejercicios que más cargan esa zona.</p>${opciones(p, 'molestias', I.MOLESTIAS, true)}
@@ -161,10 +162,52 @@ function pesoSugerido(it, descarga) {
 function semana() {
   const ini = I.lunes(Date.now()), hoy = new Date().getDay();
   const hechos = new Set(S.historial.filter(h => h.fecha >= ini).map(h => new Date(h.fecha).getDay()));
-  return `<div class="semana" aria-label="Esta semana">${ORDEN.map(d => {
-    const ok = hechos.has(d), toca = S.perfil.dias.includes(d);
-    return `<div class="${ok ? 'hecho' : toca ? 'toca' : ''} ${d === hoy ? 'es-hoy' : ''}"><i>${ok ? ico('ok') : ''}</i><span>${DIAS[d]}</span><span class="solo-voz">${ok ? 'entrenaste' : toca ? 'toca entrenar' : 'descanso'}</span></div>`;
+  return `<div class="semana" role="group" aria-label="Esta semana. Toca un día para ver su rutina">${ORDEN.map((d, i) => {
+    const ok = hechos.has(d), toca = S.perfil.dias.includes(d), t = new Date(ini); t.setDate(t.getDate() + i); t.setHours(12);
+    return `<button data-a="dia" data-v="${t.getTime()}" class="${ok ? 'hecho' : toca ? 'toca' : ''} ${d === hoy ? 'es-hoy' : ''}"><i>${ok ? ico('ok') : ''}</i><span>${DIAS[d]}</span><span class="solo-voz">${ok ? 'entrenaste' : toca ? 'toca entrenar' : 'descanso'}</span></button>`;
   }).join('')}</div>`;
+}
+
+/* ---------- qué toca cada día ---------- */
+let diaVer = null; // día abierto en la hoja: { t, lugar, items }
+const mismoDia = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const hechoHoy = () => S.historial.some(h => !h.rapida && mismoDia(h.fecha, Date.now()));
+const agendaDe = p => I.agenda(p.dias, S.indice, { hecho: hechoHoy() });
+const lugarDe = p => S.perfil ? lugarHoy() : p.lugar === 'casa' ? 'casa' : 'gym';
+// La rutina de un día de la agenda. La de hoy incluye los cambios que ya le hizo.
+const sesionDe = (p, x, lugar = lugarDe(p)) => S.perfil && mismoDia(x.t, Date.now()) ? sesionHoy() : I.armarSesion(p, { lugar, minutos: p.minutos, indice: x.indice, ahora: x.t });
+const enLista = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l.join('');
+const zonasDe = ses => mayus(enLista([...new Set(ses.items.filter(i => i.tipo === 'fuerza').map(i => POR_ID[i.id].g))].map(g => g === 'piernas' ? 'piernas' : GRUPOS[g].n.toLowerCase())));
+const cuantos = ses => `${plural(ses.items.filter(i => i.tipo === 'fuerza').length, 'ejercicio', 'ejercicios')}, unos ${I.minutosDe(ses.items)} min`;
+const nombreDia = t => mismoDia(t, Date.now()) ? 'hoy' : fecha(t, { weekday: 'long' });
+function htmlAgenda(p) {
+  return `<ul class="agenda">${agendaDe(p).map(x => {
+    const dia = `<span class="dia-n"><b>${mismoDia(x.t, Date.now()) ? 'Hoy' : DIAS[x.d]}</b><small>${new Date(x.t).getDate()}</small></span>`;
+    if (!x.toca) return `<li class="libre">${dia}<span class="txt">Descanso</span></li>`;
+    const ses = sesionDe(p, x), txt = `${dia}<span class="txt"><b>${esc(ses.nombre)}</b><small>${esc(zonasDe(ses))}</small><small>${cuantos(ses)}</small></span>`;
+    return S.perfil ? `<li><button class="fila" data-a="dia" data-v="${x.t}">${txt}</button></li>` : `<li class="fila">${txt}</li>`;
+  }).join('')}</ul>`;
+}
+const verSemana = () => { diaVer = null; hoja(`<h2>Lo que harás cada día</h2><p>Toca un día para ver sus ejercicios. Si faltas, esa rutina pasa a tu siguiente día.</p>${htmlAgenda(S.perfil)}<div class="pila"><button class="btn suave" data-a="cambiarDias">Cambiar mis días</button></div>`); };
+function verDia(t, lugar = lugarHoy()) {
+  const p = S.perfil, f = new Date(t), hoy = mismoDia(t, Date.now()), pasado = !hoy && t < Date.now(), x = agendaDe(p).find(q => mismoDia(q.t, t)), hechas = S.historial.filter(h => mismoDia(h.fecha, t));
+  const titulo = `<h2>${hoy ? 'Hoy, ' + fecha(f, { weekday: 'long', day: 'numeric' }) : mayus(fecha(f, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>`;
+  const todos = '<button class="btn suave" data-a="verSemana">Ver todos los días</button>';
+  const lista = hechas.length ? `<ul class="historial">${hechas.map(h => `<li><button data-a="verSesion" data-v="${h.id}"><b>${esc(h.nombre)}</b><small>${h.min} min. Toca para ver lo que hiciste.</small></button></li>`).join('')}</ul>` : '';
+  diaVer = null;
+  if (!x?.toca) {
+    const sig = agendaDe(p).find(q => q.toca), txt = hechas.length ? 'Entrenaste. Esto fue lo que hiciste:' : !pasado ? 'Día de descanso. El músculo crece mientras descansas. Si quieres moverte, camina o estira.'
+      : S.perfil.inicio > new Date(t).setHours(23, 59, 59) ? 'Todavía no empezabas tu plan.' : p.dias.includes(f.getDay()) ? 'Ese día no entrenaste. No perdiste nada: esa rutina pasó a tu siguiente día.' : 'Fue día de descanso.';
+    return hoja(`${titulo}<p>${txt}</p>${lista}<div class="pila">${sig ? `<button class="btn" data-a="dia" data-v="${sig.t}">Ver lo que toca ${mismoDia(sig.t, Date.now()) ? 'hoy' : 'el ' + fecha(sig.t, { weekday: 'long', day: 'numeric' })}</button>` : ''}${todos}</div>`);
+  }
+  const ses = sesionDe(p, x, lugar); diaVer = { t, lugar, items: ses.items };
+  const de = tipo => ses.items.filter(i => i.tipo === tipo), fila = it => { const e = POR_ID[it.id]; return `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span></button></li>`; };
+  const plegable = (n, l) => l.length ? `<details class="plegable"><summary>${n}, ${plural(l.length, 'movimiento', 'movimientos')}</summary><ul class="lista">${l.map(fila).join('')}</ul></details>` : '';
+  hoja(`${titulo}<p><b>${esc(ses.nombre)}</b>. ${esc(zonasDe(ses))}.</p>
+    ${hoy ? '' : `<div class="segmento" role="group" aria-label="Lugar">${[['casa', 'En casa'], ['gym', 'En el gym']].map(([k, n]) => `<button data-a="lugarDia" data-v="${k}" aria-pressed="${ses.lugar === k}">${n}</button>`).join('')}</div>`}
+    ${lista}<p class="cuenta">${cuantos(ses)}${ses.descarga ? '. Semana suave, a propósito' : ''}</p>
+    ${plegable('Calentamiento', de('calentar'))}<ul class="lista">${de('fuerza').map(fila).join('')}</ul>${plegable('Estiramiento', de('estirar'))}
+    <div class="pila">${hoy ? '<button class="btn" data-a="irHoy">Ir a la sesión de hoy</button>' : ''}${todos}</div>`);
 }
 function mensajeCoach(ses) {
   const p = S.perfil, h = S.historial, ult = h.at(-1), dias = ult ? Math.floor((Date.now() - ult.fecha) / 864e5) : 0, n = I.racha(h, p.dias.length);
@@ -187,6 +230,7 @@ function verHoy() {
   const titulo = ya ? 'Por hoy ya cumpliste' : toca ? `Hoy toca ${ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase())}` : 'Hoy te toca descansar';
   return `<header class="cab"><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></header>
   ${semana()}
+  <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
   ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
   ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
   <section class="sesion">
@@ -258,16 +302,16 @@ function historialEj(id) {
 const textoLog = l => l.s ? dur(l.s) : l.w ? `${peso(l.w)} × ${l.r}` : `${l.r} rep.`;
 function verDetalle(id, i) {
   ponerLento(false);
-  const e = POR_ID[id], it = i !== undefined && vista === 'hoy' && !enEntreno ? sesionHoy().items[i] : null, vetado = S.perfil.vetados.includes(id);
+  const e = POR_ID[id], it = i !== undefined && vista === 'hoy' && !enEntreno ? sesionHoy().items[i] : null, plan = it || diaVer?.items.find(x => x.id === id), vetado = S.perfil.vetados.includes(id);
   const puede = e.g !== 'movilidad';
   let botones = '';
   if (enEntreno) botones = '<button class="btn" data-a="cerrar">Volver al entrenamiento</button>';
   else if (it) botones = it.tipo === 'fuerza' ? `<button class="btn" data-a="cambiarHoy" data-i="${i}">Cambiar por otro</button><button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>` : `<button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>`;
-  else if (puede) botones = `<button class="btn" data-a="agregarHoy" data-v="${id}">Agregar a la sesión de hoy</button>`;
+  else if (puede && !diaVer) botones = `<button class="btn" data-a="agregarHoy" data-v="${id}">Agregar a la sesión de hoy</button>`;
   hoja(`<h2 class="con-x">${esc(e.n)}</h2>
     <p class="meta">${GRUPOS[e.g].n}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.</p>
-    ${it ? `<p class="dosis">${meta(it)}${it.desc ? `, descanso de ${it.desc} s` : ''}</p>` : ''}
-    ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>`);
+    ${plan ? `<p class="dosis">${meta(plan)}${plan.desc ? `, descanso de ${plan.desc} s` : ''}</p>` : ''}
+    ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>${diaVer ? `<div class="pila pegada"><button class="btn" data-a="dia" data-v="${diaVer.t}" data-l="${diaVer.lugar}">Volver a ${esc(nombreDia(diaVer.t).replace(/^(?!hoy)/, 'la rutina del '))}</button></div>` : ''}`);
 }
 function hojaCambio(id, usados, accion, i, conSiempre) {
   const l = I.alternativas(id, S.perfil, enEntreno ? S.activa.lugar : lugarHoy(), usados);
@@ -530,11 +574,11 @@ function bloqueInstalar() {
 }
 function verPerfil() {
   const p = S.perfil, a = S.ajustes, sec = (t, c, abierto) => `<details class="caja" ${abierto ? 'open' : ''}><summary><h2>${t}</h2></summary>${c}</details>`;
-  return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${p.dias.length} días por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
+  return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${plural(p.dias.length, 'día', 'días')} por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
   <section class="caja"><label class="campo">Nombre<input id="nombrePerfil" maxlength="24" value="${esc(p.nombre)}"></label></section>
   ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.ENFOQUES)}`)}
   ${sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
-  ${sec('Días y tiempo', `<p>${textoDias(p.dias.length)}</p>${selDias(p)}<h3>Minutos por sesión</h3>${selMin(p.minutos)}`)}
+  ${sec('Días y tiempo', `<p>${textoDias(p.dias.length, p)}</p>${selDias(p)}<h3>Minutos por sesión</h3>${selMin(p.minutos)}<h3>Lo que harás cada día</h3><p>Toca un día para ver sus ejercicios.</p>${htmlAgenda(p)}`)}
   ${sec('Equipo en casa', opciones(p, 'equipo', equipoCasa(), true))}${sec('Zonas que cuidar', opciones(p, 'molestias', I.MOLESTIAS, true))}
   ${p.vetados.length ? sec('Ejercicios que no propongo', `<ul class="simple">${p.vetados.filter(id => POR_ID[id]).map(id => `<li>${esc(POR_ID[id].n)} <button class="enlace" data-a="vetar" data-v="${id}">Volver a proponer</button></li>`).join('')}</ul>`) : ''}
   ${sec('Peso, voz y sonido', `<h3>Unidad</h3><div class="segmento">${['kg', 'lb'].map(u => `<button data-a="unidad" data-v="${u}" aria-pressed="${a.unidad === u}">${u === 'kg' ? 'Kilos' : 'Libras'}</button>`).join('')}</div>
@@ -601,6 +645,10 @@ const ACC = {
     const ab = $$('details').map(x => x.open); pintar(); $$('details').forEach((x, i) => x.open = ab[i]);
     $(`[data-a="campo"][data-c="${c}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
   },
+  // qué toca cada día
+  dia: d => verDia(+d.v, d.l), verSemana: () => verSemana(), lugarDia: d => { verDia(diaVer.t, d.v); $(`[data-a="lugarDia"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  irHoy: () => { cerrarHoja(); vista = 'hoy'; pintar(true); },
+  cambiarDias: () => { cerrarHoja(); vista = 'perfil'; pintar(true); const s = $('.dias').closest('details'); s.open = true; scrollTo(0, s.offsetTop - 12); },
   // hoy
   lugarHoy: d => { S.perfil.lugarHoy = d.v; guardar(); pintar(); },
   minutosHoy: d => { S.perfil.minutos = +d.v; guardar(); pintar(); },

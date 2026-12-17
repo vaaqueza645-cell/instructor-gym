@@ -76,12 +76,17 @@ small { font-size: 14.5px; color: var(--tinta2); }
 
 /* ---------- semana ---------- */
 .semana { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 16px; }
-.semana div { position: relative; display: grid; justify-items: center; gap: 4px; font-size: 13.5px; color: var(--tinta2); }
+.semana button { position: relative; padding-bottom: 4px; display: grid; justify-items: center; gap: 4px; font-size: 13.5px; color: var(--tinta2); }
 .semana i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 2px solid transparent; background: color-mix(in srgb, var(--linea) 55%, transparent); color: #fff; }
 .semana i .ico { width: 18px; height: 18px; stroke-width: 3.2; }
 .semana .toca i { border-color: var(--acento); background: none; }
 .semana .hecho i { background: var(--verde); }
 .semana .es-hoy span { font-weight: 800; color: var(--tinta); }
+.ver-semana { margin: 0 0 14px; background: var(--hoja); color: var(--acento); }
+.agenda { border-block: 1px solid var(--linea); } .agenda li + li { border-top: 1px solid var(--linea); } .agenda .libre { display: flex; gap: 12px; align-items: center; min-height: 46px; color: var(--tinta2); }
+.dia-n { width: 52px; flex: none; display: grid; text-align: center; line-height: 1.2; } .dia-n b { font: 700 18px/1.2 var(--cond); } .libre .dia-n b { font-weight: 600; } .libre .dia-n { grid-auto-flow: column; justify-content: center; gap: 4px; align-items: baseline; }
+.agenda button.fila::after { content: ""; width: 9px; height: 9px; border: solid var(--tinta2); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); flex: none; margin-right: 6px; }
+.panel .segmento { margin: 10px 0 4px; } .panel .segmento [aria-pressed=true] { box-shadow: 0 0 0 1px var(--linea); }
 
 /* ---------- la barra ---------- */
 .barra { display: block; width: 100%; height: auto; }

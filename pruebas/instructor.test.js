@@ -57,6 +57,19 @@ test('discos por lado', () => {
   assert.equal(I.discosPorLado(15, 20), null);
   assert.deepEqual(I.discosPorLado(135, 45, 'lb').discos, [45]);
 });
+test('la agenda dice qué toca cada día', () => {
+  const jueves = new Date(2026, 11, 17, 10).getTime(), ver = (dias, i, o) => I.agenda(dias, i, { ahora: jueves, ...o });
+  const a = ver([1, 3, 5], 4);
+  assert.deepEqual(a.map(x => x.d), [4, 5, 6, 0, 1, 2, 3]);
+  assert.deepEqual(a.map(x => x.indice), [null, 4, null, null, 5, null, 6]);
+  assert.equal(ver([4], 2)[0].indice, 2); // hoy toca
+  const b = ver([4], 3, { hecho: true }); // ya entrenó hoy: la siguiente es el otro jueves
+  assert.equal(b[0].d, 5); assert.equal(b[6].indice, 3); assert.equal(new Date(b[6].t).getDate(), 24);
+  for (let n = 1; n <= 7; n++) for (const hecho of [false, true]) {
+    const dias = [0, 1, 2, 3, 4, 5, 6].slice(0, n), l = ver(dias, 1, { hecho });
+    assert.equal(new Set(l.map(x => x.d)).size, 7); assert.deepEqual(l.filter(x => x.toca).map(x => x.indice), Array.from({ length: n }, (_, i) => i + 1));
+  }
+});
 test('racha semanal', () => {
   const hoy = new Date(2026, 11, 16, 12).getTime(), d = n => ({ fecha: hoy - n * 864e5, items: [] });
   assert.equal(I.racha([d(15), d(14), d(8), d(7), d(0)], 2, hoy), 2);
