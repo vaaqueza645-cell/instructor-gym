@@ -74,6 +74,8 @@ small { font-size: 14.5px; color: var(--tinta2); }
 .sub { margin: 28px 0 10px; }
 .titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 6px; } .titulo span { color: var(--tinta2); }
 
+.que-dia { color: var(--tinta2); margin-bottom: 8px; }
+
 /* ---------- semana ---------- */
 .semana { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 16px; }
 .semana button { position: relative; padding-bottom: 4px; display: grid; justify-items: center; gap: 4px; font-size: 13.5px; color: var(--tinta2); }

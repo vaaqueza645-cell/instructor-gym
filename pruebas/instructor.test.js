@@ -57,6 +57,26 @@ test('discos por lado', () => {
   assert.equal(I.discosPorLado(15, 20), null);
   assert.deepEqual(I.discosPorLado(135, 45, 'lb').discos, [45]);
 });
+test('cada día es distinto y la semana trabaja todo el cuerpo', () => {
+  const CLAVES = ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'abdomen', 'gluteos', 'cuadriceps', 'femoral'];
+  for (const nivel of [1, 2, 3]) for (const enfoque of Object.keys(I.ENFOQUES)) for (const nd of [1, 2, 3, 4, 5, 6, 7]) for (const [lugar, equipo] of [['gym', []], ['casa', ['mancuernas', 'banda']], ['casa', []]]) {
+    const p = { ...base, nivel, enfoque, equipo, dias: Array.from({ length: nd }, (_, i) => i) }, n = I.repartoDe(p).length, caso = JSON.stringify({ nivel, enfoque, nd, lugar, equipo });
+    const vuelta = v => Array.from({ length: n }, (_, i) => I.armarSesion(p, { lugar, minutos: 45, indice: v * n + i })), s = vuelta(0), ids = s.map(x => x.items.filter(i => i.tipo === 'fuerza').map(i => i.id));
+    assert.equal(new Set(s.map(x => x.nombre)).size, n, 'nombres repetidos ' + caso);
+    for (let i = 1; i < n; i++) assert.ok(ids[i].filter(x => ids[i - 1].includes(x)).length <= (lugar === 'gym' ? 1 : 3), 'dos días seguidos iguales ' + caso + ids[i - 1] + ' | ' + ids[i]);
+    if (lugar === 'gym') assert.ok(new Set(ids.flat()).size / ids.flat().length > 0.72, 'poca variedad ' + caso);
+    const w = I.trabajo(s.map(x => ({ fecha: 1, items: x.items.map(i => ({ ...i, logs: Array(i.sets).fill({}) })) })));
+    for (const k of CLAVES) assert.ok(w[k].series >= (enfoque === 'equilibrado' && lugar === 'gym' ? 3 : 1), `${k} casi no se trabaja (${w[k].series}) ${caso}`);
+    // en la vuelta siguiente se mantienen los dos principales y cambia parte del resto
+    const b = vuelta(1).map(x => x.items.filter(i => i.tipo === 'fuerza').map(i => i.id)); assert.ok(b.every((l, i) => s[i].suave || l[0] === ids[i][0] && l[1] === ids[i][1]), 'cambian los principales ' + caso);
+    if (lugar === 'gym') assert.notDeepEqual(b, ids, 'todas las semanas iguales ' + caso);
+  }
+});
+test('usar siempre un reemplazo se respeta en todos los días', () => {
+  const p = { ...base, cambios: {} }, o = { lugar: 'gym', minutos: 45, indice: 0 }, a = I.armarSesion(p, o).items.find(i => i.de), otro = I.alternativas(a.id, p, 'gym', I.armarSesion(p, o).items.map(i => i.id))[0];
+  const q = { ...p, cambios: { ['gym:' + a.de]: otro.id } }; assert.ok(I.armarSesion(q, o).items.some(i => i.id === otro.id && i.de === a.de)); assert.ok(!I.armarSesion(q, o).items.some(i => i.id === a.id));
+  const x = I.armarSesion(p, o); x.items.pop(); x.items[0].id = 'z'; assert.notEqual(I.armarSesion(p, o).items[0].id, 'z', 'la sesión guardada no se altera');
+});
 test('la agenda dice qué toca cada día', () => {
   const jueves = new Date(2026, 11, 17, 10).getTime(), ver = (dias, i, o) => I.agenda(dias, i, { ahora: jueves, ...o });
   const a = ver([1, 3, 5], 4);

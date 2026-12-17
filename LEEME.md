@@ -3,7 +3,7 @@
 App de entrenamiento para casa y gym. Se instala en el celular y funciona sin internet. No necesita cuentas ni servidores: los datos quedan en el celular.
 
 - `js/ejercicios.js`: biblioteca de ejercicios. Para agregar uno, copia una línea `E(...)`.
-- `js/instructor.js`: arma las rutinas y decide series, descansos y aumentos de peso.
+- `js/instructor.js`: arma las rutinas y decide series, descansos y aumentos de peso. `SESIONES` y `REPARTO` dicen qué parte manda cada día; `elegir` evita repetir ejercicios en la misma semana.
 - `js/figura.js`: posturas de cada ejercicio y dibujo plano (se usa si el celular no puede dibujar en 3D).
 - `js/cuerpo3d.js`: persona en 3D (huesos, músculos y dibujo). `js/escena3d.js`: pasa cada postura al cuerpo y pone el equipo. `js/ajustes3d.js`: cámara y detalles de cada ejercicio. `js/vista3d.js`: muestra las figuras en la app.
 - `img/cuerpo.bin`: cuerpo de hombre y de mujer. Sale de MakeHuman (licencia libre CC0) con `node herramientas/cuerpo.mjs <carpeta de MakeHuman>`.

@@ -115,7 +115,7 @@ const opciones = (p, campo, l, multi) => `<div class="opciones" role="group">${O
 const selDias = p => `<div class="dias" role="group" aria-label="Días de entrenamiento">${ORDEN.map(d => `<button data-a="campo" data-c="dias" data-v="${d}" data-m="1" aria-pressed="${p.dias.includes(d)}">${DIAS[d]}</button>`).join('')}</div>`;
 const selMin = (v, a = 'campo') => `<div class="segmento" role="group" aria-label="Minutos">${[20, 30, 45, 60, 75].map(m => `<button data-a="${a}" data-c="minutos" data-v="${m}" aria-pressed="${m === v}">${m}</button>`).join('')}</div>`;
 const equipoCasa = () => Object.fromEntries(EQUIPO_CASA.map(k => [k, EQUIPO[k]]));
-const textoDias = (n, p = {}) => n >= 5 && p.enfoque === 'gluteos' ? 'Alternaremos tren inferior y superior, con más trabajo de glúteos.' : n <= 3 ? 'Haremos cuerpo completo cada sesión.' : n === 4 ? 'Alternaremos tren superior e inferior.' : 'Repartiremos empuje, jalón y piernas.';
+const textoDias = (n, p = {}) => n <= 3 ? 'Trabajas todo el cuerpo en cada sesión, pero cada día manda una parte distinta.' : `Cada día toca una parte distinta y en la semana trabajas todo el cuerpo${p.enfoque === 'gluteos' ? ', con más glúteos' : ''}.${n === 7 ? ' El séptimo es suave, para recuperarte.' : ''}`;
 
 const PASOS = [
   p => `<div class="portada">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
@@ -147,7 +147,7 @@ function verBienvenida() {
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = [S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r2', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -178,13 +178,15 @@ const lugarDe = p => S.perfil ? lugarHoy() : p.lugar === 'casa' ? 'casa' : 'gym'
 const sesionDe = (p, x, lugar = lugarDe(p)) => S.perfil && mismoDia(x.t, Date.now()) ? sesionHoy() : I.armarSesion(p, { lugar, minutos: p.minutos, indice: x.indice, ahora: x.t });
 const enLista = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l.join('');
 const zonasDe = ses => mayus(enLista([...new Set(ses.items.filter(i => i.tipo === 'fuerza').map(i => POR_ID[i.id].g))].map(g => g === 'piernas' ? 'piernas' : GRUPOS[g].n.toLowerCase())));
+const losEj = ses => { const l = ses.items.filter(i => i.tipo === 'fuerza').map((i, n) => n ? POR_ID[i.id].n.replace(/^./, c => c.toLowerCase()) : POR_ID[i.id].n); return l.length > 4 ? `${l.slice(0, 3).join(', ')} y ${l.length - 3} más` : enLista(l); };
+const queDia = ses => ses.suave ? 'Poca carga, postura y cardio ligero para que te recuperes.' : ses.todo ? 'Trabajas todo el cuerpo. Estas partes van primero.' : `${zonasDe(ses)}.`;
 const cuantos = ses => `${plural(ses.items.filter(i => i.tipo === 'fuerza').length, 'ejercicio', 'ejercicios')}, unos ${I.minutosDe(ses.items)} min`;
 const nombreDia = t => mismoDia(t, Date.now()) ? 'hoy' : fecha(t, { weekday: 'long' });
 function htmlAgenda(p) {
   return `<ul class="agenda">${agendaDe(p).map(x => {
     const dia = `<span class="dia-n"><b>${mismoDia(x.t, Date.now()) ? 'Hoy' : DIAS[x.d]}</b><small>${new Date(x.t).getDate()}</small></span>`;
     if (!x.toca) return `<li class="libre">${dia}<span class="txt">Descanso</span></li>`;
-    const ses = sesionDe(p, x), txt = `${dia}<span class="txt"><b>${esc(ses.nombre)}</b><small>${esc(zonasDe(ses))}</small><small>${cuantos(ses)}</small></span>`;
+    const ses = sesionDe(p, x), txt = `${dia}<span class="txt"><b>${esc(ses.nombre)}</b><small>${esc(losEj(ses))}</small><small>${ses.todo ? 'Todo el cuerpo, ' : ''}${cuantos(ses)}</small></span>`;
     return S.perfil ? `<li><button class="fila" data-a="dia" data-v="${x.t}">${txt}</button></li>` : `<li class="fila">${txt}</li>`;
   }).join('')}</ul>`;
 }
@@ -203,7 +205,7 @@ function verDia(t, lugar = lugarHoy()) {
   const ses = sesionDe(p, x, lugar); diaVer = { t, lugar, items: ses.items };
   const de = tipo => ses.items.filter(i => i.tipo === tipo), fila = it => { const e = POR_ID[it.id]; return `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span></button></li>`; };
   const plegable = (n, l) => l.length ? `<details class="plegable"><summary>${n}, ${plural(l.length, 'movimiento', 'movimientos')}</summary><ul class="lista">${l.map(fila).join('')}</ul></details>` : '';
-  hoja(`${titulo}<p><b>${esc(ses.nombre)}</b>. ${esc(zonasDe(ses))}.</p>
+  hoja(`${titulo}<p><b>${esc(ses.nombre)}</b>. ${esc(queDia(ses))}</p>
     ${hoy ? '' : `<div class="segmento" role="group" aria-label="Lugar">${[['casa', 'En casa'], ['gym', 'En el gym']].map(([k, n]) => `<button data-a="lugarDia" data-v="${k}" aria-pressed="${ses.lugar === k}">${n}</button>`).join('')}</div>`}
     ${lista}<p class="cuenta">${cuantos(ses)}${ses.descarga ? '. Semana suave, a propósito' : ''}</p>
     ${plegable('Calentamiento', de('calentar'))}<ul class="lista">${de('fuerza').map(fila).join('')}</ul>${plegable('Estiramiento', de('estirar'))}
@@ -214,18 +216,18 @@ let semCuerpo = 0, zonaVer = ''; // semana que se mira en Progreso (0 = esta) y 
 const MES = { day: 'numeric', month: 'long' };
 function datosCuerpo(atras = 0) {
   const ini = atras ? I.semanaPrevia(Date.now(), atras) : I.lunes(Date.now()), fin = atras ? I.semanaPrevia(Date.now(), atras - 1) : Infinity;
-  const w = I.trabajo(S.historial, ini, fin), total = I.trabajo(S.historial, 0, fin), mus = {}, nivel = {}, hoy = new Set();
+  const w = I.trabajo(S.historial, ini, fin), total = I.trabajo(S.historial, 0, fin), mus = {}, nivel = {}, hoy = new Set(), manda = I.MANDA[sesionHoy().clave];
   if (!atras && S.perfil.dias.includes(new Date().getDay()) && !hechoHoy()) for (const it of sesionHoy().items) if (it.tipo === 'fuerza') for (const [k, p] of Object.entries(I.zonasDe(POR_ID[it.id]))) if (p === 1) hoy.add(k);
   for (const [k, z] of Object.entries(I.ZONAS)) for (const m of z.m) {
     nivel[m] = I.crecimiento(total[k].series);
-    const c = (w[k].series ? (w[k].principal ? '1' : '2') : '') + (hoy.has(k) ? '3' : ''); if (c) mus[m] = +c;
+    const c = (w[k].series ? (w[k].principal ? '1' : '2') : '') + (hoy.has(k) && (!manda || manda.includes(k)) ? '3' : ''); if (c) mus[m] = +c;
   }
   return { ini, fin, w, total, mus, nivel, hoy };
 }
 const nombresZona = l => enLista([...l].map(k => I.ZONAS[k].n.toLowerCase()));
 function leyendaCuerpo(d, corta) {
   const v = Object.values(d.w), l = [];
-  if (d.hoy.size) l.push(`<li class="hoy">${corta ? `Toca hoy: ${d.hoy.size > 5 ? 'casi todo el cuerpo' : nombresZona(d.hoy)}` : 'Toca hoy'}</li>`);
+  if (d.hoy.size) l.push(`<li class="hoy">${corta ? `Toca hoy: ${esc(sesionHoy().nombre.toLowerCase())}${sesionHoy().todo ? ', y algo del resto' : ''}` : I.MANDA[sesionHoy().clave] ? 'Lo principal de hoy' : 'Toca hoy'}</li>`);
   if (v.some(x => x.principal)) l.push('<li class="pri">Ya entrenado</li>');
   if (v.some(x => x.series && !x.principal)) l.push('<li class="ayu">Ayudó</li>');
   return l.length ? `<ul class="leyenda">${l.join('')}</ul>` : `<p>${semCuerpo && !corta ? 'Esa semana no registraste entrenamientos.' : 'Los músculos se pintan cuando terminas de entrenar.'}</p>`;
@@ -244,7 +246,7 @@ function detalleZona(k, d) {
 const colorZona = (k, d) => (c => c ? ' c' + String(c)[0] : '')(d.mus[I.ZONAS[k].m[0]]);
 function textoCuerpo(d) {
   return `${leyendaCuerpo(d)}${zonaVer ? detalleZona(zonaVer, d) : '<p class="zona-txt">Toca un músculo para verlo en el personaje.</p>'}
-    <div class="zonas" role="group" aria-label="Músculos">${Object.entries(I.ZONAS).map(([k, z]) => { const s = d.w[k].series, n = s ? Math.max(1, Math.round(s)) : 0; return `<button data-a="zona" data-v="${k}" aria-pressed="${k === zonaVer}" class="${colorZona(k, d)}"><b>${z.n}</b><small>${n ? plural(n, 'serie', 'series') : d.hoy.has(k) ? 'Toca hoy' : 'Sin entrenar'}</small><i><u style="width:${Math.min(100, s / I.metaZona(k, S.perfil) * 100)}%"></u></i></button>`; }).join('')}</div>`;
+    <div class="zonas" role="group" aria-label="Músculos">${Object.entries(I.ZONAS).map(([k, z]) => { const s = d.w[k].series, n = s ? Math.max(1, Math.round(s)) : 0; return `<button data-a="zona" data-v="${k}" aria-pressed="${k === zonaVer}" class="${colorZona(k, d)}"><b>${z.n}</b><small>${n ? plural(n, 'serie', 'series') : d.hoy.has(k) ? (String(d.mus[z.m[0]] || '').includes('3') ? 'Toca hoy' : 'Hoy, un poco') : 'Sin entrenar'}</small><i><u style="width:${Math.min(100, s / I.metaZona(k, S.perfil) * 100)}%"></u></i></button>`; }).join('')}</div>`;
 }
 const musVer = d => !zonaVer ? d.mus : Object.fromEntries(I.ZONAS[zonaVer].m.map(m => [m, d.mus[m] || 4]));
 const navSemana = d => { const primera = S.historial.length ? Math.min(...S.historial.map(h => h.fecha)) : Infinity; return `<button data-a="semCuerpo" data-v="1" aria-label="Semana anterior" ${primera < d.ini ? '' : 'disabled'}>${ico('izq')}</button><b aria-live="polite">${tituloSemana(d)}</b><button data-a="semCuerpo" data-v="-1" aria-label="Semana siguiente" ${semCuerpo ? '' : 'disabled'}>${ico('der')}</button>`; };
@@ -294,7 +296,7 @@ function verHoy() {
       <div class="segmento" role="group" aria-label="Lugar">${[['casa', 'En casa'], ['gym', 'En el gym']].map(([k, n]) => `<button data-a="lugarHoy" data-v="${k}" aria-pressed="${lugarHoy() === k}">${n}</button>`).join('')}</div>
       ${selMin(p.minutos, 'minutosHoy')}
     </div>
-    <div class="titulo"><h2>${ses.nombre}</h2><span>unos ${I.minutosDe(ses.items)} min</span></div>
+    <div class="titulo"><h2>${ses.nombre}</h2><span>unos ${I.minutosDe(ses.items)} min</span></div>${ses.todo || ses.suave ? `<p class="que-dia">${queDia(ses)}</p>` : ''}
     <details class="plegable"><summary>Calentamiento, ${plural(bloque('calentar').length, 'movimiento', 'movimientos')}</summary><ul class="lista">${bloque('calentar').map(x => filaEj(x.it, x.i)).join('')}</ul></details>
     <ul class="lista">${bloque('fuerza').map(x => filaEj(x.it, x.i, pesoSugerido(x.it, ses.descarga))).join('')}</ul>
     <details class="plegable"><summary>Estiramiento, ${plural(bloque('estirar').length, 'movimiento', 'movimientos')}</summary><ul class="lista">${bloque('estirar').map(x => filaEj(x.it, x.i)).join('')}</ul></details>
@@ -375,7 +377,7 @@ function hojaCambio(id, usados, accion, i, conSiempre) {
     ${conSiempre ? '<label class="interruptor"><input type="checkbox" id="siempre"><span>Usar siempre este reemplazo</span></label>' : ''}
     ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
 }
-const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.giro !== undefined ? { giro: base.giro } : {}), ...I.dosis(e, S.perfil, base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
+const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.de ? { de: base.de } : {}), ...I.dosis(e, S.perfil, base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
 
 /* ========== entrenamiento ========== */
 let enEntreno = false, bucle = 0, ultimoSeg = null, mitad = false, vela = null, guardado = null;
@@ -719,7 +721,7 @@ const ACC = {
   elegirHoy: d => {
     const s = sesionHoy(), it = s.items[d.i], siempre = $('#siempre')?.checked;
     s.items[d.i] = itemDe(POR_ID[d.v], { ...it, descarga: s.descarga });
-    if (siempre && it.giro !== undefined) { S.perfil.cambios[`${lugarHoy()}:${it.slot}:${it.giro}`] = d.v; sesionHoy().items = s.items; /* conserva los demás ajustes del día */ }
+    if (siempre && it.de) { S.perfil.cambios[`${lugarHoy()}:${it.de}`] = d.v; sesionHoy().items = s.items; /* conserva los demás ajustes del día */ }
     guardar(); cerrarHoja(); pintar(); aviso(`Cambiado por ${POR_ID[d.v].n.toLowerCase()}.`);
   },
   quitarHoy: d => { const s = sesionHoy(); if (s.items.filter(x => x.tipo === 'fuerza').length < 2 && s.items[d.i].tipo === 'fuerza') return aviso('Es el único ejercicio que queda. Cámbialo por otro.'); s.items.splice(d.i, 1); guardar(); cerrarHoja(); pintar(); },
