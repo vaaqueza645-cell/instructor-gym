@@ -9,6 +9,16 @@ const lerp = (a, b, t) => a + (b - a) * t, lim = (x, a, b) => Math.max(a, Math.m
 export const ANIM3 = {};
 for (const n in A2) { const c = AJUSTES[n] || {}, an = { ...A2[n], ...c }; if (c.con) an.p = (c.p || A2[n].p).map((p, i) => ({ ...p, ...(c.con[i] ?? c.con[c.con.length - 1]) })); ANIM3[n] = an; }
 
+// De pie con los brazos algo separados, para ver todos los músculos: el personaje de las estadísticas
+ANIM3.cuerpo = { p: [{}], cam: [65, 6], hace(t, L, sexo) {
+  const e = { H: [0, L.tob + (L.muslo + L.pierna) * 0.992, 0], Rp: [X, Y, Z], Rt: [X, Y, Z], cuello: [0, 0, 0], brazos: {}, piernas: {} };
+  for (const [l, s] of LADOS) {
+    e.brazos[l] = { u: uni([-0.04, -1, s * 0.42]), w: uni([0.16, -1, s * 0.34]), mano: { t: uni([1, 0, -s * 0.35]), puno: 0.3 } };
+    e.piernas[l] = { a: [0, L.tob, s * (L.cadera + 5)], polo: [1, 0, s * 0.2], d: uni([1, 0, s * 0.3]), lat: uni([-s * 0.3, 0, 1]) };
+  }
+  return e;
+} };
+
 const PUNO = new Set(['manc', 'mancU', 'mancV', 'kettle', 'barra', 'barraCh', 'barraF', 'barraL', 'palanca', 'botella', 'mochila', 'cable', 'cable2', 'cableD', 'banda', 'bandaF', 'bandaM', 'toalla', 'toallaM', 'rueda', 'cuerda']);
 const hayPuno = an => an.puno ?? (an.o || []).some(o => PUNO.has(o[0]) && o[1] === 'm');
 

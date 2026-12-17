@@ -1,6 +1,6 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe } from './vista3d.js';
+import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona } from './vista3d.js';
 import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS } from './guia.js';
 
@@ -39,7 +39,7 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const ICO = {
   hoy: '<path d="M2 12h20M6 6v12M18 6v12M9 8.5v7M15 8.5v7"/>', ejercicios: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   progreso: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>', guia: '<path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.600 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/>',
-  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>', x: '<path d="M5 5l14 14M19 5L5 19"/>', abajo: '<path d="M5 9l7 7 7-7"/>',
+  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>', x: '<path d="M5 5l14 14M19 5L5 19"/>', abajo: '<path d="M5 9l7 7 7-7"/>', izq: '<path d="M15 5l-7 7 7 7"/>', der: '<path d="M9 5l7 7-7 7"/>',
   voz: '<path d="M4 9v6h4l5 4V5L8 9zM17 9c1.500 1.500 1.500 4.500 0 6M19.500 6.500c3 3 3 8 0 11"/>', mudo: '<path d="M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5"/>',
   lista: '<path d="M4 6h16M4 12h16M4 18h16"/>', cambiar: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', ok: '<path d="M4 13l5 5L20 6"/>',
 };
@@ -209,6 +209,60 @@ function verDia(t, lugar = lugarHoy()) {
     ${plegable('Calentamiento', de('calentar'))}<ul class="lista">${de('fuerza').map(fila).join('')}</ul>${plegable('Estiramiento', de('estirar'))}
     <div class="pila">${hoy ? '<button class="btn" data-a="irHoy">Ir a la sesión de hoy</button>' : ''}${todos}</div>`);
 }
+/* ---------- el personaje que se va llenando ---------- */
+let semCuerpo = 0, zonaVer = ''; // semana que se mira en Progreso (0 = esta) y músculo tocado
+const MES = { day: 'numeric', month: 'long' };
+function datosCuerpo(atras = 0) {
+  const ini = atras ? I.semanaPrevia(Date.now(), atras) : I.lunes(Date.now()), fin = atras ? I.semanaPrevia(Date.now(), atras - 1) : Infinity;
+  const w = I.trabajo(S.historial, ini, fin), total = I.trabajo(S.historial, 0, fin), mus = {}, nivel = {}, hoy = new Set();
+  if (!atras && S.perfil.dias.includes(new Date().getDay()) && !hechoHoy()) for (const it of sesionHoy().items) if (it.tipo === 'fuerza') for (const [k, p] of Object.entries(I.zonasDe(POR_ID[it.id]))) if (p === 1) hoy.add(k);
+  for (const [k, z] of Object.entries(I.ZONAS)) for (const m of z.m) {
+    nivel[m] = I.crecimiento(total[k].series);
+    const c = (w[k].series ? (w[k].principal ? '1' : '2') : '') + (hoy.has(k) ? '3' : ''); if (c) mus[m] = +c;
+  }
+  return { ini, fin, w, total, mus, nivel, hoy };
+}
+const nombresZona = l => enLista([...l].map(k => I.ZONAS[k].n.toLowerCase()));
+function leyendaCuerpo(d, corta) {
+  const v = Object.values(d.w), l = [];
+  if (d.hoy.size) l.push(`<li class="hoy">${corta ? `Toca hoy: ${d.hoy.size > 5 ? 'casi todo el cuerpo' : nombresZona(d.hoy)}` : 'Toca hoy'}</li>`);
+  if (v.some(x => x.principal)) l.push('<li class="pri">Ya entrenado</li>');
+  if (v.some(x => x.series && !x.principal)) l.push('<li class="ayu">Ayudó</li>');
+  return l.length ? `<ul class="leyenda">${l.join('')}</ul>` : `<p>${semCuerpo && !corta ? 'Esa semana no registraste entrenamientos.' : 'Los músculos se pintan cuando terminas de entrenar.'}</p>`;
+}
+function cuerpoHoy() {
+  const d = datosCuerpo();
+  return `<button class="cuerpo-hoy" data-a="verCuerpo"><span class="dos-vistas">${persona({ ...d, yaw: 75 })}${persona({ ...d, yaw: -100 })}</span><span class="txt"><b>Tu cuerpo esta semana</b>${leyendaCuerpo(d, true)}<span class="mas">Ver detalle</span></span></button>`;
+}
+const tituloSemana = d => semCuerpo === 0 ? 'Esta semana' : semCuerpo === 1 ? 'Semana pasada' : `Del ${fecha(d.ini, { day: 'numeric' })} al ${fecha(new Date(d.fin).setDate(new Date(d.fin).getDate() - 1), MES)}`;
+const nivelTxt = s => `nivel ${1 + Math.min(9, Math.floor(I.crecimiento(s) * 10))} de 10`;
+function detalleZona(k, d) {
+  const z = I.ZONAS[k], w = d.w[k], s = Math.round(w.series), dias = ORDEN.filter(x => w.dias.includes(x)).map(x => DIAS[x].toLowerCase());
+  const sig = semCuerpo ? null : agendaDe(S.perfil).find(x => x.toca && sesionDe(S.perfil, x).items.some(i => i.tipo === 'fuerza' && I.zonasDe(POR_ID[i.id])[k] === 1));
+  return `<p class="zona-txt"><b>${z.n}.</b> ${w.series ? `${plural(Math.max(1, s), 'serie', 'series')} ${semCuerpo ? 'esa semana' : 'esta semana'} (${enLista(dias)})${w.principal ? '' : ', solo como ayuda'}. La meta es ${I.metaZona(k, S.perfil)}.` : semCuerpo ? 'No lo entrenaste esa semana.' : 'Esta semana todavía no lo entrenas.'}${sig ? ` Te toca ${mismoDia(sig.t, Date.now()) ? 'hoy' : 'el ' + fecha(sig.t, { weekday: 'long' })}.` : ''} En tu personaje va en ${nivelTxt(d.total[k].series)}.</p>`;
+}
+const colorZona = (k, d) => (c => c ? ' c' + String(c)[0] : '')(d.mus[I.ZONAS[k].m[0]]);
+function textoCuerpo(d) {
+  return `${leyendaCuerpo(d)}${zonaVer ? detalleZona(zonaVer, d) : '<p class="zona-txt">Toca un músculo para verlo en el personaje.</p>'}
+    <div class="zonas" role="group" aria-label="Músculos">${Object.entries(I.ZONAS).map(([k, z]) => { const s = d.w[k].series, n = s ? Math.max(1, Math.round(s)) : 0; return `<button data-a="zona" data-v="${k}" aria-pressed="${k === zonaVer}" class="${colorZona(k, d)}"><b>${z.n}</b><small>${n ? plural(n, 'serie', 'series') : d.hoy.has(k) ? 'Toca hoy' : 'Sin entrenar'}</small><i><u style="width:${Math.min(100, s / I.metaZona(k, S.perfil) * 100)}%"></u></i></button>`; }).join('')}</div>`;
+}
+const musVer = d => !zonaVer ? d.mus : Object.fromEntries(I.ZONAS[zonaVer].m.map(m => [m, d.mus[m] || 4]));
+const navSemana = d => { const primera = S.historial.length ? Math.min(...S.historial.map(h => h.fecha)) : Infinity; return `<button data-a="semCuerpo" data-v="1" aria-label="Semana anterior" ${primera < d.ini ? '' : 'disabled'}>${ico('izq')}</button><b aria-live="polite">${tituloSemana(d)}</b><button data-a="semCuerpo" data-v="-1" aria-label="Semana siguiente" ${semCuerpo ? '' : 'disabled'}>${ico('der')}</button>`; };
+function bloqueCuerpo() {
+  const d = datosCuerpo(semCuerpo), cero = Object.fromEntries(Object.keys(d.nivel).map(m => [m, 0]));
+  return `<section class="caja cuerpo-p"><h2>Tu cuerpo</h2><div class="nav-sem">${navSemana(d)}</div>
+    ${puedeGirar() ? `<div class="escena">${persona({ ...d, mus: musVer(d), yaw: zonaVer ? I.ZONAS[zonaVer].v : 65, viva: true, asp: 0.8 })}</div>${botonesGirar()}` : ''}
+    <div id="cuerpoTxt">${textoCuerpo(d)}</div>
+    ${S.historial.length && puedeGirar() ? `<h3>Cómo va creciendo</h3><div class="cuadros">${[['Al empezar', cero], ['Ahora', datosCuerpo().nivel]].map(([t, nivel]) => `<figure>${persona({ nivel, yaw: 82, asp: 0.72 })}<figcaption>${t}</figcaption></figure>`).join('')}</div>` : ''}
+    <p class="aclara">Cada serie que registras le da músculo a tu personaje en esa parte, y no lo pierde. Si un músculo solo ayuda, la serie cuenta la mitad. El color empieza de nuevo cada lunes. Es un dibujo para motivarte, no una medida de tu cuerpo.</p></section>`;
+}
+function refrescaCuerpo(gira) { // cambia colores y textos sin volver a crear la figura
+  const d = datosCuerpo(semCuerpo), c = $('.cuerpo-p'), el = $('canvas.viva', c);
+  $('.nav-sem', c).innerHTML = navSemana(d); $('#cuerpoTxt').innerHTML = textoCuerpo(d);
+  if (el) cambiaPersona(el, { mus: musVer(d), nivel: d.nivel, yaw: gira && zonaVer ? I.ZONAS[zonaVer].v : undefined });
+  if (gira && zonaVer) $$('[data-a=verDe]', c).forEach(b => b.setAttribute('aria-pressed', false));
+}
+
 function mensajeCoach(ses) {
   const p = S.perfil, h = S.historial, ult = h.at(-1), dias = ult ? Math.floor((Date.now() - ult.fecha) / 864e5) : 0, n = I.racha(h, p.dias.length);
   if (!h.length) return 'Tu primera sesión es para aprender los movimientos. Ve liviano y fíjate en la figura.';
@@ -231,6 +285,7 @@ function verHoy() {
   return `<header class="cab"><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></header>
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
+  ${cuerpoHoy()}
   ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
   ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
   <section class="sesion">
@@ -276,10 +331,11 @@ function verEjercicios() {
 // Nombre sencillo de cada músculo, con el técnico entre paréntesis
 const SIMPLE = { Cuádriceps: 'muslo por delante (cuádriceps)', Isquiotibiales: 'muslo por detrás (isquiotibiales)', Dorsales: 'lados de la espalda (dorsales)', Tríceps: 'brazo por detrás (tríceps)', Bíceps: 'brazo por delante (bíceps)', Oblicuos: 'costados del abdomen (oblicuos)', Aductores: 'cara interna del muslo (aductores)', 'Glúteo medio': 'costado de la cadera (glúteo medio)', Trapecio: 'parte alta de la espalda (trapecio)', Agarre: 'manos y antebrazos' };
 const musculo = m => SIMPLE[m] || m.toLowerCase();
+const botonesGirar = () => `<div class="girar"><p>Pasa el dedo sobre la persona para girarla</p><div role="group" aria-label="Desde dónde mirar">${[['diagonal', 'Diagonal'], ['lado', 'De lado'], ['frente', 'De frente'], ['detras', 'Por detrás']].map(([v, t], i) => `<button data-a="verDe" data-v="${v}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>`;
 function htmlFigura(e) {
   const l = posturas(e.anim), nota = notaFigura(e.anim), [uno, ...otros] = e.sec.filter(m => m !== 'Cardio' && m !== 'Equilibrio'), verbo = e.slot === 'estirar' ? 'Se estira' : e.slot === 'calentar' ? 'Se prepara' : 'Trabaja más';
   return `<div class="escena">${figura(e.anim, { sec: e.sec, clase: 'viva', gira: true })}</div>${nota ? `<p class="vista">${esc(nota)}</p>` : ''}
-    ${puedeGirar() ? `<div class="girar"><p>Pasa el dedo sobre la persona para girarla</p><div role="group" aria-label="Desde dónde mirar">${[['diagonal', 'Diagonal'], ['lado', 'De lado'], ['frente', 'De frente'], ['detras', 'Por detrás']].map(([v, t], i) => `<button data-a="verDe" data-v="${v}" aria-pressed="${!i}">${t}</button>`).join('')}</div></div>` : ''}
+    ${puedeGirar() ? botonesGirar() : ''}
     <button class="lento" data-a="lento" aria-pressed="false">Ver en cámara lenta</button>
     ${uno ? `<ul class="leyenda"><li class="pri">${verbo}: <b>${esc(musculo(uno))}</b></li>${otros.length ? `<li class="ayu">${otros.length > 1 ? 'Ayudan' : 'Ayuda'}: <b>${esc(otros.map(musculo).join(', '))}</b></li>` : ''}</ul>` : ''}
     ${l.length ? `<div class="cuadros n${l.length}">${l.map((c, i) => `<figure>${figura(e.anim, { sec: e.sec, cual: c, guia: !i && l.length === 2 })}<figcaption>${l.length > 2 ? i + 1 : i ? 'Final' : 'Inicio'}</figcaption></figure>`).join('')}</div>` : ''}`;
@@ -506,14 +562,13 @@ function verFin() {
 let ejProg = '';
 function verProgreso() {
   const h = S.historial, ahora = Date.now(), ini = I.lunes(ahora), est = h.filter(x => x.fecha >= ini);
-  if (!h.length && !S.pesos.length) return `<header class="cab"><h1>Progreso</h1></header><div class="vacio-caja">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}<p>Termina tu primer entrenamiento y aquí verás cuánto peso ganas, tus series por músculo y tu historial.</p><button class="btn" data-a="ir" data-v="hoy">Ir a la sesión de hoy</button></div>${bloquePeso()}`;
-  const g = I.seriesPorGrupo(h, ini), max = Math.max(12, ...Object.values(g)), n = I.racha(h, S.perfil.dias.length), metaSeries = S.perfil.nivel === 1 ? 6 : 10;
+  if (!h.length && !S.pesos.length) return `<header class="cab"><h1>Progreso</h1><p>Termina tu primer entrenamiento y tu personaje se empieza a pintar. También verás cuánto peso ganas y tu historial.</p></header>${bloqueCuerpo()}<div class="pila"><button class="btn" data-a="ir" data-v="hoy">Ir a la sesión de hoy</button></div>${bloquePeso()}`;
+  const n = I.racha(h, S.perfil.dias.length);
   const conPeso = [...new Set(h.flatMap(x => x.items.filter(i => i.logs.some(l => l.w)).map(i => i.id)))].filter(id => POR_ID[id]);
   if (!conPeso.includes(ejProg)) ejProg = conPeso.sort((a, b) => I.serieRM(h, b).length - I.serieRM(h, a).length)[0] || '';
   return `<header class="cab"><h1>Progreso</h1><p>${new Set(est.map(x => new Date(x.fecha).toDateString())).size} de ${S.perfil.dias.length} días esta semana. ${n ? `Llevas ${plural(n, 'semana', 'semanas')} cumpliendo tu meta.` : 'Cumple tus días para empezar una racha.'}</p></header>
   ${semana()}
-  <section class="caja"><h2>Series de esta semana</h2><p>Apunta a unas ${metaSeries} por grupo.</p>
-    <div class="barras">${Object.entries(g).map(([k, v]) => `<div><span>${GRUPOS[k].n}</span><div class="riel"><i style="width:${v / max * 100}%"></i><em style="left:${metaSeries / max * 100}%"></em></div><b>${v}</b></div>`).join('')}</div></section>
+  ${bloqueCuerpo()}
   ${conPeso.length ? `<section class="caja"><h2>Tu fuerza</h2><label class="campo">Ejercicio<select id="ejProg">${conPeso.map(id => `<option value="${id}" ${id === ejProg ? 'selected' : ''}>${esc(POR_ID[id].n)}</option>`).join('')}</select></label>
     <p>Peso máximo estimado para una repetición. Es un cálculo con tus series, no hace falta probarlo.</p>${linea(I.serieRM(h, ejProg))}</section>` : ''}
   ${bloquePeso()}
@@ -619,7 +674,7 @@ function validar(d) {
 
 /* ========== acciones ========== */
 const ACC = {
-  ir: d => { vista = d.v; pintar(true); },
+  ir: d => { vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
   cerrar: () => cerrarHoja(),
   lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
   verDe: (d, b) => verDe(b),
@@ -705,6 +760,9 @@ const ACC = {
   descartar: () => confirmar('¿Descartar este entrenamiento?', 'Se borran las series que registraste en esta sesión.', 'Descartar', () => { S.activa = null; salirEntreno(); }, true),
   cerrarFin: () => { S.activa = null; salirEntreno(); },
   // progreso y perfil
+  verCuerpo: () => { vista = 'progreso'; semCuerpo = 0; zonaVer = ''; pintar(true); },
+  zona: d => { zonaVer = zonaVer === d.v ? '' : d.v; refrescaCuerpo(true); const n = $('.nav-sem'); if (zonaVer && n.getBoundingClientRect().top < 0) n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $(`[data-a="zona"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  semCuerpo: d => { semCuerpo = Math.max(0, semCuerpo + +d.v); refrescaCuerpo(false); },
   verSesion: d => verSesion(d.v),
   borrarSesion: d => confirmar('¿Borrar esta sesión?', 'Desaparece de tu historial y de tus gráficos. No se puede deshacer.', 'Borrar', () => { S.historial = S.historial.filter(h => h.id !== +d.v); guardar(); pintar(); aviso('Sesión borrada.'); }, true),
   unidad: d => { S.ajustes.unidad = d.v; if ([undefined, 20, 45 / LB].some(x => x === S.perfil.pesoBarra)) S.perfil.pesoBarra = d.v === 'lb' ? 45 / LB : 20; guardar(); ACC.repintar(); },

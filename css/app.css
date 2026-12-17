@@ -88,6 +88,16 @@ small { font-size: 14.5px; color: var(--tinta2); }
 .agenda button.fila::after { content: ""; width: 9px; height: 9px; border: solid var(--tinta2); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); flex: none; margin-right: 6px; }
 .panel .segmento { margin: 10px 0 4px; } .panel .segmento [aria-pressed=true] { box-shadow: 0 0 0 1px var(--linea); }
 
+/* ---------- el personaje que se va llenando ---------- */
+.leyenda .hoy::before { background: #1a5ceb; }
+.cuerpo-hoy { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; background: var(--hoja); border-radius: 10px; padding: 10px; } .cuerpo-hoy .txt { gap: 4px; } .cuerpo-hoy .txt > b { font: 700 20px/1.15 var(--cond); }
+.dos-vistas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 54%; flex: none; } .dos-vistas:empty { display: none; } .cuerpo-hoy .leyenda { flex-direction: column; gap: 3px; margin: 0; font-size: 15px; line-height: 1.3; } .cuerpo-hoy p { font-size: 15px; color: var(--tinta2); } .mas { color: var(--acento); font-weight: 650; font-size: 15px; }
+.nav-sem { scroll-margin-top: calc(env(safe-area-inset-top) + 6px); display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; } .nav-sem b { font: 700 19px var(--cond); } .nav-sem button { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--hundido); } .nav-sem button:disabled { opacity: .3; cursor: default; }
+.cuerpo-p .escena { max-width: 320px; margin: 0 auto 8px; } .cuerpo-p .leyenda { margin-top: 10px; } .cuerpo-p p { color: var(--tinta2); } .zona-txt { min-height: 4.4em; margin-bottom: 8px; } .zona-txt b { color: var(--tinta); } .aclara { font-size: 14.5px; margin-top: 12px; }
+.zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .zonas button { --z: var(--disco-acero); position: relative; text-align: left; display: grid; padding: 8px 10px 9px 30px; border-radius: 8px; background: var(--hundido); border: 2px solid transparent; min-height: 60px; align-content: start; } .cuerpo-p .girar div { grid-template-columns: repeat(4, auto); } .cuerpo-p .girar button { font-size: 14.5px; white-space: nowrap; } .zonas [aria-pressed=true] { border-color: var(--acento); }
+.zonas b { font-weight: 650; line-height: 1.2; } .zonas small { line-height: 1.35; } .zonas button::before { content: ""; position: absolute; left: 10px; top: 12px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--z); } .zonas .c1 { --z: #e0263a; } .zonas .c2 { --z: #f59a3c; } .zonas .c3 { --z: #1a5ceb; } .zonas .c1::before, .zonas .c2::before, .zonas .c3::before { background: var(--z); }
+.zonas i { display: block; height: 4px; border-radius: 2px; margin-top: 4px; background: var(--linea); overflow: hidden; } .zonas u { display: block; height: 100%; background: var(--z); }
+
 /* ---------- la barra ---------- */
 .barra { display: block; width: 100%; height: auto; }
 .barra .eje { stroke: var(--fig-eq); stroke-width: 9; } .barra .tope { fill: var(--fig-disco); }
@@ -139,12 +149,9 @@ details.caja { padding: 0 16px; } details.caja summary { display: flex; align-it
 .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; } .dias button { aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--linea); background: var(--hoja); font-size: 14.5px; } .dias [aria-pressed=true] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); font-weight: 700; }
 .articulo { background: var(--hoja); border-radius: 8px; margin-bottom: 6px; padding: 0 14px; } .articulo summary { min-height: 54px; display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; list-style: none; padding: 8px 0; } .articulo p { padding-bottom: 12px; }
 .simple li { padding: 6px 0; } .historial button { display: grid; width: 100%; text-align: left; padding: 10px 0; } .historial li + li { border-top: 1px solid var(--linea); }
-.vacio-caja { text-align: center; display: grid; gap: 14px; justify-items: center; padding: 10px 0 20px; } .vacio-caja .figura { width: 70%; --foco: var(--rojo); }
 .tabla { width: 100%; border-collapse: collapse; font-size: 16px; } .tabla th { text-align: left; font-weight: 500; color: var(--tinta2); vertical-align: top; padding: 8px 12px 8px 0; } .tabla td { text-align: right; padding: 8px 0; font-variant-numeric: tabular-nums; } .tabla tr + tr { border-top: 1px solid var(--linea); }
 
 /* ---------- gráficos: una sola serie, un solo color ---------- */
-.barras { display: grid; gap: 10px; } .barras > div { display: grid; grid-template-columns: 132px 1fr 26px; align-items: center; gap: 10px; font-size: 15.5px; } .barras b { text-align: right; font-variant-numeric: tabular-nums; }
-.riel { position: relative; height: 16px; } .riel i { position: absolute; inset: 0 auto 0 0; background: var(--azul); border-radius: 0 4px 4px 0; } .riel em { position: absolute; inset: -4px auto -4px; width: 2px; background: var(--tinta); }
 .grafico { margin-top: 10px; touch-action: pan-y; } .grafico svg { display: block; width: 100%; } .grafico text { font-size: 12px; fill: var(--tinta2); } .grafico .fuerte { font-size: 15px; font-weight: 700; fill: var(--tinta); }
 .trazo { fill: none; stroke: var(--azul); stroke-width: 2.5; stroke-linejoin: round; } .pt { fill: var(--azul); stroke: var(--hoja); stroke-width: 2; } .guia { stroke: var(--linea); stroke-width: 1; } .grafico figcaption { font-size: 15px; color: var(--tinta2); }
 

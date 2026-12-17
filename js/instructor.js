@@ -1,6 +1,7 @@
 // El instructor: arma la rutina, decide series, repeticiones, descansos y cuándo subir el peso.
 // Es lógica pura (sin pantalla ni internet) para poder probarla por separado.
 import { EJERCICIOS, POR_ID, EQUIPO_CASA, tipoCarga } from './ejercicios.js';
+import { pintados } from './figura.js';
 
 const EQ_GYM = ['mancuernas', 'banda', 'barraDom', 'kettlebell', 'banco', 'barra', 'rack', 'polea', 'maquina', 'cardioMaq'];
 
@@ -373,11 +374,32 @@ export function racha(historial, meta, ahora = Date.now()) {
   while (ok(k)) { n++; k = semanaPrevia(k); }
   return n;
 }
-export function seriesPorGrupo(historial, desde, hasta = Infinity) {
-  const g = { piernas: 0, espalda: 0, pecho: 0, hombros: 0, brazos: 0, core: 0 };
-  historial.filter(h => h.fecha >= desde && h.fecha < hasta).forEach(h => h.items.forEach(it => { const e = POR_ID[it.id]; if (e && e.g in g) g[e.g] += it.logs?.length || 0; }));
-  return g;
+/* ---------- cuánto trabajó cada músculo ---------- */
+// m: músculos que se pintan en el personaje. v: desde dónde se ven (90 de frente, -90 por detrás). chico: pide la mitad de series
+export const ZONAS = {
+  pecho: { n: 'Pecho', m: ['pec'], v: 75 }, espalda: { n: 'Espalda', m: ['dor'], v: -90 }, hombros: { n: 'Hombros', m: ['del'], v: 60 }, alta: { n: 'Espalda alta', m: ['tra'], v: -90, chico: 1 },
+  biceps: { n: 'Bíceps', m: ['bic'], v: 65, chico: 1 }, triceps: { n: 'Tríceps', m: ['tri'], v: -70, chico: 1 }, antebrazos: { n: 'Antebrazos', m: ['ant'], v: 60, chico: 1 }, baja: { n: 'Espalda baja', m: ['lum'], v: -90, chico: 1 },
+  abdomen: { n: 'Abdomen', m: ['abd', 'obl'], v: 75, chico: 1 }, gluteos: { n: 'Glúteos', m: ['glu', 'med'], v: -70 }, cuadriceps: { n: 'Muslo delante', m: ['cua'], v: 70 }, femoral: { n: 'Muslo detrás', m: ['isq'], v: -80 },
+  aductores: { n: 'Muslo interno', m: ['adu'], v: 90, chico: 1 }, pantorrillas: { n: 'Pantorrillas', m: ['gem'], v: -80, chico: 1 },
+};
+export function zonasDe(e) { // { pecho: 1, triceps: 2 }: 1 es el músculo principal, 2 ayuda
+  const M = pintados(e.sec), z = {};
+  for (const k in ZONAS) { const l = ZONAS[k].m.map(m => M[m]).filter(Boolean); if (l.length) z[k] = Math.min(...l); }
+  return z;
 }
+// Series por zona entre dos fechas. Si el músculo solo ayuda, o si es cardio, cada serie cuenta la mitad
+export function trabajo(historial, desde = 0, hasta = Infinity) {
+  const r = Object.fromEntries(Object.keys(ZONAS).map(k => [k, { series: 0, principal: false, dias: [] }]));
+  for (const h of historial) if (h.fecha >= desde && h.fecha < hasta) for (const it of h.items) {
+    const e = POR_ID[it.id], n = it.logs?.length || 0; if (!e || !n || e.g === 'movilidad') continue;
+    for (const [k, p] of Object.entries(zonasDe(e))) { const x = r[k]; x.series += n * (p === 1 ? 1 : 0.5) * (e.slot === 'cardio' ? 0.5 : 1); if (p === 1) x.principal = true; const d = new Date(h.fecha).getDay(); if (!x.dias.includes(d)) x.dias.push(d); }
+  }
+  return r;
+}
+// Cuánto creció el músculo del personaje (0 a 1) con todas las series hechas: sube rápido al inicio y cada vez más lento, como en la vida real
+export const crecimiento = series => 1 - Math.exp(-series / 60);
+export const metaZona = (k, perfil) => (perfil.nivel === 1 ? 6 : 10) / (ZONAS[k].chico ? 2 : 1);
+
 export function serieRM(historial, id) {
   return historial.flatMap(h => h.items.filter(i => i.id === id && i.logs?.length).map(i => ({ t: h.fecha, v: Math.max(...i.logs.map(l => rm1(l.w, l.r))) }))).filter(p => p.v > 0);
 }

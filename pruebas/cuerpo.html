@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Revisión del personaje</title>
+<style>body{margin:0;font:12px sans-serif;display:flex;flex-wrap:wrap;gap:3px;background:#fff}figure{margin:0;text-align:center}canvas{background:#e9eef5;display:block}</style>
+<script type="module">
+// El personaje de las estadísticas con 4 tallas de músculo, hombre y mujer, por delante, de lado y por detrás. ?w=150 ?mus=pec:1,dor:3
+import * as C from '../js/cuerpo3d.js'; import { escena, contorno } from '../js/escena3d.js';
+const q = new URLSearchParams(location.search), w = +(q.get('w') || 150), h = Math.round(w * 1.5), M = Object.fromEntries((q.get('mus') || '').split(',').filter(Boolean).map(x => { const [k, v] = x.split(':'); return [k, +v]; }));
+const todos = ['pec', 'del', 'tra', 'dor', 'lum', 'bic', 'tri', 'ant', 'abd', 'glu', 'med', 'cua', 'isq', 'adu', 'gem'];
+await C.cargar(); C.hayGL();
+for (const sx of ['H', 'M']) for (const yaw of (q.get('yaw') || '65,-90').split(',').map(Number)) for (const g of [0, 0.3, 0.6, 1]) {
+  const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = w; cv.height = h; f.append(cv, `${sx} ${yaw}° ${g}`); document.body.append(f);
+  const { l, cen } = contorno('cuerpo', sx), s = escena('cuerpo', 0, 0, sx), t0 = performance.now();
+  C.pintar(cv.getContext('2d'), w, h, { sexo: sx, nivel: Object.fromEntries(todos.map(m => [m, g])), E: s.E, M, piezas: [], cam: C.camara(yaw * Math.PI / 180, 6 * Math.PI / 180, l, w / h), cen });
+  f.append(` ${Math.round(performance.now() - t0)} ms`);
+}
+document.title = 'ok';
+</script>

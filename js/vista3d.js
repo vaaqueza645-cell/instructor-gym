@@ -21,20 +21,30 @@ export function figura(anim, { sec = [], cual, clase = '', guia = false, gira = 
   return `<canvas class="figura ${clase}" width="200" height="184" data-anim="${nombre}" data-sec="${sec.join('|')}"${cual === undefined ? '' : ` data-cual="${cual}"`}${guia ? ' data-guia' : ''}${gira ? ' data-gira' : ''} aria-hidden="true"></canvas>`;
 }
 
+// El personaje de las estadísticas. mus: { pec: 1 rojo, 2 naranja, 3 azul... }, nivel: { pec: 0..1 } cuánto músculo ganó, yaw: desde dónde se mira
+const texto = o => Object.entries(o).map(([k, v]) => k + ':' + (typeof v === 'number' ? Math.round(v * 100) / 100 : v)).join(), deTexto = s => Object.fromEntries((s || '').split(',').filter(Boolean).map(x => { const [k, v] = x.split(':'); return [k, +v]; }));
+export function persona({ mus = {}, nivel = {}, yaw = 65, viva = false, asp = 0.66 } = {}) {
+  return en3d ? `<canvas class="figura persona ${viva ? 'viva' : ''}" width="${Math.round(200 * asp)}" height="200" data-anim="cuerpo" data-mus="${texto(mus)}" data-nivel="${texto(nivel)}" data-yaw="${yaw}" data-asp="${asp}"${viva ? ' data-gira' : ''} aria-hidden="true"></canvas>` : '';
+}
+export function cambiaPersona(el, { mus, nivel, yaw }) { // la misma figura, con otros colores o músculos; gira hasta yaw
+  const v = vivas.find(q => q.el === el); if (!v) return;
+  el.dataset.mus = texto(mus); el.dataset.nivel = texto(nivel); v.M = puntos(el); v.nivel = deTexto(el.dataset.nivel); v.gira = true; if (yaw !== undefined) hacia(v, yaw); pide();
+}
+
 /* ---------- dibujo de un cuadro ---------- */
 const marcos = new Map(), copias = new Map();
 const marco = n => { const k = n + sexo; if (!marcos.has(k)) marcos.set(k, contorno(n, sexo)); return marcos.get(k); };
-const puntos = el => pintados(el.dataset.sec ? el.dataset.sec.split('|') : []);
+const puntos = el => el.dataset.mus !== undefined ? deTexto(el.dataset.mus) : pintados(el.dataset.sec ? el.dataset.sec.split('|') : []);
 function medir(el) { // tamaño real en pantalla, nítido pero sin pasarse
-  const a = el.clientWidth || 200, w = Math.round(lim(a * Math.min(devicePixelRatio || 1, 2), 80, 800)), h = Math.round(w / ASP);
+  const a = el.clientWidth || 200, w = Math.round(lim(a * Math.min(devicePixelRatio || 1, 2), 80, 800)), h = Math.round(w / (+el.dataset.asp || ASP));
   if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
 }
-function dibuja(el, n, i, t, v, M, yaw, flecha) {
+function dibuja(el, n, i, t, v, M, yaw, flecha, nivel) {
   const { l, cen } = marco(n), an = ANIM3[n], [y, p] = an.cam || [35, 10], w = el.width, h = el.height, cam = camara((yaw ?? y) * G, p * G, l, w / h), s = escena(n, i, t, sexo, v);
   for (const x of s.piezas) if (x.tapa) { // una pared o puerta que quedó entre la cámara y la persona se vuelve transparente
     x.alfa = V.pt(cam.d, V.uni(V.menos([x.M[12], 0, x.M[14]], [s.X.torax[0], 0, s.X.torax[2]]))) > 0.64 ? 0.16 : undefined;
   }
-  const ctx = el.getContext('2d'), ok = pintar(ctx, w, h, { sexo, E: s.E, M, piezas: s.piezas, cam, cen, piso: oscuro() ? [0.68, 0.74, 0.82] : undefined });
+  const ctx = el.getContext('2d'), ok = pintar(ctx, w, h, { sexo, nivel, E: s.E, M, piezas: s.piezas, cam, cen, piso: oscuro() ? [0.68, 0.74, 0.82] : undefined });
   if (ok && flecha) traza(ctx, flecha, cam, w, h);
   return ok;
 }
@@ -69,14 +79,14 @@ function traza(ctx, l, cam, w, h) {
 }
 
 /* ---------- figuras quietas: se dibujan al aparecer en pantalla y se guarda una copia ---------- */
-const vistas = new WeakSet(), alVer = enNavegador && en3d && typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(x => { const v = vivas.find(q => q.el === x.target); if (v) v.ve = x.isIntersecting; else if (x.isIntersecting) { alVer.unobserve(x.target); cola.push(x.target); pide(); } }), { rootMargin: '160px' }) : null;
+const vistas = new WeakSet(), alVer = enNavegador && en3d && typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(x => { const v = vivas.find(q => q.el === x.target); if (v) { v.ve = x.isIntersecting; if (v.ve) pide(); } else if (x.isIntersecting) { alVer.unobserve(x.target); cola.push(x.target); pide(); } }), { rootMargin: '160px' }) : null;
 let cola = [], vivas = [], reloj = 0, ultimo = 0;
-const clave = el => [el.dataset.anim, el.dataset.sec, el.dataset.cual, 'guia' in el.dataset, sexo, el.width].join();
+const clave = el => [el.dataset.anim, el.dataset.sec, el.dataset.cual, 'guia' in el.dataset, sexo, el.width, el.dataset.mus, el.dataset.nivel, el.dataset.yaw].join();
 function copia(el) { const c = copias.get(clave(el)); if (!c || !c.width || c === el) return false; el.getContext('2d').drawImage(c, 0, 0, el.width, el.height); return true; }
 function quieta(el) {
   medir(el); if (copia(el)) return;
   const n = el.dataset.anim, an = ANIM3[n], j = Math.min(+(el.dataset.cual ?? 1), an.p.length - 1), ult = j > 0 && !an.ciclo && j === an.p.length - 1;
-  if (dibuja(el, n, ult ? j - 1 : j, ult ? 1 : 0, 0, puntos(el), undefined, 'guia' in el.dataset ? recorrido(n, false) : null)) { if (copias.size > 260) copias.clear(); copias.set(clave(el), el); }
+  if (dibuja(el, n, ult ? j - 1 : j, ult ? 1 : 0, 0, puntos(el), el.dataset.yaw === undefined ? undefined : +el.dataset.yaw, 'guia' in el.dataset ? recorrido(n, false) : null, el.dataset.nivel === undefined ? undefined : deTexto(el.dataset.nivel))) { if (copias.size > 260) copias.clear(); copias.set(clave(el), el); }
 }
 
 /* ---------- figuras en movimiento ---------- */
@@ -88,7 +98,7 @@ function cuadro(v, pasa) {
   if (v.tramo !== i) { v.tramo = i; v.fijo = false; if (v.letrero) v.letrero.textContent = v.fases[i]; }
   if (u === 1 && v.fijo && !v.gira) return; // en la pausa no hace falta volver a dibujar
   v.fijo = u === 1; v.gira = false; medir(v.el);
-  dibuja(v.el, v.n, i, t, v.an.v ? t : u, v.M, v.yaw, v.quieta ? null : recorrido(v.n, i === 1));
+  dibuja(v.el, v.n, i, t, v.an.v ? t : u, v.M, v.yaw, v.quieta ? null : recorrido(v.n, i === 1), v.nivel);
 }
 function tic(ms) {
   reloj = 0; vivas = vivas.filter(v => v.el.isConnected); const pasa = ms - ultimo;
@@ -104,7 +114,7 @@ const pide = () => { if (!reloj) reloj = requestAnimationFrame(tic); };
 function prende(el) {
   const n = el.dataset.anim, an = ANIM3[n], fases = ANIM_FASES[n], q = quieto(), tramos = an.p.length > 1 ? ritmo(an, fases) : [[2000, 500]], letrero = !q && fases && el.parentElement.matches('.escena') ? document.createElement('b') : null;
   if (letrero) { letrero.className = 'fase'; letrero.setAttribute('aria-hidden', 'true'); el.after(letrero); }
-  const v = { el, n, an, fases: q ? null : fases, letrero, tramos, total: tramos.reduce((s, x) => s + x[0] + x[1], 0), ms: 0, M: puntos(el), yaw: (an.cam || [35])[0], quieta: q };
+  const v = { el, n, an, fases: q ? null : fases, letrero, tramos, total: tramos.reduce((s, x) => s + x[0] + x[1], 0), ms: 0, M: puntos(el), nivel: el.dataset.nivel === undefined ? undefined : deTexto(el.dataset.nivel), yaw: +(el.dataset.yaw ?? (an.cam || [35])[0]), quieta: q || n === 'cuerpo' };
   vivas.push(v); if ('gira' in el.dataset) dedo(v); medir(el); if (listo()) cuadro(v, 0);
 }
 function revisa(raiz) {
@@ -122,9 +132,10 @@ function dedo(v) {
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { x0 = null; });
 }
 const marca = (el, b) => el.closest('.escena')?.parentElement.querySelectorAll('[data-a=verDe]').forEach(q => q.setAttribute('aria-pressed', q === b));
+function hacia(v, y) { v.yaw = ((v.yaw - y + 180) % 360 + 360) % 360 - 180 + y; v.meta = y; if (quieto()) { v.yaw = y; v.meta = undefined; v.gira = true; } }
 export function verDe(b) { // botones: diagonal, de lado, de frente o por detrás
-  const v = vivas.find(q => q.el.isConnected && 'gira' in q.el.dataset); if (!v) return;
-  const y = { diagonal: (v.an.cam || [35])[0], lado: 0, frente: 90, detras: -90 }[b.dataset.v]; v.yaw = ((v.yaw - y + 180) % 360 + 360) % 360 - 180 + y; v.meta = y; if (quieto()) { v.yaw = y; v.gira = true; }
+  const v = vivas.find(q => q.el.isConnected && 'gira' in q.el.dataset && q.el.closest('.escena')?.parentElement.contains(b)); if (!v) return;
+  hacia(v, { diagonal: (v.an.cam || [35])[0], lado: 0, frente: 90, detras: -90 }[b.dataset.v]);
   marca(v.el, b); pide();
 }
 
@@ -132,6 +143,7 @@ export function verDe(b) { // botones: diagonal, de lado, de frente o por detrá
 function todo() { marcos.clear(); copias.clear(); document.querySelectorAll('canvas.figura').forEach(el => { if (!el.classList.contains('viva')) cola.push(el); }); vivas.forEach(v => { v.gira = true; }); pide(); }
 function sin3d() { // algo falló: vuelve al dibujo plano
   en3d = false; vivas = []; cola = [];
+  document.querySelectorAll('canvas.persona').forEach(el => (el.closest('figure, .escena') || el).remove());
   document.querySelectorAll('canvas.figura').forEach(el => { const d = el.dataset, c = document.createElement('div'); c.innerHTML = F2.figura(d.anim, { sec: d.sec ? d.sec.split('|') : [], cual: d.cual === undefined ? undefined : +d.cual, clase: el.classList.contains('viva') ? 'viva' : '', guia: 'guia' in d }); if (el.nextElementSibling?.matches('.fase')) el.nextElementSibling.remove(); el.replaceWith(c.firstElementChild); });
   document.querySelectorAll('.girar').forEach(x => x.remove()); F2.animar(document.body);
 }

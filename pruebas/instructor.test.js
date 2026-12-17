@@ -70,6 +70,16 @@ test('la agenda dice qué toca cada día', () => {
     assert.equal(new Set(l.map(x => x.d)).size, 7); assert.deepEqual(l.filter(x => x.toca).map(x => x.indice), Array.from({ length: n }, (_, i) => i + 1));
   }
 });
+test('el personaje cuenta bien el trabajo de cada músculo', () => {
+  const t0 = new Date(2026, 11, 14, 9).getTime(), ses = (t, id, n) => ({ fecha: t, items: [{ id, sets: n, logs: Array.from({ length: n }, () => ({ w: 20, r: 10 })) }] });
+  const r = I.trabajo([ses(t0, 'press-banca', 4), ses(t0 - 8 * 864e5, 'press-banca', 3)], t0 - 1000);
+  assert.equal(r.pecho.series, 4); assert.ok(r.pecho.principal); assert.deepEqual(r.pecho.dias, [1]);
+  assert.equal(r.triceps.series, 2, 'si solo ayuda cuenta la mitad'); assert.ok(!r.triceps.principal); assert.equal(r.pantorrillas.series, 0);
+  assert.equal(I.trabajo([ses(t0, 'press-banca', 4), ses(t0 - 8 * 864e5, 'press-banca', 3)]).pecho.series, 7);
+  assert.equal(I.crecimiento(0), 0); assert.ok(I.crecimiento(30) > 0.3 && I.crecimiento(30) < 0.5 && I.crecimiento(1e4) <= 1);
+  for (const e of EJERCICIOS) if (e.g !== 'movilidad') assert.ok(Object.keys(I.zonasDe(e)).length, `${e.id}: no pinta ningún músculo`);
+  for (const k in I.ZONAS) assert.ok(EJERCICIOS.some(e => e.g !== 'movilidad' && I.zonasDe(e)[k] === 1), `${k}: ningún ejercicio lo trabaja`);
+});
 test('racha semanal', () => {
   const hoy = new Date(2026, 11, 16, 12).getTime(), d = n => ({ fecha: hoy - n * 864e5, items: [] });
   assert.equal(I.racha([d(15), d(14), d(8), d(7), d(0)], 2, hoy), 2);
@@ -151,6 +161,16 @@ test('el género ajusta los pesos de inicio y no toca lo registrado', () => {
   assert.equal(uno('elev-lateral', 'mujer'), 2); assert.equal(uno('elev-lateral', 'hombre'), 4); assert.equal(uno('elev-lateral'), 4);
   const p = { ...base, nivel: 2, genero: 'mujer' };
   assert.equal(I.sugerir(it, [h(s3(50, 12, 12, 12), 'bien')], p).w, 52.5, 'con historial manda lo registrado');
+});
+
+test('el personaje gana músculo sin deformarse', async () => {
+  const { leer, crecido } = await import('../js/cuerpo3d.js'), b = readFileSync(new URL('../img/cuerpo.bin', import.meta.url)), d = leer(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const mus = Object.values(I.ZONAS).flatMap(z => z.m), nivel = v => Object.fromEntries(mus.map(m => [m, v]));
+  for (const s of ['H', 'M']) {
+    const a = d.sexo[s].pos, c = crecido(s, nivel(1)), z = crecido(s, nivel(0)), un = crecido(s, { ...nivel(0), bic: 1 }); let mx = 0, dist = 0;
+    for (let i = 0; i < a.length; i += 3) { const q = Math.hypot(c.pos[i] - a[i], c.pos[i + 1] - a[i + 1], c.pos[i + 2] - a[i + 2]); assert.ok(Number.isFinite(q) && Number.isFinite(c.nor[i])); mx = Math.max(mx, q); if (Math.hypot(un.pos[i] - z.pos[i], un.pos[i + 1] - z.pos[i + 1], un.pos[i + 2] - z.pos[i + 2]) > 0.05) dist++; }
+    assert.ok(mx > 1 && mx < 3.6, `${s}: crece ${mx}`); assert.ok(dist > 50 && dist < a.length / 3 * 0.12, `${s}: el bíceps mueve ${dist} puntos`);
+  }
 });
 
 test('el cuerpo en 3D hace bien todos los ejercicios', async () => {
