@@ -147,7 +147,7 @@ function verBienvenida() {
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = ['r4', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r5', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -314,20 +314,21 @@ function coincide(e) {
   if (filtro.e === 'sin' && e.eq.length) return false;
   if (filtro.e === 'casa' && !e.eq.every(x => S.perfil.equipo.includes(x))) return false;
   if (filtro.e === 'gym' && !e.eq.length) return false;
+  if (filtro.e === 'migym' && !I.MI_GYM.has(e.id)) return false;
   const t = limpio([e.n, e.alias, GRUPOS[e.g].n, ...e.sec, ...e.eq.map(x => EQUIPO[x])].join(' '));
   return limpio(filtro.q).split(/\s+/).every(w => t.includes(w));
 }
 const listaEj = () => {
   const q = limpio(filtro.q).trim(), exacto = e => q && limpio(`${e.n} ${e.alias || ''}`).includes(q) ? 0 : 1; // el nombre de la máquina va primero
   const l = EJERCICIOS.filter(coincide).sort((a, b) => exacto(a) - exacto(b));
-  return l.length ? `<p class="cuenta">${plural(l.length, 'ejercicio', 'ejercicios')}</p><ul class="lista">${l.map(e => `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>`
+  return l.length ? `<p class="cuenta">${plural(l.length, 'ejercicio', 'ejercicios')}</p><ul class="lista">${l.map(e => `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}${I.MI_GYM.has(e.id) ? ', en tu gym' : ''}</small></span></button></li>`).join('')}</ul>`
     : '<p class="vacio-txt">Ningún ejercicio coincide. Quita un filtro o busca por músculo, por ejemplo "espalda".</p>';
 };
 function verEjercicios() {
   const chip = (c, k, n) => `<button data-a="filtro" data-c="${c}" data-v="${k}" aria-pressed="${filtro[c] === k}">${n}</button>`;
   return `<header class="cab"><h1>Ejercicios</h1></header>
   <input class="buscar" id="buscar" type="search" placeholder="Buscar por nombre, músculo o equipo" aria-label="Buscar ejercicio" value="${esc(filtro.q)}">
-  <div class="chips">${chip('e', 'sin', 'Sin equipo')}${chip('e', 'casa', 'Con lo que tengo')}${chip('e', 'gym', 'Con equipo')}</div>
+  <div class="chips">${chip('e', 'sin', 'Sin equipo')}${chip('e', 'casa', 'Con lo que tengo')}${chip('e', 'gym', 'Con equipo')}${chip('e', 'migym', 'En mi gym')}</div>
   <div class="chips">${Object.entries(GRUPOS).map(([k, g]) => chip('g', k, g.n)).join('')}</div>
   <div id="resultados">${listaEj()}</div>`;
 }
@@ -368,7 +369,7 @@ function verDetalle(id, i) {
   else if (it) botones = it.tipo === 'fuerza' ? `<button class="btn" data-a="cambiarHoy" data-i="${i}">Cambiar por otro</button><button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>` : `<button class="btn suave" data-a="quitarHoy" data-i="${i}">Quitar de hoy</button>`;
   else if (puede && !diaVer) botones = `<button class="btn" data-a="agregarHoy" data-v="${id}">Agregar a la sesión de hoy</button>`;
   hoja(`<h2 class="con-x">${esc(e.n)}</h2>
-    <p class="meta">${GRUPOS[e.g].n}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.</p>
+    <p class="meta">${GRUPOS[e.g].n}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.${I.MI_GYM.has(id) ? ' Está en tu gym.' : ''}</p>
     ${plan ? `<p class="dosis">${meta(plan)}${plan.desc ? `, descanso de ${plan.desc} s` : ''}</p>` : ''}
     ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>${diaVer ? `<div class="pila pegada"><button class="btn" data-a="dia" data-v="${diaVer.t}" data-l="${diaVer.lugar}">Volver a ${esc(nombreDia(diaVer.t).replace(/^(?!hoy)/, 'la rutina del '))}</button></div>` : ''}`);
 }
@@ -376,7 +377,7 @@ function hojaCambio(id, usados, accion, i, conSiempre) {
   const l = I.alternativas(id, S.perfil, enEntreno ? S.activa.lugar : lugarHoy(), usados);
   hoja(`<h2>Cambiar ${esc(POR_ID[id].n.toLowerCase())}</h2><p>Trabajan lo mismo o algo muy parecido.</p>
     ${conSiempre ? '<label class="interruptor"><input type="checkbox" id="siempre"><span>Usar siempre este reemplazo</span></label>' : ''}
-    ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
+    ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}${I.MI_GYM.has(e.id) ? ', en tu gym' : ''}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
 }
 const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.de ? { de: base.de } : {}), ...I.dosis(e, S.perfil, base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
 

@@ -4,6 +4,14 @@ import { EJERCICIOS, POR_ID, EQUIPO_CASA, tipoCarga } from './ejercicios.js';
 import { pintados } from './figura.js';
 
 const EQ_GYM = ['mancuernas', 'banda', 'barraDom', 'kettlebell', 'banco', 'barra', 'rack', 'polea', 'maquina', 'cardioMaq'];
+// Lo que se ve en las fotos de su gym (máquinas, poleas, racks y bancos). En el gym se prefieren estos.
+export const MI_GYM = new Set(['prensa', 'prensa-sentado', 'hack', 'ext-cuad', 'curl-fem', 'curl-fem-sentado', 'aductora', 'abductora', 'gluteo-maq', 'hip-thrust-maq',
+  'ext-espalda-maq', 'sent-barra', 'sent-frontal', 'press-banca', 'press-inclinado-barra', 'press-maq', 'peck-deck', 'cruce-polea', 'press-hombro-maq', 'pajaros-maq',
+  'remo-maq', 'remo-polea', 'jalon-pecho', 'jalon-cerrado', 'dominadas-asistida', 'fondos-asistidos', 'curl-maq', 'curl-polea', 'triceps-maq', 'triceps-polea',
+  'face-pull', 'elev-lateral-polea', 'pallof', 'crunch-polea', 'rodillas-silla', 'caminadora', 'eliptica']);
+// En el gym no se proponen las versiones pensadas para la casa: hay bancos y poleas para hacerlo mejor
+const SOLO_CASA = new Set(['press-piso', 'sent-silla', 'sent-mochila', 'curl-desliz', 'flex-pared', 'flex-rodillas', 'flex-mochila', 'press-botellas', 'elev-lateral-casa',
+  'angeles', 'remo-mesa', 'remo-toalla', 'remo-mochila', 'jalon-piso', 'superman', 'curl-mochila', 'fondos-silla', 'flex-cerrada-mesa']);
 
 export const OBJETIVOS = {
   musculo: { n: 'Ganar músculo', d: 'Más volumen, pesos medios' },
@@ -43,14 +51,15 @@ const OTRA_ZONA = { gluteos: 'arriba', torso: 'abajo', espalda: 'abajo' };
 // Cada día tiene una parte protagonista. Con 1 a 3 días se trabaja todo el cuerpo en cada sesión (todo: true);
 // con 4 o más, los días se reparten para que cada músculo trabaje cerca de dos veces por semana y descanse entre medio.
 const SESIONES = {
-  cuerpo1: { n: 'Piernas y pecho', todo: true, zona: 'todo', s: ['sentadilla', 'empujeH', 'jalonH', 'core', 'apertura', 'femoral', 'triceps', 'pantorrilla'] },
-  cuerpo2: { n: 'Espalda y glúteos', todo: true, zona: 'todo', s: ['bisagra', 'jalonV', 'empujeV', 'gluteo', 'core', 'jalonH', 'biceps', 'posterior'] },
-  cuerpo3: { n: 'Hombros, brazos y piernas', todo: true, zona: 'todo', s: ['zancada', 'empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'cuadriceps', 'empujeH'] },
+  cuerpo1: { n: 'Piernas y pecho', todo: true, zona: 'todo', s: ['sentadilla', 'empujeH', 'jalonH', 'femoral', 'apertura', 'core', 'triceps', 'pantorrilla'] },
+  cuerpo2: { n: 'Espalda y glúteos', todo: true, zona: 'todo', s: ['bisagra', 'jalonV', 'empujeH', 'gluteo', 'jalonH', 'core', 'biceps', 'posterior'] },
+  cuerpo3: { n: 'Hombros, brazos y piernas', todo: true, zona: 'todo', s: ['sentadilla', 'empujeV', 'jalonH', 'zancada', 'lateral', 'biceps', 'triceps', 'cuadriceps'] },
   pechoEspalda: { n: 'Pecho y espalda', zona: 'arriba', s: ['empujeH', 'jalonH', 'empujeH', 'jalonV', 'apertura', 'posterior', 'core', 'triceps'] },
   piernas: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'zancada', 'cuadriceps', 'femoral', 'aductor', 'gluteo', 'pantorrilla', 'core'] },
-  hombrosBrazos: { n: 'Hombros y brazos', zona: 'arriba', s: ['empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'empujeH', 'posterior', 'biceps'] },
-  gluteosAbdomen: { n: 'Glúteos y abdomen', zona: 'abajo', s: ['bisagra', 'gluteo', 'core', 'zancada', 'femoral', 'core', 'gluteo'] },
-  pechoTriceps: { n: 'Pecho y tríceps', zona: 'arriba', s: ['empujeH', 'empujeH', 'triceps', 'apertura', 'lateral', 'triceps', 'empujeV'] },
+  torsoBrazos: { n: 'Espalda, hombros y brazos', zona: 'arriba', s: ['jalonH', 'empujeV', 'empujeH', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior'] },
+  hombrosBrazos: { n: 'Hombros y brazos', zona: 'arriba', s: ['empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior', 'biceps', 'triceps'] },
+  gluteosAbdomen: { n: 'Glúteos y abdomen', zona: 'abajo', s: ['bisagra', 'gluteo', 'core', 'zancada', 'femoral', 'pantorrilla', 'core', 'gluteo'] },
+  pechoTriceps: { n: 'Pecho y tríceps', zona: 'arriba', s: ['empujeH', 'empujeH', 'triceps', 'apertura', 'lateral', 'triceps', 'core'] },
   espaldaBiceps: { n: 'Espalda y bíceps', zona: 'arriba', s: ['jalonV', 'jalonH', 'biceps', 'jalonH', 'posterior', 'biceps', 'core'] },
   gluteos: { n: 'Glúteos y piernas', zona: 'abajo', s: ['gluteo', 'bisagra', 'zancada', 'gluteo', 'femoral', 'core', 'gluteo'] },
   suave: { n: 'Día suave', suave: true, zona: 'todo', s: ['core', 'posterior', 'gluteo', 'core', 'pantorrilla'] },
@@ -64,7 +73,7 @@ export const MANDA = {
 const CUERPO = ['cuerpo1', 'cuerpo2', 'cuerpo3'], SEIS = ['pechoTriceps', 'espaldaBiceps', 'piernas', 'hombrosBrazos', 'gluteosAbdomen', 'pechoEspalda'];
 const REPARTO = {
   1: CUERPO, 2: CUERPO, 3: CUERPO,
-  4: ['pechoEspalda', 'piernas', 'hombrosBrazos', 'gluteosAbdomen'],
+  4: ['pechoEspalda', 'piernas', 'torsoBrazos', 'gluteosAbdomen'], // dos días de torso y dos de piernas: todo dos veces por semana
   5: ['pechoTriceps', 'piernas', 'espaldaBiceps', 'gluteosAbdomen', 'hombrosBrazos'],
   6: SEIS, 7: [...SEIS, 'suave'], // siete días fuertes seguidos no dejan recuperarse: el último es suave
 };
@@ -78,9 +87,9 @@ const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
   sentadilla: ['gluteo'], zancada: ['gluteo'], aductor: ['zancada'], triceps: ['empujeH'], empujeH: ['empujeV'], jalonH: ['jalonV'], biceps: ['jalonH'],
 };
 const COMPLEMENTO = {
-  arriba: ['core', 'posterior', 'lateral', 'biceps', 'triceps', 'jalonV', 'core', 'gluteo'],
-  abajo: ['core', 'gluteo', 'aductor', 'femoral', 'pantorrilla', 'core', 'posterior'],
-  todo: ['gluteo', 'posterior', 'pantorrilla', 'biceps', 'triceps', 'core'],
+  arriba: ['core', 'posterior', 'biceps', 'triceps', 'jalonV', 'gluteo'],
+  abajo: ['core', 'pantorrilla', 'gluteo', 'aductor', 'femoral', 'posterior'],
+  todo: ['femoral', 'pantorrilla', 'posterior', 'gluteo', 'biceps', 'triceps', 'core'],
 };
 const NOMBRE_PATRON = {
   sentadilla: 'Sentadilla', bisagra: 'Cadera y parte de atrás', zancada: 'Una pierna', gluteo: 'Glúteos', femoral: 'Isquiotibiales',
@@ -108,6 +117,8 @@ function puntaje(e, perfil, lugar) {
   if (lugar === 'gym' && e.eq.length === 1 && e.eq[0] === 'banda') p -= 3;  // en el gym hay mejores opciones
   if (lugar === 'casa' && e.eq.length === 1 && e.eq[0] === 'banda') p -= 0.8; // con mancuernas es más fácil medir el avance
   if (perfil.objetivo === 'fuerza' && e.eq.includes('barra')) p += 3;
+  if (lugar === 'gym' && MI_GYM.has(e.id)) p += 1;                                        // está en su gym
+  else if (lugar === 'gym' && e.eq.some(x => x === 'maquina' || x === 'cardioMaq')) p -= 1; // máquina que no vi en sus fotos
   p -= Math.abs(perfil.nivel - e.nivel) * 1.2;
   if (e.seg && e.slot !== 'core' && e.slot !== 'cardio') p -= 2;
   return p;
@@ -115,7 +126,7 @@ function puntaje(e, perfil, lugar) {
 export function candidatos(slot, perfil, lugar, usados = []) {
   const eq = equipoDisponible(perfil, lugar);
   return EJERCICIOS
-    .filter(e => e.slot === slot && e.nivel <= perfil.nivel && !usados.includes(e.id) && puedeHacer(e, eq, perfil))
+    .filter(e => e.slot === slot && e.nivel <= perfil.nivel && !usados.includes(e.id) && puedeHacer(e, eq, perfil) && !(lugar === 'gym' && (e.eq.includes('banda') || SOLO_CASA.has(e.id))))
     .map(e => ({ e, p: puntaje(e, perfil, lugar) }))
     .sort((a, b) => b.p - a.p || a.e.id.localeCompare(b.e.id))
     .map(x => x.e);
@@ -136,7 +147,7 @@ function elegir(slot, perfil, lugar, usados, turno, usos = {}, principal = false
   // reemplazos elegidos con la versión anterior (lugar:patrón:turno): se siguen prefiriendo
   const antes = new Set(Object.entries(perfil.cambios || {}).filter(([k]) => k.startsWith(`${lugar}:${slot}:`)).map(([, v]) => v));
   for (const l of [[slot], RESPALDO[slot] || []]) {
-    const c = l.flatMap(s => candidatos(s, perfil, lugar, usados)).map((e, i) => ({ e, i, p: puntaje(e, perfil, lugar) + (antes.has(e.id) ? 2 : 0) - 3.2 * (usos[e.id] || 0) - (principal && LIGEROS.has(e.id) ? 3 : 0) - (familia[e.id] !== undefined && usados.some(u => familia[u] === familia[e.id]) ? 2.6 : 0) })).sort((a, b) => b.p - a.p || a.i - b.i);
+    const c = l.flatMap(s => candidatos(s, perfil, lugar, usados)).map((e, i) => ({ e, i, p: puntaje(e, perfil, lugar) + (antes.has(e.id) ? 2 : 0) - 4.2 * (usos[e.id] || 0) - (principal && LIGEROS.has(e.id) ? 3 : 0) - (familia[e.id] !== undefined && usados.some(u => familia[u] === familia[e.id]) ? 2.6 : 0) })).sort((a, b) => b.p - a.p || a.i - b.i);
     if (c.length) { const top = c.filter(x => c[0].p - x.p <= 1.5).slice(0, 4); return top[turno % top.length].e; } // rota solo entre los que están casi empatados
   }
   return null;
@@ -248,7 +259,10 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   const { lista, foco, masSeries } = patronesDe(clave, perfil, minutos <= 30);
   const fuerza = [], usados = [], visto = {}; let puestos = 0;
   let total = fijos;
+  // Un ejercicio de abdomen por día basta (dos en el día de glúteos y abdomen, o si es la zona elegida)
+  const maxCore = ses.suave || clave === 'gluteosAbdomen' || perfil.enfoque === 'abdomen' ? 2 : 1;
   const agregar = (slot, estricto) => {
+    if (slot === 'core' && (visto.core || 0) >= maxCore) return;
     const n = visto[slot] = (visto[slot] || 0) + 1, fijo = puestos < 2 && !estricto ? principales[pos][puestos] : null; puestos++;
     // los demás ejercicios cambian en cada vuelta
     const original = fijo && !usados.includes(fijo.id) ? fijo : elegir(slot, perfil, lugar, usados, bloque + vuelta + n, usos);

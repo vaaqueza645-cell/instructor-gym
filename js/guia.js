@@ -14,6 +14,10 @@ export const TEMAS = [
       'Sí. El músculo responde al esfuerzo, no al lugar. Lo importante es que las últimas repeticiones cuesten de verdad.',
       'Cuando un ejercicio sea fácil, hazlo más lento, pausa abajo, usa una sola pierna o carga una mochila.',
       'Lo más difícil de entrenar sin equipo es la espalda. Si vas a comprar una sola cosa, que sea una barra de puerta o una banda elástica.'] },
+    { id: 'mi-rutina', q: '¿Cómo armo tu rutina?', r: [
+      'Cada músculo grande trabaja unas 2 veces por semana: de 9 a 15 series semanales al empezar y hasta unas 20 cuando ya tienes base. Con 1 a 3 días hago cuerpo completo; con 4, dos días de torso y dos de piernas; con 5 o más, cada día tiene su parte.',
+      'En el gym uso primero las máquinas que vi en tus fotos; en la lista de ejercicios dicen "en tu gym". Los dos primeros ejercicios de cada día se mantienen 6 semanas para que puedas subirles el peso. Los demás van cambiando.',
+      'Los resultados vienen de subir de a poco: cuando completas todas las repeticiones, la próxima vez te pido más peso. Desde el nivel "Ya tengo base", cada 6 semanas hay una semana suave para recuperarte. Duerme de 7 a 9 horas y come suficiente proteína.'] },
     { id: 'frecuencia', q: '¿Cuántos días debo entrenar?', r: [
       'Para salud: 2 días de fuerza por semana y al menos 150 minutos de actividad moderada, como caminar rápido. Es lo que recomienda la OMS.',
       'Para músculo: trabaja cada grupo unas 2 veces por semana, con alrededor de 10 series semanales por grupo. Al empezar basta con menos.',
