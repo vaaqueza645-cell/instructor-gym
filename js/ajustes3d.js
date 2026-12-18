@@ -8,14 +8,15 @@ const P = (h, s, m, f, x = {}) => ({ h, s, m, f, ...x });
 const FRENTE = [60, 10], ATRAS = [-32, 12], PUERTA = [-38, 10];
 const NUCA = { mano3: [-2.5, 18, 7], codoDir: [0.15, 0.1, 1], agarre: [0, 1, 0], dmano: [-0.4, 0.5, -0.8] };
 const BARRA_ALTA = { d: [['barraAlta', 100, 152]], ancla: 'hombro', zm: 24, fija: true, agarre: 'barra', cam: [38, 6], sinPiso: true, ve: [[100, 2, 0, 2]] };
+const RACK = [-1, 1].flatMap(s => [['tubo3', [72, 0, s * 33], [72, 150, s * 33], 2.4], ['tubo3', [60, 1.5, s * 33], [124, 1.5, s * 33], 2.2], ['tubo3', [120, 0, s * 33], [120, 58, s * 33], 2.2], ['tubo3', [72, 58, s * 33], [124, 58, s * 33], 2], ['caja3', [76, 112, s * 33], [8, 3, 5], 'acol', 1]]);
 const BANCA = [['banco', 38, 115, 84]], TUMBADO = { emp: 3 };
 const maq = (x = {}) => ({ d: [['asientoM', 0, 34]], dy: -4, cam: FRENTE, ...x });
 export const AJUSTES = {
   sentSilla: { sigue: 'h', cam: [38, 12] }, sentadilla: { sigue: 'h', cam: [38, 12] },
   goblet: { zm: 3.5, codo: 0.1, my: 0, mano3: [16, -2, 3.2], codoDir: [-0.1, -1, 0.25], agarre: [0.2, 1, 0], cam: [42, 12] }, gobletK: { zm: 5, codo: 0.1, agarre: [0, 1, 0], kdir: [0.1, -1, 0], cam: [42, 12] }, gobletMoch: { zm: 10, codo: 0.1, agarre: [0, 1, 0], puno: 0, mcuerpo: true, cam: [42, 12] },
-  sentBarra: { puno: 1, agarre: 'barra', mano3: [-6, 9.5, 26], codoDir: [-0.5, -1, 0.1], bx: -7, by: 10, cam: [42, 12] },
-  sentFrontal: { puno: 0.75, mano3: [11.5, 8.5, 22], codoDir: [1, 0.1, 0.1], dmano: [-0.75, 0.6, 0], agarre: [0, 0, -1], bx: 11, by: 9.5, cam: [42, 12] },
-  prensa: { sigue: 'f', cam: [28, 14], con: [{ toe: [112.3, 70.2] }, { toe: [91.3, 89.2] }] }, hack: { cam: [42, 10], con: [{ toe: [131, 125.5] }], sinPiso: true }, pared: { cam: [48, 10] },
+  sentBarra: { puno: 1, d: RACK, agarre: 'barra', mano3: [-6, 9.5, 26], codoDir: [-0.5, -1, 0.1], bx: -7, by: 10, cam: [42, 12] },
+  sentFrontal: { puno: 0.75, d: RACK, mano3: [11.5, 8.5, 22], codoDir: [1, 0.1, 0.1], dmano: [-0.75, 0.6, 0], agarre: [0, 0, -1], bx: 11, by: 9.5, cam: [42, 12] },
+  prensa: { sigue: 'f', discos: true, cam: [28, 14], con: [{ toe: [112.3, 70.2] }, { toe: [91.3, 89.2] }] }, hack: { hombreras: true, discos: true, cam: [42, 10], con: [{ toe: [131, 125.5] }], sinPiso: true }, pared: { cam: [48, 10] },
   puente: { cam: [28, 14], d: [['colcha', 40, 150]] }, puenteUna: { cam: [28, 14], d: [['colcha', 40, 150]] }, curlDesliz: { cam: [28, 14], o: [['panos']] }, hipthrust: { cam: [32, 14], zm: 20 }, hipthrustM: { cam: [32, 14], zm: 11 },
   patada: { cam: [22, 14], d: [['colcha', 44, 146]] }, birddog: { cam: [22, 14], d: [['colcha', 44, 146]] }, gato: { cam: [22, 14], d: [['colcha', 44, 146]], pelvis: [42, -30], cue: [34, -30], con: [{ s: [126, 101] }, { s: [126, 101] }],
     ajuste(e, t, L, i, base, sexo) { for (let k = 0; k < 3; k++) { const X = armar(sexo, e).X, g = (X.hombroD[1] - X.munecaD[1] - (L.brazo + L.ante) * 0.975) / L.torso, M = gira([0, 0, 1], -g); e.Rt = e.Rt.map(v => apl(M, v)); for (const l of ['D', 'I']) e.brazos[l].a[0] = X.hombroD[0]; } } },
@@ -33,12 +34,12 @@ export const AJUSTES = {
   flexion: { cam: [32, 14], codo: 0.6, zm: 19 }, flexRodillas: { cam: [32, 14], codo: 0.6, zm: 19, d: [['colcha', 34, 146]] }, flexDeclinada: { cam: [32, 14], codo: 0.6, zm: 19 }, flexMochila: { cam: [32, 16], codo: 0.6, zm: 19 },
   flexInclinada: { cam: [32, 14], codo: 0.6, zm: 19, fija: true, plana: 31 }, flexMesa: { cam: [32, 14], codo: 0.6, zm: 19, fija: true, plana: 31 },
   flexPared: { cam: PUERTA, codo: 0.5, zm: 18, fija: true, palmaPared: true, my: -6, d: [['pared', 153, 150, 100]] }, pica: { cam: [32, 12], codo: 0.6 },
-  pressBanca: { cam: [40, 18], zm: 25, codo: 0.6, d: BANCA }, pressBancaManc: { cam: [40, 18], zm: [25, 17], codo: 0.7, agarre: 'barra', d: BANCA },
+  pressBanca: { cam: [40, 18], zm: 25, codo: 0.6, d: [...BANCA, ['tubo3', [50, 0, -32], [50, 92, -32], 2], ['tubo3', [50, 0, 32], [50, 92, 32], 2], ['tubo3', [50, 1.5, -32], [50, 1.5, 32], 2], ['caja3', [54, 88, -32], [8, 3, 5], 'acol', 1], ['caja3', [54, 88, 32], [8, 3, 5], 'acol', 1]] }, pressBancaManc: { cam: [40, 18], zm: [25, 17], codo: 0.7, agarre: 'barra', d: BANCA },
   pressPiso: { cam: [38, 20], zm: [24, 17], codo: 0.8, agarre: 'barra', d: [['colcha', 40, 150]] }, pressInclinado: { cam: [42, 14], zm: [25, 17], codo: 0.7, agarre: 'barra', d: [['bancoI', 50, 74, 94, 24, 122, 24]] },
   pressMaq: { cam: [42, 12], pivote: [56, 98, 25], d: [['asientoM', 80, 31, 92], ['tubo3', [56, 2, -25], [56, 98, -25], 2], ['tubo3', [56, 2, 25], [56, 98, 25], 2], ['tubo3', [56, 2, -25], [56, 2, 25], 2]] }, pressBanda: { cam: [40, 10], asaZ: 24 },
   apertura: { p: [P([110, 106], [66, 106], 0, [138, 141], { b: [[0.12, 0.05, 1], [0.42, 0, 0.95]] }), P([110, 106], [66, 106], 0, [138, 141], { b: [[1, 0.08, 0.1], [0.95, 0.04, -0.28]] })], agarre: [0, 1, 0], d: BANCA, piso: true, nota: 'Boca arriba en el banco', cam: [46, 20] },
   cruce: { cam: [66, 10], d: [['torre', -16, 34, -6, 60], ['torre', -16, 34, -6, -60]], ve: [[-6, 60, 50, 4], [-6, 60, -50, 4]] },
-  peckDeck: maq({ almo: [2, 0, 0] }),
+  peckDeck: maq({ agarre: [0, 1, 0], o: [['brazoAlto', 'm']], d: [['asientoM', 0, 34], ['tubo3', [-14, 2, 0], [-14, 150, 0], 3], ['tubo3', [-14, 150, -22], [-14, 150, 22], 2.4], ['caja3', [-20, 75, 0], [8, 150, 34], 'acol', 2]] }),
   pressHombro: { cam: FRENTE, agarre: 'barra', ade: 0.15 }, pressBotellas: { cam: FRENTE, agarre: 'barra', ade: 0.15 }, pressHombroBanda: { cam: FRENTE, agarre: 'barra', ade: 0.15 },
   pressMilitar: { cam: FRENTE, ade: [0.75, 0.14] }, pressHombroMaq: maq({ agarre: 'barra', ade: 0.15, pivote: [-26, 96, 30], d: [['asientoM', 0, 34], ['tubo3', [-26, 2, -30], [-26, 96, -30], 2], ['tubo3', [-26, 2, 30], [-26, 96, 30], 2], ['tubo3', [-26, 2, -30], [-26, 2, 30], 2]] }),
   elevLateral: { cam: FRENTE }, elevBotellas: { cam: FRENTE }, elevBanda: { cam: FRENTE }, separaBanda: { cam: FRENTE }, circulos: { cam: FRENTE }, omoplatos: { nota: 'Con la espalda en la pared', cam: [66, 8], d: [['pared', -14, 150, 120]] },
@@ -51,12 +52,12 @@ export const AJUSTES = {
   remoDePie: { cam: [34, 10], o: [['toalla', 'm', 114, 62]], d: [['puertaC', 108, 83]], zm: 6, zf: 12 },
   remoMoch: { zm2: 11, cam: [30, 12], solo: 'D', plana2: 33, fija: 'm2', d: [['silla', 118, 112, -1]] }, remoUna: { zm2: 7, cam: [30, 12], solo: 'D', plana2: 33, fija: 'm2' }, remoBarra: { cam: [32, 12], zm: 20 },
   remoSentado: { cam: [28, 12], zm: 6, d: [['caja3', [73, 10, 0], [50, 7, 26], 'acol', 3], ['tubo3', [73, 2, 0], [73, 8, 0], 3], ['caja3', [141, 16, 0], [4, 30, 36], 'acol'], ['tubo3', [52, 3, 0], [160, 3, 0], 2.4], ['torre', 160, 98]] },
-  remoMaq: { cam: [30, 12], zm: 12 }, remoBanda: { cam: [32, 14], asaZ: 8 },
+  remoMaq: { cam: [30, 12], zm: 12, agarre: [0, 1, 0], pivAlto: [104, 122, 13], o: [['brazoAlto', 'm']], d: [['rect', 58, 115, 36, 8], ['linea', 76, 123, 76, 145, 6], ['linea', 101, 62, 101, 92, 9], ['tubo3', [104, 52, 0], [128, 1.5, 0], 2.4], ['tubo3', [128, 0, -26], [110, 124, -26], 2.4], ['tubo3', [128, 0, 26], [110, 124, 26], 2.4], ['tubo3', [104, 122, -26], [104, 122, 26], 2.2], ['tubo3', [128, 1.5, -26], [128, 1.5, 26], 2]] }, remoBanda: { cam: [32, 14], asaZ: 8 },
   dominada: { ...BARRA_ALTA, cam: [-40, 8] }, dominadaBanda: { ...BARRA_ALTA, cam: [-40, 8] }, colgado: BARRA_ALTA, rodillasColgado: BARRA_ALTA,
   jalon: { cam: [-36, 12], zm: 26, barraAncho: 34, mano3: [[10, 51, 26], [13, 11, 26]], codoDir: [-0.15, -1, 0.3] }, jalonBanda: { cam: PUERTA, zm: 10 },
   superman: { ancla: 'cadera', cam: [26, 14], zm: 12, d: [['colcha', 14, 186]] },
   curl: { cam: [42, 10], agarre: 'supino', zm: 19 }, curlBarra: { cam: [42, 10] }, curlPolea: { cam: [38, 10], agarre: 'supino', zm: 14 }, curlBanda: { cam: [42, 10], agarre: 'supino', asaZ: 9, asa: [98, 1.5, 0] }, curlMoch: { cam: [42, 10], zm: 4.5 },
-  triceps: { cam: [40, 8], zm: 3.5, codo: 0.05, o: [['mancV', 'm']], agarre: [0, 0, -1] }, patadaTri: { cam: [24, 12] }, triPolea: { cam: [34, 10], zm: 10, barraAncho: 15 }, triBanda: { cam: PUERTA, zm: 8 },
+  triceps: { cam: [40, 8], zm: 3.5, codo: 0.05, o: [['mancV', 'm']], agarre: [0, 0, -1] }, patadaTri: { cam: [24, 12] }, triPolea: { cam: [34, 10], zm: 5, cuerdaT: true, nudo: 10, agarre: [0, 0, -1], o: [['cable', 'm', 118, -26]] }, triBanda: { cam: PUERTA, zm: 8 },
   fondosSilla: { cam: [32, 12], fija: true, plana: 38, zm: 16, codo: 0 }, fondosPar: { cam: [38, 8], d: [['paralelas', 64, 142, 72, 19]], zm: 19, fija: true, agarre: 'frente', ancla: 'hombro', codo: 0.05, sinPiso: true, ve: [[100, 2, 0, 2]] },
 
   plancha: { cam: [30, 14], antebrazo: true, zm: 14, d: [['colcha', 10, 168]] },

@@ -153,6 +153,7 @@ function fondo3(d = []) {
       case 'tubo3': return [tubo(v[0], v[1], v[2], C[v[3]] || C.tubo)];
       case 'pad3': return [pad([...v[0], 0], [...v[1], 0], v[2], v[3], C[v[4]] || C.acol)];
       case 'aro3': return [aro(v[0], v[1], v[2], [X, Y, Z], C[v[3]] || C.tubo)];
+      case 'disco3': { const [o, r = 15, n = 2, s = 1] = v; return Array.from({ length: n }, (_, k) => torno('d' + r, DISCO(r, 2), mas(o, Z, s * k * 4.6), [X, Z, por(Y, -1)], C.disco)).concat([tubo(mas(o, Z, -s * 3), mas(o, Z, s * (n * 4.6 + 2)), 1.3, C.acero)]); }
       default: return [];
     }
   });
@@ -187,11 +188,16 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
     case 'toallaM': return [tubo(mas(P.manoD, Z, 5), mas(P.manoI, Z, -5), 1.7, C.tela, { b: 0 })];
     case 'bandaPies': return [cuerda(mas(P.pieD, [2, 5, 2]), mas(P.pieI, [2, 5, -2]), 0.9, C.banda), cuerda(mas(P.pieD, [-3, 5, 2]), mas(P.pieI, [-3, 5, -2]), 0.9, C.banda)];
     case 'barraL': { const l = an.barraAncho || 16; return [tubo(mas(med, Z, -l), mas(med, Z, l), 1.3, C.acero)]; }
+    // brazo de máquina que baja desde arriba hasta la manija: con pivAlto gira en un punto fijo; sin él, sobre el hombro (mariposa)
+    case 'brazoAlto': return uno.flatMap(p => { const top = mas(p.o, p.ej, 6.5), h = P['hombro' + p.l], q = an.pivAlto ? [an.pivAlto[0], an.pivAlto[1], p.s * an.pivAlto[2]] : [h[0] - 2, h[1] + 17, h[2] + p.s * 3];
+      const codo = an.pivAlto ? null : [top[0], q[1], top[2]];
+      return [tubo(mas(p.o, p.ej, -6), top, 1.5, C.goma), ...(codo ? [tubo(top, codo, 1.6, C.tubo), bola(codo, 1.9, C.tubo), tubo(codo, q, 1.6, C.tubo)] : [tubo(top, q, 1.7, C.tubo)]), bola(q, 2.6, C.acol)]; });
     case 'palanca': return uno.flatMap(p => { const q = an.pivote, j = q && [p.o[0], p.o[1], p.s * q[2]]; return [tubo(mas(p.o, p.ej, -6), mas(p.o, p.ej, 6), 1.4, C.goma), ...(q ? [tubo(p.o, j, 1.3, C.tubo), tubo(j, [q[0], q[1], p.s * q[2]], 1.6, C.tubo), bola(j, 1.9, C.tubo), bola([q[0], q[1], p.s * q[2]], 2.6, C.acol)] : [])]; });
     case 'almohada': return en === 'k' ? LADOS.map(([l, s]) => caja(mas(P['rodilla' + l], [-3, 0, s * (a < 0 ? -8.5 : 9)]), [15, 12, 5], C.acol, { r: 2.2 })) : LADOS.flatMap(([l, s]) => [caja(mas(mezcla(P['codo' + l], P['mano' + l], 0.55), an.almo || [0, 0, 0]), [5, 17, 8], C.acol, { r: 2.2 })]);
     case 'almohadaH': return LADOS.flatMap(([l]) => [caja(mas(P['hombro' + l], [-1, 8.4, 0]), [16, 6, 9], C.acol, { r: 2.6 })]).concat([tubo(mas(P.hombroD, [-8, 9, 0]), [P.hombroD[0] - 34, P.hombroD[1] + 7, 8], 1.7, C.tubo), tubo(mas(P.hombroI, [-8, 9, 0]), [P.hombroI[0] - 34, P.hombroI[1] + 7, -8], 1.7, C.tubo)]);
     case 'rodillo': { const q = mezcla(P.pieD, P.pieI, 0.5), u = uni(menos(mezcla(P.rodillaD, P.rodillaI, 0.5), q)), f = orto(a ? por(X, 1) : X, u), n = orto(cruz(Z, u), u), o = mas(mas(q, u, 5), n, an.rodLado ?? -7), pi = an.eje || mezcla(P.rodillaD, P.rodillaI, 0.5); return [tubo(mas(o, Z, -15), mas(o, Z, 15), 3.6, C.acol, { b: 0.08 }), tubo(mas(o, Z, 17), mas(pi, Z, 17), 1.6, C.tubo), tubo(mas(o, Z, 14), mas(o, Z, 18), 1.4, C.tubo)]; }
-    case 'plataformaV': case 'plataforma': { const q = mezcla(P.pieD, P.pieI, 0.5), R = P.RpieD, d = orto([R[0][0], R[0][1], 0], Z), up = cruz(Z, d), o = mas(mas(q, up, -8.4), d, 4); return [caja(o, [44, 4, 46], C.acol, { M: [d, up, Z], r: 1.2 }), ...[-1, 1].map(s => tubo(mas(mas(o, up, -2), Z, s * 18), mas(mas(o, up, -44), Z, s * 18), 2, C.tubo))]; }
+    case 'plataformaV': case 'plataforma': { const q = mezcla(P.pieD, P.pieI, 0.5), R = P.RpieD, d = orto([R[0][0], R[0][1], 0], Z), up = cruz(Z, d), o = mas(mas(q, up, -8.4), d, 4); return [caja(o, [44, 4, 46], C.acol, { M: [d, up, Z], r: 1.2 }), ...[-1, 1].map(s => tubo(mas(mas(o, up, -2), Z, s * 18), mas(mas(o, up, -44), Z, s * 18), 2, C.tubo)),
+      ...(an.discos ? [-1, 1].flatMap(s => { const c = mas(mas(mas(o, up, -12), d, -6), Z, s * 26); return [tubo(mas(c, Z, -s * 4), mas(c, Z, s * 12), 1.5, C.acero), ...[0, 1].map(k => torno('d12', DISCO(12, 2), mas(c, Z, s * (2 + k * 4.4)), [d, Z, up], C.disco))]; }) : [])]; }
     // máquinas de su gym
     case 'palancaC': { const o = mas(P.cadera, Y, 10.5), q = [166, 16, 0]; return [tubo(mas(o, Z, -23), mas(o, Z, 23), 4.2, C.acol, { b: 0.08 }), ...[-1, 1].map(s => tubo(mas(o, Z, s * 24), [q[0], q[1], s * 24], 1.8, C.tubo)), ...barra(q, 15, 42)]; }
     case 'rodilloT': { const o = mas(P.pieD, [-6, 5, 0]), q = [P.cadera[0] + 6, P.cadera[1] - 2, 21]; return [tubo([o[0], o[1], o[2] - 7], [o[0], o[1], o[2] + 7], 3.4, C.acol, { b: 0.08 }), tubo([o[0], o[1], o[2] + 8], [o[0], o[1], 21], 1.4, C.tubo), tubo([o[0], o[1], 21], q, 1.6, C.tubo), bola(q, 2.6, C.acol)]; }
@@ -206,7 +212,10 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
     case 'asiento': return [caja([P.cadera[0], P.cadera[1] - 12, 0], [26, 5, 26], C.acol, { r: 2.2 })];
     case 'cuerda': { const g = (v || 0) * 2 * Math.PI, c0 = mas(med, [0, 8, 0]), n = 22, l = []; const p = i => { const q = i / n * Math.PI, r = Math.sin(q), z = -Math.cos(q) * Math.abs(ps[0].o[2]) * (1 + 0.5 * r); return [c0[0] + Math.sin(g) * 74 * Math.pow(r, 0.8), c0[1] - 8 + Math.cos(g) * -74 * Math.pow(r, 0.8) * (Math.cos(g) > 0 ? Math.min(1, (c0[1] - 8 - 0.8) / 74) : 1), z]; }; for (let i = 0; i < n; i++) l.push(tubo(p(i), p(i + 1), 0.65, C.rojo, { b: 0.05 })); return l; }
     case 'toalla': return [tubo(mas(P.manoD, [0, 0, 0]), [a, y2(b), 4], 1.6, C.tela, { b: 0 }), tubo(mas(P.manoI, [0, 0, 0]), [a, y2(b), -4], 1.6, C.tela, { b: 0 })];
-    case 'respaldo': { const q = mas(P.torax, F, -11), w = mas(P.cadera, F, -11.5); return [pad(mas(q, U, 16), mas(w, U, -8), 7, 28), ...[-1, 1].map(s => caja(mas(mas(mas(P.torax, U, 12), F, -1), Z, s * 15), [16, 5, 7], C.acol, { M: P.Rt, r: 2.2 }))]; }
+    case 'respaldo': { const q = mas(P.torax, F, -11), w = mas(P.cadera, F, -11.5), R = cruz(F, U);
+      const hombros = an.hombreras ? LADOS.map(([l]) => caja(mas(mas(P['hombro' + l], U, 5.2), F, -1.5), [15, 4.5, 9], C.acol, { M: [F, U, R], r: 2 })) : [-1, 1].map(s => caja(mas(mas(mas(P.torax, U, 12), F, -1), Z, s * 15), [16, 5, 7], C.acol, { M: P.Rt, r: 2.2 }));
+      const discos = an.discos ? [-1, 1].flatMap(s => { const c = mas(mas(mas(P.torax, F, -19), U, -6), Z, s * 22); return [tubo(c, mas(c, Z, s * 13), 1.5, C.acero), ...[0, 1].map(k => torno('d15', DISCO(15, 2), mas(c, Z, s * (3 + k * 4.4)), [F, Z, U], C.disco))]; }) : [];
+      return [pad(mas(q, U, 16), mas(w, U, -8), 7, 28), ...hombros, ...discos]; }
     default: return [];
   }
 }
