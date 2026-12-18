@@ -101,6 +101,19 @@ export function postura(an, i, t, sexo) {
     for (const [l, s] of LADOS) { const q = an.mano3, w = Array.isArray(q[0]) ? mezcla(q[i], q[k], t) : q; e.brazos[l] = { a: de(l === 'I' && an.mano3I ? an.mano3I : w, s), polo: mas(mas(por(F, cd[0]), U, cd[1]), R, cd[2] * s), mano: { ...c } }; }
   }
   const pe = an.pelvis !== undefined ? val('pelvis', 0) * G : 0; const R0 = cruz(F0, U0), Rb = [F0, U0, R0]; e.Rp = pe ? Rb.map(v => apl(gira(R0, pe), v)) : Rb; // pelvis: cuánto queda atrás respecto al tórax
+  // las manos no se meten en los muslos: si quedan dentro, se apartan hasta rozar la piel
+  if (!an.mano3 && !an.manoLibre) {
+    const lleva = (an.o || []).some(x => /^(manc|kettle|botella)/.test(x[0])), RR = e.Rp[2];
+    const muslos = LADOS.map(([l, s]) => { const c0 = mas(H, RR, s * L.cadera), g = e.piernas[l], k = dosHuesos(c0, g.a, L.muslo, L.pierna, g.polo).j; return [c0, k]; });
+    for (const [l, s] of LADOS) {
+      const b = e.brazos[l]; if (!b.a || b.apoyo > 0) continue;
+      for (const [c0, k] of muslos) {
+        const u = menos(k, c0), lm = V.largo(u), w = menos(b.a, c0), tt = lim(V.pt(w, u) / (lm * lm), 0, 1), pc = mas(c0, u, tt), off = menos(b.a, pc), d = V.largo(off);
+        const need = (tt < 0.6 ? 9.3 : lerp(9.3, 5.6, (tt - 0.6) / 0.4)) + (lleva ? 6.2 : 4.2);
+        if (d < need) b.a = mas(pc, d > 0.5 ? por(off, 1 / d) : por(RR, s), need);
+      }
+    }
+  }
   // cómo agarra la mano
   const ag = an.agarre || (an.o || []).map(x => ({ barra: 'barra', barraL: 'barra', barraF: 'barra', barraCh: 'supino', rueda: 'barra' })[x[0]]).find(Boolean);
   for (const [l, s] of LADOS) {
@@ -172,12 +185,12 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
     case 'barra': return en === 'm' ? barra(med) : en === 's' ? barra(mas(mas(P.torax, U, an.by ?? 9), F, an.bx ?? -7)) : barra(mas(mas(P.cadera, F, 10.5), U, 1));
     case 'barraCh': return barra(med, 10, 42);
     case 'barraF': return barra(med);
-    case 'manc': return en === 'm' ? uno.flatMap(p => manc(p.o, p.ej)) : manc(mas(mas(P.cadera, F, 12), U, 1), Z, 1.5);
+    case 'manc': return en === 'm' ? uno.flatMap(p => manc(p.o, p.ej)) : manc(mas(mas(P.cadera, F, an.mancF ?? 12), U, an.mancU ?? 1), Z, 1.5);
     case 'mancU': return manc(med, an.ejeU ? an.ejeU : Z, 1.1);
     case 'mancV': return manc(mas(med, U, -2), U, 1.25);
     case 'botella': return uno.flatMap(p => { const y = uni(p.ej[1] > -0.3 ? p.ej : por(p.ej, -1)), x = orto(Math.abs(y[1]) < 0.9 ? Y : X, y); return [torno('bo', [[0, -9], [3, -9], [3.4, -8], [3.4, 3], [3, 5], [1.3, 7.6], [1.3, 9]], p.o, [x, y, cruz(x, y)], C.agua, 0.3), torno('ta', [[1.6, 8.6], [1.6, 10.6], [0, 10.6]], p.o, [x, y, cruz(x, y)], [0.15, 0.35, 0.7])]; });
     case 'kettle': { const ab = an.kdir ? uni(apl([F, U, cruz(F, U)], an.kdir)) : uni(mas(por(uni(mas(ps[0].d, ps[1].d)), an.kd ?? 1), [0, -1, 0], an.kg ?? 1)), z = orto(Z, ab), M = [cruz(por(ab, -1), z), por(ab, -1), z], M2 = [z, por(ab, -1), cruz(z, por(ab, -1))]; return [aro(5, 1.35, mas(med, ab, 4.2), M2, C.goma, { g0: -0.35, g1: Math.PI + 0.35, e: [1, 1.05, 1] }), bola(mas(med, ab, 13.5), 8.6, C.goma, { M, b: 0.25 }), torno('kb', [[0, -1], [5, -1], [5, 1], [0, 1]], mas(med, ab, 21), M, [0.2, 0.24, 0.33])]; }
-    case 'mochila': { const q = uno.length === 1 ? uno[0].o : med, o = an.mcuerpo ? mas(med, F, 4) : mas(q, Y, -16), M = an.mcuerpo ? [F, U, cruz(F, U)] : [X, Y, Z]; return [caja(o, [13, 26, 20], C.moch, { M, r: 5 }), caja(mas(mas(o, M[0], 6.5), M[1], -4), [5, 11, 14], C.moch2, { M, r: 2.2 }), aro(4, 0.9, mas(o, M[1], 13), [M[2], M[1], por(M[0], -1)], C.moch2, { g0: 0, g1: Math.PI })]; }
+    case 'mochila': { const q = uno.length === 1 ? uno[0].o : med, o = an.mcuerpo ? mas(med, F, 4) : mas(mas(q, Y, -16), X, an.mochAde || 0), M = an.mcuerpo ? [F, U, cruz(F, U)] : [X, Y, Z]; return [caja(o, [13, 26, 20], C.moch, { M, r: 5 }), caja(mas(mas(o, M[0], 6.5), M[1], -4), [5, 11, 14], C.moch2, { M, r: 2.2 }), aro(4, 0.9, mas(o, M[1], 13), [M[2], M[1], por(M[0], -1)], C.moch2, { g0: 0, g1: Math.PI })]; }
     case 'mochilaEsp': { const o = mas(mas(P.torax, F, -8.6), U, -9), M = P.Rt; return [caja(o, [13, 27, 21], C.moch, { M, r: 5 }), caja(mas(mas(o, F, -6), U, -4), [5, 11, 15], C.moch2, { M, r: 2.2 })]; }
     case 'cable': { const q = asa || [a, y2(b), 0]; const nu = mas(med, uni(menos(q, med)), an.nudo || 5); return an.cuerdaT ? [cuerda(nu, q, 0.55, C.cable), ...ps.map(p => cuerda(nu, mas(p.o, p.ej, -4), 1.1, [0.85, 0.82, 0.72]))] : [cuerda(med, q, 0.55, C.cable)]; }
     case 'cable2': return ps.map(p => cuerda(p.o, [-6, y2(b), p.s * 66], 0.55, C.cable));
