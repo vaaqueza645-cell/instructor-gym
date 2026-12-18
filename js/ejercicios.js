@@ -52,7 +52,7 @@ E('sent-mochila', 'Sentadilla con mochila cargada', 'piernas', 'sentadilla', [],
   ['Llevar la mochila mal cerrada', 'Bajar rápido y rebotar'], 'Una botella de 2 litros llena pesa 2 kg: úsala para medir tu progreso.', { evita: ['rodilla'], carga: 'mochila', pref: 1 });
 E('sent-barra', 'Sentadilla con barra', 'piernas', 'sentadilla', ['barra', 'rack'], 2, 'sentBarra', ['Cuádriceps', 'Glúteos', 'Espalda baja'],
   ['Apoya la barra sobre los trapecios, nunca sobre el cuello.', 'Toma aire, aprieta el abdomen y saca la barra con dos pasos cortos.', 'Baja cadera y rodillas a la vez hasta que el muslo quede paralelo al piso.', 'Sube empujando el piso; bota el aire al pasar la mitad.'],
-  ['No poner los seguros del rack', 'Redondear la espalda baja', 'Levantar los talones'], 'Coloca siempre los seguros a la altura de tu punto más bajo.', { evita: ['rodilla', 'espalda', 'hombro'] });
+  ['No poner los seguros del rack', 'Redondear la espalda baja', 'Levantar los talones'], 'Coloca siempre los seguros a la altura de tu punto más bajo.', { evita: ['rodilla', 'espalda', 'hombro'], alias: 'rack de sentadilla squat' });
 E('sent-frontal', 'Sentadilla frontal', 'piernas', 'sentadilla', ['barra', 'rack'], 3, 'sentFrontal', ['Cuádriceps', 'Abdomen'],
   ['Apoya la barra sobre la parte delantera de los hombros, codos altos.', 'Baja con el torso vertical.', 'Sube empujando los codos hacia arriba.'],
   ['Dejar caer los codos', 'Cargar la barra en las muñecas'], 'Si te molestan las muñecas, cruza los brazos sobre la barra.', { evita: ['rodilla', 'muneca', 'espalda'] });
@@ -61,7 +61,7 @@ E('prensa', 'Prensa de piernas', 'piernas', 'sentadilla', ['maquina'], 1, 'prens
   ['Despegar la cadera del asiento', 'Estirar las rodillas con golpe', 'Empujar con las manos en las rodillas'], 'Pies más arriba trabajan más glúteo; más abajo, más cuádriceps.', { alias: 'prensa 45 leg press' });
 E('hack', 'Sentadilla en máquina hack', 'piernas', 'sentadilla', ['maquina'], 2, 'hack', ['Cuádriceps', 'Glúteos'],
   ['Espalda pegada al respaldo, hombros bajo las almohadillas.', 'Suelta los seguros y baja controlando.', 'Sube sin despegar la espalda.'],
-  ['Juntar las rodillas', 'Bajar sin control'], 'Coloca los seguros de nuevo antes de soltar la máquina.', { evita: ['rodilla'] });
+  ['Juntar las rodillas', 'Bajar sin control'], 'Coloca los seguros de nuevo antes de soltar la máquina.', { evita: ['rodilla'], alias: 'hack squat linear hack' });
 E('sent-pared', 'Silla en la pared', 'piernas', 'cuadriceps', [], 1, 'pared', ['Cuádriceps'],
   ['Apoya la espalda en la pared y baja hasta donde estés cómodo.', 'Rodillas encima de los tobillos.', 'Mantén la posición respirando normal.'],
   ['Apoyar las manos en las piernas', 'Aguantar la respiración'], 'Si molesta la rodilla, quédate más arriba.', { seg: 35 });
@@ -202,7 +202,7 @@ E('flex-mochila', 'Flexiones con mochila', 'pecho', 'empujeH', [], 3, 'flexMochi
   ['Mochila suelta que se va a la nuca', 'Perder recorrido por el peso'], 'Sube la carga de a un kilo.', { carga: 'mochila', alias: 'planchas lagartijas push up', evita: ['muneca', 'hombro'] });
 E('press-banca', 'Press de banca con barra', 'pecho', 'empujeH', ['barra', 'banco', 'rack'], 2, 'pressBanca', ['Pecho', 'Tríceps', 'Hombros'],
   ['Ojos debajo de la barra, pies firmes en el piso.', 'Junta los omóplatos contra el banco.', 'Baja la barra a la mitad del pecho con control.', 'Empuja hacia arriba y un poco atrás.'],
-  ['Rebotar en el pecho', 'Agarre sin el pulgar', 'Levantar la cadera'], 'Pide ayuda o usa seguros cuando vayas pesado.', { evita: ['hombro'] });
+  ['Rebotar en el pecho', 'Agarre sin el pulgar', 'Levantar la cadera'], 'Pide ayuda o usa seguros cuando vayas pesado.', { evita: ['hombro'], alias: 'banco plano olímpico bench press' });
 E('press-manc', 'Press de pecho con mancuernas', 'pecho', 'empujeH', ['mancuernas', 'banco'], 1, 'pressBancaManc', ['Pecho', 'Tríceps', 'Hombros'],
   ['Acostado, mancuernas a los lados del pecho.', 'Empuja juntándolas arriba sin chocarlas.', 'Baja hasta sentir estiramiento, sin dolor.'],
   ['Bajar los codos en T', 'Perder el control al bajar'], 'Para levantarte, lleva las mancuernas a las rodillas primero.', {});
@@ -375,10 +375,10 @@ E('patada-triceps', 'Patada de tríceps', 'brazos', 'triceps', ['mancuernas'], 1
   ['Bajar el codo', 'Balancear la mancuerna'], 'Poco peso y pausa arriba.');
 E('triceps-polea', 'Extensión de tríceps en polea', 'brazos', 'triceps', ['polea'], 1, 'triPolea', ['Tríceps'],
   ['Codos pegados al cuerpo.', 'Empuja hacia abajo hasta estirar los brazos.', 'Sube lento hasta la altura del pecho.'],
-  ['Separar los codos', 'Empujar con el cuerpo'], 'Con cuerda, separa las manos al final.');
+  ['Separar los codos', 'Empujar con el cuerpo'], 'Con cuerda, separa las manos al final.', { alias: 'polea con cuerda' });
 E('triceps-maq', 'Press de tríceps en máquina', 'brazos', 'triceps', ['maquina'], 1, 'triMaq', ['Tríceps'],
   ['Siéntate con la espalda pegada al respaldo.', 'Agarra las manijas a los lados con los codos doblados.', 'Empuja hacia abajo hasta estirar los brazos.', 'Sube lento hasta que el codo quede en ángulo recto.'],
-  ['Separar la espalda del respaldo', 'Abrir los codos hacia afuera'], 'Los codos van pegados al cuerpo, como rieles.', { alias: 'press de tríceps triceps press fondos sentado' });
+  ['Separar la espalda del respaldo', 'Abrir los codos hacia afuera'], 'Los codos van pegados al cuerpo, como rieles.', { alias: 'press de tríceps triceps press fondos sentado fondos en máquina' });
 E('triceps-banda', 'Extensión de tríceps con banda', 'brazos', 'triceps', ['banda'], 1, 'triBanda', ['Tríceps'],
   ['Ancla la banda arriba, codos pegados.', 'Empuja hacia abajo hasta estirar.', 'Sube lento.'],
   ['Mover los codos', 'Anclaje flojo'], 'Retrocede un paso para más tensión.');
@@ -465,7 +465,7 @@ E('cuerda', 'Saltar la cuerda', 'cardio', 'cardio', [], 2, 'cuerda', ['Pantorril
   ['Saltar muy alto', 'Girar con los hombros'], '¿Sin cuerda? Haz el mismo movimiento sin ella.', { seg: 40, evita: ['rodilla'], alias: 'soga' });
 E('caminadora', 'Caminata inclinada en caminadora', 'cardio', 'cardio', ['cardioMaq'], 1, 'caminar', ['Glúteos', 'Cardio'],
   ['Inclinación de 5 a 10 %, velocidad 4 a 5.5 km/h.', 'Camina erguido.', 'Evita agarrarte de las barandas.'],
-  ['Colgarte de las barandas', 'Bajarte con la faja en marcha'], 'Debes poder hablar en frases cortas.', { seg: 480, unaSerie: true });
+  ['Colgarte de las barandas', 'Bajarte con la faja en marcha'], 'Debes poder hablar en frases cortas.', { seg: 480, unaSerie: true, alias: 'trotadora cinta treadmill' });
 E('bici', 'Bicicleta estática', 'cardio', 'cardio', ['cardioMaq'], 1, 'bici', ['Cuádriceps', 'Cardio'],
   ['Asiento a la altura de la cadera.', 'Pedalea a ritmo constante.', 'Alterna 1 minuto fuerte y 1 suave.'],
   ['Asiento muy bajo', 'Encoger los hombros'], 'La mejor opción si te molestan las rodillas.', { seg: 480, unaSerie: true });
