@@ -88,5 +88,14 @@ export const AJUSTES = {
       for (const [l, s] of [['D', 1], ['I', -1]]) e.brazos[l] = { a: V.mas(V.mezcla(c, q.j, 0.55), [4, -5, s * 6]), polo: [0, -0.2, s], mano: { puno: 0.6, t: [0, 1, 0] } }; } },
   estPantorrilla: { cam: PUERTA, d: [['pared', 152, 150, 90]], palmaPared: true, fija: true, my: -4, codo: 0.1 }, nino: { cam: [14, 14], d: [['colcha', 36, 170]], p: [P([62, 119], [106, 128], [150, 141], [52, 139]), P([58, 120], [103, 131], [150, 141], [52, 139])], ancla: 'cadera', pelvis: 26, cue: -12, zm: 13, fija: true,
     ajuste(e) { for (const [l, s] of [['D', 1], ['I', -1]]) e.piernas[l] = { a: [48, 7.5, s * 9], d: [-1, -0.06, 0], lat: [0, 0, 1], polo: [1, -0.2, s * 0.35], dobla: 0 }; } }, cobra: { cam: [24, 12], d: [['colcha', 14, 156]], ancla: 'cadera', pelvis: [0, -24], cue: [-8, -18] },
+  // máquinas de su gym
+  pressInclinadoBarra: { cam: [42, 14], zm: 25, codo: 0.6, agarre: 'barra', d: [['bancoI', 50, 74, 94, 24, 122, 24], ['tubo3', [56, 0, -32], [56, 108, -32], 2], ['tubo3', [56, 0, 32], [56, 108, 32], 2], ['caja3', [60, 104, -32], [8, 3, 5], 'acol', 1], ['caja3', [60, 104, 32], [8, 3, 5], 'acol', 1]] },
+  aductora: maq({ zm: 12 }), hipthrustMaq: { cam: [32, 14], zm: 20 },
+  dominadaAsist: { ...BARRA_ALTA, cam: [-40, 8] }, fondosAsist: { cam: [38, 8], d: [['paralelas', 64, 142, 72, 19]], zm: 19, fija: true, agarre: 'frente', ancla: 'hombro', codo: 0.05, sinPiso: true, ve: [[100, 2, 0, 2]] },
+  curlFemSentado: { cam: [34, 10], con: [{ f: [138, 98] }, {}], rodLado: 7 },
+  prensaSentado: { sigue: 'f', cam: [30, 12], con: [{ toe: [129.5, 93] }, { toe: [105.5, 89] }] },
+  extEspaldaMaq: { cam: [30, 12], mano3: [12, 0, -5], mano3I: [14, -3, -5], codoDir: [0.6, -1, 0.5] },
+  rodillasSilla: { cam: [38, 10], ancla: 'hombro', sinPiso: true },
+  eliptica: { cam: [34, 12], sinPiso: true, firme: ['D', 'I'], o: [['polos', 'm'], ['pedalesE', 'f']], d: [['tubo3', [40, 4, 0], [150, 4, 0], 2.6], ['tubo3', [44, 2, -14], [44, 2, 14], 2], ['tubo3', [146, 2, 0], [146, 96, 0], 3], ['caja3', [146, 26, 0], [22, 30, 16], 'acol', 4], ['caja3', [148, 100, 0], [6, 14, 24], 'acol']] },
   estPecho: { nota: 'En el marco de una puerta', cam: [64, 8], d: [['marcoP', 4, 43]], px: [0, 0] }, estHombro: { cam: [70, 8] },
 };

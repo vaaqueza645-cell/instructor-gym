@@ -12,6 +12,7 @@ export const PATRON = {
   zancada: { para: 'Trabaja una pierna a la vez: mejora el equilibrio y empareja un lado con el otro.', resp: BAJA_SUBE, ritmo: '2 a 3 segundos al bajar, 1 al subir.' },
   gluteo: { para: 'Fortalece los glúteos, que dan estabilidad a la cadera, las rodillas y la espalda.', resp: 'Bota el aire al hacer fuerza y tómalo al volver.', ritmo: '1 segundo al subir, 1 de pausa apretando y 2 al volver.' },
   femoral: { para: 'Fortalece la parte de atrás del muslo, que protege la rodilla.', resp: 'Bota el aire al doblar la rodilla y tómalo al estirarla.', ritmo: '1 segundo al doblar, 3 al volver.' },
+  aductor: { para: 'Fortalece el muslo interno, que mantiene firmes la rodilla y la cadera.', resp: 'Bota el aire al cerrar las piernas y tómalo al abrir.', ritmo: '1 segundo al cerrar, 1 de pausa y 3 al abrir.' },
   cuadriceps: { para: 'Fortalece la parte de adelante del muslo.', resp: 'Bota el aire al estirar la rodilla y tómalo al volver.', ritmo: '1 segundo al estirar, 1 de pausa y 3 al bajar.' },
   pantorrilla: { para: 'Da fuerza y resistencia al tobillo para caminar, correr y saltar.', resp: 'Respira parejo: bota el aire al subir.', ritmo: '1 segundo al subir, 1 de pausa arriba y 2 al bajar.' },
   empujeH: { para: 'Desarrolla el pecho y la fuerza para empujar.', resp: EMPUJA, ritmo: '2 a 3 segundos al bajar, 1 al empujar.' },
@@ -54,6 +55,9 @@ X('sent-frontal', 'Apoya la barra sobre la parte delantera de los hombros, muy c
 X('prensa', 'Siéntate con la espalda y la cadera pegadas al respaldo. Pies en el centro de la plataforma, al ancho de los hombros. Agarra las manijas y quita los seguros con las piernas estiradas, pero sin trabar las rodillas.',
   ['Toma aire y baja la plataforma doblando las rodillas hacia el pecho.', 'Las rodillas apuntan hacia donde apuntan los pies.', 'Detente antes de que la cadera se despegue del asiento.', 'Empuja con todo el pie hasta casi estirar las piernas.'],
   ['Baja un poco menos: cuando la cadera se enrolla, la espalda baja recibe la carga.', 'Termina con las rodillas apenas dobladas.', 'Deja las manos en las manijas; si necesitas ayuda, hay demasiado peso.'], 'Muslos y glúteos.', { facil: 'sentadilla', dificil: 'sent-barra' });
+X('prensa-sentado', 'Ajusta el asiento para que las rodillas queden dobladas en ángulo recto. Espalda pegada al respaldo, pies al ancho de la cadera en el centro de la plataforma. Agarra las manijas.',
+  ['Empuja con todo el pie.', 'Estira las piernas hasta casi bloquear las rodillas.', 'Vuelve en 3 segundos hasta el ángulo recto.'],
+  ['Termina con las rodillas apenas dobladas.', 'Pega la espalda y empuja con los talones.'], 'Muslos y glúteos.', { dificil: 'prensa' });
 X('hack', 'Apoya toda la espalda en el respaldo y los hombros bajo las almohadillas. Pies al ancho de los hombros, un poco adelante en la plataforma. Estira las piernas y suelta los seguros.',
   ['Toma aire y baja en 3 segundos.', 'Mantén la espalda y la cadera pegadas al respaldo.', 'Llega hasta que el muslo quede paralelo a la plataforma.', 'Empuja con todo el pie sin trabar las rodillas arriba.'],
   ['Empuja las rodillas hacia afuera durante toda la subida.', 'Quita peso hasta que puedas frenar en cualquier punto.'], 'Delante de los muslos.', { facil: 'prensa' });
@@ -74,6 +78,9 @@ X('hip-thrust', 'Siéntate delante del banco con el borde justo debajo de los om
 X('hip-thrust-m', 'Apoya la parte alta de la espalda en un banco o sofá pegado a la pared. Pon una toalla y la mancuerna sobre el pliegue de la cadera, sujeta con las manos. Pies al ancho de la cadera.',
   ['Baja el mentón y aprieta el abdomen.', 'Empuja con los talones hasta que el torso quede paralelo al piso.', 'Aprieta los glúteos un segundo.', 'Baja en 2 segundos.'],
   ['Pégalo a la pared y pruébalo antes sin peso.', 'Mantén las costillas abajo y sube un poco menos.'], 'En los glúteos.', { facil: 'puente', dificil: 'hip-thrust' });
+X('hip-thrust-maq', 'Siéntate en la máquina con la parte alta de la espalda en el respaldo. Pasa la almohadilla sobre el pliegue de la cadera y pon los pies en la plataforma, al ancho de la cadera.',
+  ['Baja el mentón y agarra las manijas.', 'Empuja con los talones y sube la cadera.', 'Para cuando el torso quede en línea con los muslos y aprieta un segundo.', 'Baja controlando, sin soltar la tensión.'],
+  ['Termina con los glúteos; las costillas se quedan abajo.', 'Pasa el peso a los talones; puedes despegar un poco las puntas.'], 'Muy fuerte en los glúteos.', { facil: 'hip-thrust-m', dificil: 'hip-thrust' });
 X('patada-gluteo', 'En cuatro apoyos: manos debajo de los hombros y rodillas debajo de la cadera. Espalda plana y mirada al piso.',
   ['Aprieta el abdomen para fijar la espalda.', 'Sin cambiar el ángulo de la rodilla, empuja el talón hacia el techo.', 'Detente cuando el muslo quede en línea con la espalda y aprieta.', 'Baja lento sin apoyar la rodilla del todo.'],
   ['Sube menos la pierna: el movimiento termina donde empieza a arquearse la espalda.', 'Mantén los dos huesos de la cadera mirando al piso.'], 'En el glúteo de la pierna que se mueve.', { dificil: 'puente-una' });
@@ -85,6 +92,9 @@ X('abductora', 'Siéntate con la espalda pegada al respaldo y las almohadillas p
   ['Usa un peso con el que puedas frenar en cualquier punto.', 'Detente un dedo antes de cerrar del todo.'], 'Al costado de los glúteos.', { ritmo: '1 segundo al abrir, 1 de pausa y 3 al cerrar.' });
 
 /* ---------- bisagras ---------- */
+X('aductora', 'Siéntate con la espalda pegada al respaldo y las almohadillas por dentro de las rodillas. Abre solo hasta donde estés cómodo y agarra las manijas.',
+  ['Junta las rodillas apretando el muslo interno.', 'Cierra hasta que las almohadillas casi se toquen.', 'Haz una pausa de un segundo.', 'Abre en 3 segundos sin que choquen las placas.'],
+  ['Elige una apertura que no tire de la ingle.', 'Detente antes de que las placas choquen.'], 'Muslo interno, cerca de la ingle.', { ritmo: '1 segundo al cerrar, 1 de pausa y 3 al abrir.' });
 X('rdl-mancuernas', 'De pie, pies al ancho de la cadera y una mancuerna en cada mano delante de los muslos. Hombros atrás y rodillas apenas dobladas.',
   ['Toma aire y lleva la cadera hacia atrás, como para cerrar una puerta.', 'Deja que las mancuernas bajen rozando las piernas.', 'Para al sentir estiramiento atrás del muslo, casi siempre a media canilla.', 'Empuja la cadera hacia adelante y termina de pie apretando los glúteos.'],
   ['Saca pecho y baja menos. El recorrido lo marca tu espalda, no el piso.', 'Dobla las rodillas solo al inicio y déjalas quietas; lo que se mueve es la cadera.'], 'Estiramiento atrás del muslo al bajar y glúteos al subir.', { facil: 'buenos-dias', dificil: 'rdl-barra' });
@@ -111,6 +121,9 @@ X('hiperext', 'Ajusta la almohadilla justo debajo del hueso de la cadera para po
   ['Detente en línea recta: pasarte aplasta la espalda baja.', 'Pausa un segundo abajo y sube sin balanceo.'], 'Glúteos, atrás del muslo y espalda baja.', { facil: 'superman', dificil: 'rdl-barra' });
 
 /* ---------- una pierna ---------- */
+X('ext-espalda-maq', 'Siéntate con la cadera al fondo, los pies en el apoyo y el rodillo en la parte alta de la espalda. Cruza los brazos sobre el pecho.',
+  ['Empieza un poco inclinado hacia adelante, con la espalda recta.', 'Empuja el rodillo hacia atrás con la espalda y los glúteos.', 'Detente cuando quedes derecho.'],
+  ['Para en la línea del cuerpo; más atrás solo carga la columna.', 'Elige un peso que puedas mover lento.'], 'Espalda baja y glúteos.', { facil: 'hiperext' });
 X('zancada-fija', 'Da un paso largo hacia adelante y quédate ahí. Pies separados al ancho de la cadera, como sobre dos rieles. El talón de atrás va levantado.',
   ['Aprieta el abdomen y mantén el torso recto.', 'Baja en línea recta, como un ascensor, hasta que la rodilla de atrás casi toque el piso.', 'Empuja con el pie de adelante y sube sin mover los pies.'],
   ['Separa los pies hacia los costados; puedes apoyar un dedo en la pared.', 'Alarga un poco el paso y mira al frente.'], 'Muslo y glúteo de la pierna de adelante.', { dificil: 'zancada-atras' });
@@ -138,6 +151,9 @@ X('ext-cuad', 'Siéntate con la espalda pegada. Ajusta el respaldo para que la r
 X('curl-fem', 'Acuéstate boca abajo con las rodillas justo fuera del borde y el rodillo encima del talón. Agarra las manijas.',
   ['Pega la cadera al banco.', 'Dobla las rodillas llevando los talones hacia los glúteos.', 'Aprieta un instante y vuelve en 3 segundos.'],
   ['Aprieta los glúteos y quita peso: la cadera no debe moverse.', 'Frena toda la bajada; ahí se gana mucha fuerza.'], 'Atrás del muslo.', { facil: 'curl-fem-banda' });
+X('curl-fem-sentado', 'Siéntate con la espalda apoyada y la rodilla alineada con el eje de la máquina. El rodillo va detrás del tobillo y la almohadilla de arriba fija los muslos.',
+  ['Agarra las manijas del costado.', 'Dobla las rodillas llevando los talones hacia abajo y atrás.', 'Aprieta un instante y vuelve en 3 segundos.'],
+  ['Ajusta la almohadilla de arriba hasta que los muslos no se muevan.', 'Frena toda la vuelta; ahí se gana mucha fuerza.'], 'Atrás del muslo.', { facil: 'curl-fem-banda' });
 X('curl-desliz', 'Boca arriba, talones sobre una toalla o medias en un piso liso. Rodillas dobladas y brazos a los lados. Sube la cadera como en el puente.',
   ['Con la cadera arriba, desliza los talones lejos de ti en 3 segundos.', 'Llega hasta donde puedas sostener la cadera.', 'Jala los talones de vuelta hacia los glúteos.'],
   ['Aleja menos los pies hasta que puedas sostenerla.', 'Cuenta 3 segundos en la ida.'], 'Atrás del muslo, con bastante intensidad.', { facil: 'puente', dificil: 'curl-fem' });
@@ -185,6 +201,9 @@ X('press-piso', 'Acostado en el piso, rodillas dobladas y pies apoyados. Una man
 X('press-inclinado', 'Banco a unos 30 grados. Espalda apoyada, omóplatos juntos y pies firmes. Mancuernas a los lados de la parte alta del pecho.',
   ['Empuja hacia arriba, en línea con los hombros.', 'Acerca las mancuernas sin chocarlas.', 'Baja en 3 segundos hasta sentir estiramiento en el pecho.'],
   ['Bájalo uno o dos puntos: 30 grados son suficientes.', 'Aprieta el abdomen y apoya bien los pies.'], 'Parte alta del pecho y delante del hombro.', { facil: 'press-maq' });
+X('press-inclinado-barra', 'Acuéstate en el banco inclinado con los ojos debajo de la barra. Omóplatos juntos, pies firmes en el piso. Agarra la barra un poco más ancho que los hombros y sácala del soporte con los brazos estirados.',
+  ['Baja la barra en 3 segundos a la parte alta del pecho.', 'Los codos van un poco por debajo de la barra, no en cruz.', 'Empuja hacia arriba y un poco atrás, sobre los hombros.'],
+  ['Toca el pecho suave y empuja sin rebote.', 'Acerca los codos al cuerpo, como una flecha.', 'Deja la cadera pegada al banco y baja el peso.'], 'Parte alta del pecho, hombros y tríceps.', { facil: 'press-inclinado' });
 X('press-maq', 'Ajusta el asiento para que los agarres queden a la mitad del pecho. Espalda pegada, omóplatos atrás y pies firmes.',
   ['Empuja hacia adelante hasta casi estirar los brazos.', 'Aprieta el pecho un instante.', 'Regresa en 3 segundos hasta sentir estiramiento.'],
   ['Baja los hombros, lejos de las orejas, antes de empujar.', 'Detente un dedo antes de que se toquen.'], 'Pecho y tríceps.', { facil: 'flex-inclinada', dificil: 'press-manc' });
@@ -279,6 +298,9 @@ X('dominadas-neg', 'Pon una silla firme debajo de la barra. Sube hasta que la ba
 X('dominadas-banda', 'Cuelga la banda en la barra y pásala por dentro de sí misma. Apoya un pie o una rodilla en ella y agarra la barra un poco más ancho que los hombros.',
   ['Baja los hombros.', 'Lleva los codos hacia las costillas hasta pasar la barbilla.', 'Baja en 3 segundos.', 'Para terminar, sujeta la banda antes de sacar el pie.'],
   ['Pausa un segundo abajo en cada repetición.', 'Súbete a una silla para soltar la banda: puede golpearte.'], 'A los lados de la espalda y en los bíceps.', { facil: 'jalon-banda', dificil: 'dominadas-neg' });
+X('dominadas-asistida', 'Elige el peso de ayuda en la columna: más peso es más ayuda. Sube por los escalones, agarra las manijas de arriba y apoya las rodillas en la almohadilla.',
+  ['Baja los hombros.', 'Lleva los codos hacia las costillas hasta pasar la barbilla.', 'Baja en 3 segundos hasta estirar los brazos.'],
+  ['Elige más ayuda y baja contando hasta 3.', 'Aleja los hombros de las orejas antes de jalar.'], 'A los lados de la espalda y en los bíceps.', { facil: 'jalon-pecho', dificil: 'dominadas-banda' });
 X('colgarse', 'Agarra la barra con las palmas hacia adelante, al ancho de los hombros. Usa una silla para llegar sin saltar.',
   ['Cuélgate con los brazos estirados.', 'Baja los hombros, lejos de las orejas, y aprieta el abdomen.', 'Aguanta respirando.', 'Apoya los pies en la silla para bajar.'],
   ['Baja los hombros como para guardarlos en los bolsillos.', 'Usa una silla para subir y bajar.'], 'Manos, antebrazos y lados de la espalda.', { resp: 'Respira corto y continuo.', ritmo: 'Quieto hasta que termine el tiempo.', dificil: 'dominadas-banda' });
@@ -344,6 +366,9 @@ X('fondos-par', 'Sube a las paralelas con los brazos estirados. Hombros abajo, p
 
 /* ---------- abdomen ---------- */
 const QUIETO = 'Quieto hasta que termine el tiempo.', CORTO = 'Respira corto y continuo. No aguantes el aire.';
+X('fondos-asistidos', 'Elige el peso de ayuda en la columna: más peso es más ayuda. Agarra las paralelas, apoya las rodillas en la almohadilla y estira los brazos.',
+  ['Hombros abajo y pecho alto.', 'Baja en 3 segundos hasta que el codo llegue a 90 grados.', 'Empuja hasta estirar los brazos.'],
+  ['Para cuando el brazo quede paralelo al piso.', 'Empuja las barras hacia abajo y alarga el cuello.'], 'Atrás del brazo y parte baja del pecho.', { facil: 'triceps-polea', dificil: 'fondos-par' });
 X('plancha', 'Antebrazos en el piso con los codos justo debajo de los hombros. Pies al ancho de la cadera, apoyados en las puntas.',
   ['Sube la cadera hasta formar una línea de la cabeza a los talones.', 'Aprieta abdomen, glúteos y muslos.', 'Empuja el piso con los antebrazos para no hundir los hombros.', 'Mira el piso entre tus manos y respira.'],
   ['Aprieta los glúteos y lleva el ombligo hacia adentro. Si no puedes, para y descansa.', 'Baja hasta que la cadera quede en línea con los hombros.', 'Cuenta en voz alta mientras aguantas.'], 'Todo el abdomen. Si lo sientes en la espalda baja, descansa.', { resp: CORTO, ritmo: QUIETO, facil: 'bicho', dificil: 'rueda' });
@@ -368,6 +393,9 @@ X('elev-piernas', 'Boca arriba, piernas estiradas y manos debajo de la cadera, c
 X('rodillas-colgado', 'Cuélgate con las manos al ancho de los hombros. Baja los hombros y aprieta el abdomen. Pies juntos.',
   ['Sube las rodillas hacia el pecho, botando el aire.', 'Enrolla un poco la cadera hacia arriba al final.', 'Baja en 3 segundos hasta quedar quieto.'],
   ['Espera a estar quieto antes de la siguiente.', 'Sube en 2 segundos, sin patear.'], 'Parte baja del abdomen. El agarre también trabaja.', { facil: 'elev-piernas' });
+X('rodillas-silla', 'Sube a la silla, apoya los antebrazos en los cojines y agarra las manijas. Pega la espalda al respaldo y deja las piernas colgando.',
+  ['Sube las rodillas hacia el pecho, botando el aire.', 'Enrolla un poco la cadera al final.', 'Baja en 3 segundos hasta estirar las piernas.'],
+  ['Espera a estar quieto antes de la siguiente.', 'Deja la espalda pegada al respaldo.'], 'Parte baja del abdomen.', { facil: 'elev-piernas', dificil: 'rodillas-colgado' });
 X('rueda', 'De rodillas sobre una toalla o colchoneta. Manos en la rueda, o sobre una toalla en piso liso, debajo de los hombros.',
   ['Aprieta abdomen y glúteos y redondea apenas la espalda.', 'Avanza lento, con la cadera y los brazos moviéndose juntos.', 'Para antes de que la espalda baja se hunda.', 'Vuelve jalando con el abdomen.'],
   ['Avanza menos: el límite es donde la espalda empieza a ceder.', 'Ponte frente a una pared para que te frene.'], 'Todo el abdomen y los lados de la espalda.', { facil: 'plancha', resp: 'Toma aire al avanzar y bótalo al volver.', ritmo: '3 segundos al avanzar, 2 al volver.' });
@@ -417,6 +445,9 @@ X('caminadora', 'Párate en los bordes, enciende la faja a velocidad baja y enga
 X('bici', 'Ajusta el asiento a la altura del hueso de la cadera. Con el pedal abajo, la rodilla queda apenas doblada.',
   ['Empieza con 2 minutos suaves.', 'Alterna 1 minuto fuerte y 1 minuto suave.', 'Termina con 1 o 2 minutos tranquilos.'],
   ['Súbelo hasta que la rodilla quede casi estirada abajo.', 'Suelta el agarre y baja los hombros.'], 'Muslos y respiración profunda.', {});
+X('eliptica', 'Sube agarrando los mangos fijos. Pon los pies completos en los pedales y luego pasa las manos a los mangos que se mueven.',
+  ['Empieza con 2 minutos suaves.', 'Empuja con los pies y acompaña con los brazos.', 'Alterna 1 minuto fuerte y 1 minuto suave.', 'Termina con 1 o 2 minutos tranquilos.'],
+  ['Apoya solo las manos; el peso va en las piernas.', 'Empuja con todo el pie, no con la punta.'], 'Piernas, glúteos y respiración profunda.', {});
 X('remo-erg', 'Sujeta los pies con las correas. Adelanta el asiento con las canillas verticales, los brazos estirados y la espalda recta.',
   ['Empuja primero con las piernas.', 'Cuando estén casi estiradas, inclina el torso apenas atrás.', 'Jala el agarre hacia la parte baja del pecho.', 'Vuelve al revés: brazos, torso y piernas.'],
   ['La mayor parte de la fuerza sale de las piernas: empújalas antes de jalar.', 'Saca pecho y mantén la espalda larga al volver.'], 'Piernas, espalda y respiración.', { resp: 'Bota el aire al empujar y tómalo al volver.', ritmo: 'Rápido al empujar, el doble de lento al volver.' });

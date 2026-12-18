@@ -225,6 +225,23 @@ angeles: { p: [SALTO, [[0.3, 0.95, 0], [0.1, 0.99, 0]]].map(b => F([100, 80], [1
   flexMesa: V('flexInclinada', { d: [['mesa', 134, 114, 50]] }),
 });
 
+/* ---------- máquinas de su gym (fotos del 2026-12-18) ---------- */
+const BRAZO_APOYADO = [[0.05, 1, 0.12], [1, -0.04, 0.1]]; // codo bajo el hombro y antebrazo al frente, como en la silla de abdominales
+Object.assign(A, {
+  pressInclinadoBarra: V('pressInclinado', { o: [['barra', 'm']], d: [['linea', 50, 70, 94, 122, 8], ['linea', 94, 122, 122, 122, 8], ['linea', 100, 124, 100, 145, 5], ['linea', 58, 40, 58, 145, 5]] }),
+  aductora: { p: [F([100, 98], [100, 54], 14, 30, { ym: 98, k: [33, 110] }), F([100, 98], [100, 54], 14, 8, { ym: 98, k: [9, 112] })], d: A.abductora.d, o: [['almohada', 'k', -1]], nota: 'Vista de frente', puno: true },
+  hipthrustMaq: V('hipthrust', { d: [['banco', 30, 107, 38]], o: [['palancaC', 'h']] }),
+  dominadaAsist: { p: [P([96, 80], [98, 36], [100, -7], [66, 112]), P([90, 54], [94, 10], [100, -7], [60, 86], { ab: 0.6 })], d: [['linea', 60, -9, 140, -9, 5]], o: [['apoyoRod', 'k']], sigue: 's', puno: true },
+  fondosAsist: { p: [P([98, 72], [102, 28], [102, 71], [68, 104]), P([92, 92], [108, 51], [102, 71], [62, 124])], d: A.fondosPar.d, o: [['apoyoRod', 'k']], puno: true },
+  curlFemSentado: { p: [P([76, 100], [66, 57], [84, 96], [136, 94]), P([76, 100], [66, 57], [84, 96], [100, 135])], d: [...A.extCuad.d, ['linea', 80, 91, 108, 91, 7]], o: [['rodillo', 'f', 1]], puno: true, emp: 0 },
+  prensaSentado: { p: [P([70, 110], [57, 68], [76, 112], [128, 104]), P([70, 110], [57, 68], [76, 112], [104, 100])], d: [['linea', 48, 62, 62, 112, 8], ['linea', 60, 117, 92, 117, 8], ['linea', 76, 120, 76, 145, 5]], o: [['plataformaV', 'f']], puno: true, recto: 'f' },
+  extEspaldaMaq: { p: [P([80, 106], [109, 73], [96, 84], [122, 140]), P([80, 106], [71, 63], [86, 70], [122, 140])], d: [['linea', 62, 113, 96, 113, 8], ['linea', 80, 116, 80, 145, 5], ['linea', 116, 142, 134, 142, 5]], o: [['almoEsp', 's']] },
+  rodillasSilla: { p: [P([96, 66], [98, 22], [120, 42], [97, 125]), P([95, 65], [98, 22], [120, 42], [124, 80])], d: [['linea', 86, 8, 87, 74, 8], ['linea', 80, -4, 80, 145, 5], ['linea', 92, 131, 112, 131, 6]], o: [['apoyaBrazo', 'm']] },
+  eliptica: { p: [[110, 128], [96, 134], [80, 130], [94, 124]].map((f, i, l) => P([92, 72], [97, 28], i % 2 ? [114, 62] : i ? [106, 66] : [124, 58], f, { f2: l[(i + 2) % 4], m2: i % 2 ? [114, 62] : i ? [124, 58] : [106, 66] })), d: [['linea', 40, 141, 150, 141, 5], ['linea', 146, 140, 146, 40, 6]], o: [['polos', 'm']], ciclo: true, v: 520, recto: 'f' },
+});
+pon('extEspaldaMaq', { b: [[0.25, 0.85, 0.45], [0.3, -0.35, -0.88]] });
+pon('rodillasSilla', { b: BRAZO_APOYADO });
+
 for (const n of ['patada', 'birddog', 'gato', 'cobra', 'superman', 'curlFem', 'curlFemBanda', 'crunchPolea', 'jalonBanda', 'flexRodillas', 'rueda']) A[n] = V(n, { mov: p => ({ ...p, emp: 3 }) });
 for (const [n, sigue] of [['puenteUna', 'h'], ['rdlUna', 's'], ['dominada', 's'], ['dominadaBanda', 's'], ['boxeo', 'nada'], ['superman', 'm']]) A[n].sigue = sigue;
 for (const n of ['hack', 'dominadaBanda', 'abductora']) A[n].puno = true;
@@ -486,7 +503,7 @@ function cuerpoLado(p, M, an) {
   return {
     lejos: (P2 ? P2.svg : '') + B2.svg,
     cerca: torso + L1.svg + (frente ? cabezaFrente(cab, false, giro) : cabezaLado(s, cab, T.fr)), brazo: B1.svg,
-    ptos: { m: B1.m, m2: p.m2 && B2.m, s, h, f: L1.pi, f2: P2 && P2.pi, cab, T },
+    ptos: { m: B1.m, m2: p.m2 && B2.m, s, h, f: L1.pi, f2: P2 && P2.pi, k: L1.rod, cab, T },
   };
 }
 
@@ -548,7 +565,7 @@ function fondo(d = []) {
     }
   }).join('');
 }
-const DETRAS = new Set(['toallaM', 'cable', 'cable2', 'cableD', 'plataforma', 'banda', 'bandaF', 'respaldo', 'mochilaEsp', 'almohadaH']);
+const DETRAS = new Set(['almoEsp', 'palancaC', 'apoyoRod', 'plataformaV', 'toallaM', 'cable', 'cable2', 'cableD', 'plataforma', 'banda', 'bandaF', 'respaldo', 'mochilaEsp', 'almohadaH']);
 function objeto([t, en, a = 0, b = 0, c = 0, e = 0], pt) {
   const uno = q => {
     const x = r1(q[0]), y = r1(q[1]);
@@ -568,6 +585,11 @@ function objeto([t, en, a = 0, b = 0, c = 0, e = 0], pt) {
       case 'palanca': return `<path d="M${x} ${r1(y - 6)}V${r1(y + 6)}" class="f-mango"/>`;
       case 'almohada': return `<rect x="${r1(x - 5)}" y="${r1(y - 8)}" width="10" height="16" rx="4" class="f-acolch"/>`;
       case 'almohadaH': return `<rect x="${r1(x - 10)}" y="${r1(y - 11)}" width="20" height="8" rx="4" class="f-acolch"/><path d="M${r1(x - 8)} ${r1(y - 8)}L40 ${r1(y - 4)}" class="f-tubo" stroke-width="5"/>`;
+      case 'palancaC': return `<path d="M${x} ${r1(y - 9)}L138 118" class="f-tubo" stroke-width="5"/><circle cx="${x}" cy="${r1(y - 9)}" r="6" class="f-acolch"/><circle cx="138" cy="118" r="15" class="f-disco"/>`;
+      case 'apoyoRod': return `<rect x="${r1(x - 14)}" y="${r1(y + 5)}" width="22" height="7" rx="3" class="f-acolch"/><path d="M${r1(x - 3)} ${r1(y + 12)}V145" class="f-tubo" stroke-width="4"/>`;
+      case 'apoyaBrazo': return `<rect x="${r1(x - 24)}" y="${r1(y + 4)}" width="26" height="6" rx="3" class="f-acolch"/>`;
+      case 'plataformaV': return `<path d="M${r1(x + 7)} ${r1(y - 26)}V${r1(y + 8)}" class="f-cojin" stroke-width="7"/><path d="M${r1(x + 10)} ${r1(y - 8)}H160" class="f-tubo" stroke-width="5"/>`;
+      case 'polos': return `<path d="M${x} ${r1(y - 18)}L${r1(x + 4)} ${r1(y + 6)}L146 108" class="f-tubo" stroke-width="4"/>`;
       case 'rodillo': return `<circle cx="${x}" cy="${r1(y - 4)}" r="6" class="f-acolch"/>`;
       case 'plataforma': return `<path d="M${r1(x - 10)} ${r1(y - 22)}L${r1(x + 24)} ${r1(y + 14)}" class="f-cojin" stroke-width="7"/><path d="M${r1(x + 8)} ${r1(y - 4)}L${r1(x + 40)} ${r1(y - 36)}" class="f-tubo" stroke-width="6"/>`;
       case 'rueda': return `<circle cx="${x}" cy="${r1(y + 6)}" r="11" class="f-goma"/><circle cx="${x}" cy="${r1(y + 6)}" r="4" class="f-acero"/>`;
@@ -585,6 +607,7 @@ function objeto([t, en, a = 0, b = 0, c = 0, e = 0], pt) {
   if (t === 'bandaPies') return L2([pt.fI[0], pt.fI[1] - 6], [pt.f[0], pt.f[1] - 6], 'f-banda');
   if (t === 'cable2') return L2(pt.mI, [a, b], 'f-cable') + L2(pt.m, [c, e], 'f-cable');
   if (t === 'mochilaEsp') { const T = pt.T, [x, y] = T.pt(0.3, -1.9); return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(Math.atan2(T.d[1], T.d[0]) * 180 / Math.PI)})"><rect x="-14" y="-9" width="28" height="18" rx="6" class="f-moch"/><rect x="-2" y="1" width="12" height="6" rx="2" class="f-moch2"/></g>`; }
+  if (t === 'almoEsp') { const T = pt.T, A1 = T.pt(0.08, -1.3), B1 = T.pt(0.46, -1.3); return `<path d="M${A1.map(r1).join(' ')}L${B1.map(r1).join(' ')}" class="f-cojin" stroke-width="8"/>`; }
   if (t === 'respaldo') { const T = pt.T, A1 = T.pt(-0.35, -1.3), B1 = T.pt(1.05, -1.3); return `<path d="M${A1.map(r1).join(' ')}L${B1.map(r1).join(' ')}" class="f-cojin" stroke-width="8"/>`; }
   const otro = t !== 'mancU' && pt[en + 'I'];
   const con = q => { const s = uno(q), e = 1 + (q[2] || 0) / 170; return e > 1.03 || e < 0.97 ? `<g transform="translate(${r1(q[0] * (1 - e))} ${r1(q[1] * (1 - e))}) scale(${r1(e * 100) / 100})">${s}</g>` : s; };
@@ -640,11 +663,11 @@ export const notaFigura = anim => A[anim]?.nota || '';
 /* ---------- qué se hace en cada fase: la palabra acompaña al movimiento ---------- */
 const FASES = {};
 for (const [pal, ids] of [
-  ['Baja|Sube', 'sentadilla goblet sentBarra gobletK gobletMoch sentSilla sentFrontal hack rdlManc rdlBarra buenosDias rdlUna zancada zancadaManc bulgara bulgaraManc fondosSilla fondosPar crunchPolea'],
-  ['Baja|Empuja', 'prensa flexion flexRodillas flexDeclinada flexMochila flexMesa flexInclinada pica'], ['Acércate|Empuja', 'flexPared'], ['Baja al lado|Vuelve', 'lateral'],
-  ['Sube|Baja', 'puente puenteUna hipthrust hipthrustM patada pesoMuerto pesoMuertoK swing hiperext subida pantorrilla pantorrillaManc pantorrillaMaq superman curl curlBarra curlPolea curlBanda curlMoch elevLateral elevBotellas elevBanda elevPolea crunch elevPiernas rodillasColgado dominada dominadaBanda omoplatos planchaLateral'],
-  ['Empuja|Baja', 'pressBanca pressBancaManc pressPiso pressInclinado pressHombro pressBotellas pressHombroMaq pressHombroBanda pressMilitar'], ['Empuja|Vuelve', 'pressMaq pressBanda pallof pallofBanda'],
-  ['Estira|Baja', 'extCuad'], ['Dobla|Estira', 'curlFem curlFemBanda'], ['Aleja|Acerca', 'curlDesliz'], ['Cierra|Abre', 'apertura cruce peckDeck'], ['Abre|Cierra', 'abductora jack pasoLateral'], ['Abre|Vuelve', 'abduccion separaBanda'], ['Abre|Baja', 'pajaros'],
+  ['Baja|Sube', 'sentadilla goblet sentBarra gobletK gobletMoch sentSilla sentFrontal hack rdlManc rdlBarra buenosDias rdlUna zancada zancadaManc bulgara bulgaraManc fondosSilla fondosPar fondosAsist crunchPolea'],
+  ['Baja|Empuja', 'prensa prensaSentado flexion flexRodillas flexDeclinada flexMochila flexMesa flexInclinada pica'], ['Acércate|Empuja', 'flexPared'], ['Baja al lado|Vuelve', 'lateral'],
+  ['Sube|Baja', 'puente puenteUna hipthrust hipthrustM hipthrustMaq patada pesoMuerto pesoMuertoK swing hiperext subida pantorrilla pantorrillaManc pantorrillaMaq superman curl curlBarra curlPolea curlBanda curlMoch elevLateral elevBotellas elevBanda elevPolea crunch elevPiernas rodillasColgado rodillasSilla dominada dominadaBanda dominadaAsist omoplatos planchaLateral'],
+  ['Empuja|Baja', 'pressBanca pressBancaManc pressPiso pressInclinado pressInclinadoBarra pressHombro pressBotellas pressHombroMaq pressHombroBanda pressMilitar'], ['Empuja|Vuelve', 'pressMaq pressBanda pallof pallofBanda'],
+  ['Estira|Baja', 'extCuad'], ['Dobla|Estira', 'curlFem curlFemBanda curlFemSentado'], ['Cierra|Abre', 'aductora'], ['Echa atrás|Vuelve', 'extEspaldaMaq'], ['Pie adelante|Abajo|Atrás|Arriba', 'eliptica'], ['Aleja|Acerca', 'curlDesliz'], ['Cierra|Abre', 'apertura cruce peckDeck'], ['Abre|Cierra', 'abductora jack pasoLateral'], ['Abre|Vuelve', 'abduccion separaBanda'], ['Abre|Baja', 'pajaros'],
   ['Jala|Vuelve', 'remoDePie remoUna remoBarra remoSentado remoMaq remoBanda remoMoch facePull jalonPiso'], ['Jala|Baja', 'remoInv'], ['Jala|Sube', 'jalon jalonBanda'], ['Estira|Dobla', 'triceps patadaTri triPolea triBanda'],
   ['Estira|Vuelve', 'bicho birddog'], ['Avanza|Vuelve', 'rueda'], ['Gira|Gira', 'giros'], ['Baja los brazos|Sube los brazos', 'angeles'], ['Arquea|Redondea', 'gato'], ['Salta|Cae suave', 'sentSalto'], ['Empuja y jala|Vuelve', 'remoErg'],
   ['Manos al piso|Pies atrás|Pies adelante|Salta|De pie', 'burpee'], ['Manos al piso|Avanza|Regresa|De pie', 'oruga'],

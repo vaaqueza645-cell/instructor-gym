@@ -147,7 +147,7 @@ function verBienvenida() {
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = ['r2', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r3', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -318,7 +318,8 @@ function coincide(e) {
   return limpio(filtro.q).split(/\s+/).every(w => t.includes(w));
 }
 const listaEj = () => {
-  const l = EJERCICIOS.filter(coincide);
+  const q = limpio(filtro.q).trim(), exacto = e => q && limpio(`${e.n} ${e.alias || ''}`).includes(q) ? 0 : 1; // el nombre de la máquina va primero
+  const l = EJERCICIOS.filter(coincide).sort((a, b) => exacto(a) - exacto(b));
   return l.length ? `<p class="cuenta">${plural(l.length, 'ejercicio', 'ejercicios')}</p><ul class="lista">${l.map(e => `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}</small></span></button></li>`).join('')}</ul>`
     : '<p class="vacio-txt">Ningún ejercicio coincide. Quita un filtro o busca por músculo, por ejemplo "espalda".</p>';
 };

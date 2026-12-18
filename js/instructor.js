@@ -47,7 +47,7 @@ const SESIONES = {
   cuerpo2: { n: 'Espalda y glúteos', todo: true, zona: 'todo', s: ['bisagra', 'jalonV', 'empujeV', 'gluteo', 'core', 'jalonH', 'biceps', 'posterior'] },
   cuerpo3: { n: 'Hombros, brazos y piernas', todo: true, zona: 'todo', s: ['zancada', 'empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'cuadriceps', 'empujeH'] },
   pechoEspalda: { n: 'Pecho y espalda', zona: 'arriba', s: ['empujeH', 'jalonH', 'empujeH', 'jalonV', 'apertura', 'posterior', 'core', 'triceps'] },
-  piernas: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'zancada', 'cuadriceps', 'femoral', 'pantorrilla', 'core', 'gluteo'] },
+  piernas: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'zancada', 'cuadriceps', 'femoral', 'aductor', 'gluteo', 'pantorrilla', 'core'] },
   hombrosBrazos: { n: 'Hombros y brazos', zona: 'arriba', s: ['empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'empujeH', 'posterior', 'biceps'] },
   gluteosAbdomen: { n: 'Glúteos y abdomen', zona: 'abajo', s: ['bisagra', 'gluteo', 'core', 'zancada', 'femoral', 'core', 'gluteo'] },
   pechoTriceps: { n: 'Pecho y tríceps', zona: 'arriba', s: ['empujeH', 'empujeH', 'triceps', 'apertura', 'lateral', 'triceps', 'empujeV'] },
@@ -75,16 +75,16 @@ const PRINCIPAL = new Set(['sentadilla', 'bisagra', 'empujeH', 'empujeV', 'jalon
 const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
   femoral: ['bisagra', 'gluteo'], cuadriceps: ['sentadilla', 'zancada'], apertura: ['empujeH'], lateral: ['empujeV'],
   posterior: ['jalonH'], jalonV: ['jalonH'], empujeV: ['lateral', 'empujeH'], bisagra: ['gluteo', 'femoral'],
-  sentadilla: ['gluteo'], zancada: ['gluteo'], triceps: ['empujeH'], empujeH: ['empujeV'], jalonH: ['jalonV'], biceps: ['jalonH'],
+  sentadilla: ['gluteo'], zancada: ['gluteo'], aductor: ['zancada'], triceps: ['empujeH'], empujeH: ['empujeV'], jalonH: ['jalonV'], biceps: ['jalonH'],
 };
 const COMPLEMENTO = {
   arriba: ['core', 'posterior', 'lateral', 'biceps', 'triceps', 'jalonV', 'core', 'gluteo'],
-  abajo: ['core', 'gluteo', 'femoral', 'pantorrilla', 'core', 'posterior'],
+  abajo: ['core', 'gluteo', 'aductor', 'femoral', 'pantorrilla', 'core', 'posterior'],
   todo: ['gluteo', 'posterior', 'pantorrilla', 'biceps', 'triceps', 'core'],
 };
 const NOMBRE_PATRON = {
   sentadilla: 'Sentadilla', bisagra: 'Cadera y parte de atrás', zancada: 'Una pierna', gluteo: 'Glúteos', femoral: 'Isquiotibiales',
-  cuadriceps: 'Cuádriceps', pantorrilla: 'Pantorrillas', empujeH: 'Empuje al frente', empujeV: 'Empuje hacia arriba', jalonH: 'Jalón al cuerpo',
+  cuadriceps: 'Cuádriceps', aductor: 'Muslo interno', pantorrilla: 'Pantorrillas', empujeH: 'Empuje al frente', empujeV: 'Empuje hacia arriba', jalonH: 'Jalón al cuerpo',
   jalonV: 'Jalón desde arriba', apertura: 'Pecho', lateral: 'Hombro lateral', posterior: 'Hombro posterior', biceps: 'Bíceps',
   triceps: 'Tríceps', core: 'Abdomen', cardio: 'Cardio', calentar: 'Calentamiento', estirar: 'Estiramiento',
 };
@@ -128,9 +128,9 @@ export function alternativas(ejId, perfil, lugar, usados = []) {
   return [...propios, ...extra].slice(0, 10);
 }
 // Elige el ejercicio de un patrón. usos: cuántas veces salió ya esta semana; lo repetido pierde puntos para que cada día sea distinto
-const LIGEROS = new Set(['abductora', 'abduccion-banda', 'patada-gluteo', 'hiperext', 'flex-pared']); // buenos para completar, no para abrir la sesión
+const LIGEROS = new Set(['abductora', 'aductora', 'abduccion-banda', 'patada-gluteo', 'hiperext', 'ext-espalda-maq', 'flex-pared']); // buenos para completar, no para abrir la sesión
 // Casi el mismo movimiento con otro equipo: no van en la misma sesión si hay otra opción
-const IGUALES = [['pallof', 'pallof-banda'], ['press-maq', 'press-banda'], ['remo-polea', 'remo-maq', 'remo-banda'], ['elev-lateral', 'elev-lateral-polea', 'elev-lateral-casa', 'elev-lateral-banda'], ['sent-goblet', 'sent-kettle', 'sent-mochila'], ['curl-fem', 'curl-fem-banda'], ['pantorrilla', 'pantorrilla-manc', 'pantorrilla-maq'], ['triceps-polea', 'triceps-banda'], ['curl-manc', 'curl-polea', 'curl-banda', 'curl-barra', 'curl-mochila'], ['jalon-pecho', 'jalon-banda', 'jalon-cerrado'], ['abductora', 'abduccion-banda'], ['rdl-mancuernas', 'rdl-barra'], ['remo-manc', 'remo-mochila'], ['puente', 'hip-thrust-m', 'hip-thrust']];
+const IGUALES = [['pallof', 'pallof-banda'], ['press-maq', 'press-banda'], ['remo-polea', 'remo-maq', 'remo-banda'], ['elev-lateral', 'elev-lateral-polea', 'elev-lateral-casa', 'elev-lateral-banda'], ['sent-goblet', 'sent-kettle', 'sent-mochila'], ['curl-fem', 'curl-fem-banda'], ['pantorrilla', 'pantorrilla-manc', 'pantorrilla-maq'], ['triceps-polea', 'triceps-banda'], ['curl-manc', 'curl-polea', 'curl-banda', 'curl-barra', 'curl-mochila'], ['jalon-pecho', 'jalon-banda', 'jalon-cerrado'], ['abductora', 'abduccion-banda'], ['rdl-mancuernas', 'rdl-barra'], ['remo-manc', 'remo-mochila'], ['puente', 'hip-thrust-m', 'hip-thrust', 'hip-thrust-maq'], ['hiperext', 'ext-espalda-maq'], ['prensa', 'prensa-sentado'], ['dominadas-banda', 'dominadas-asistida'], ['fondos-par', 'fondos-asistidos'], ['rodillas-colgado', 'rodillas-silla']];
 const familia = {}; IGUALES.forEach((l, i) => l.forEach(id => { familia[id] = i; }));
 function elegir(slot, perfil, lugar, usados, turno, usos = {}, principal = false) {
   // reemplazos elegidos con la versión anterior (lugar:patrón:turno): se siguen prefiriendo
