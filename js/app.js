@@ -147,7 +147,7 @@ function verBienvenida() {
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = ['r3', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r4', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }

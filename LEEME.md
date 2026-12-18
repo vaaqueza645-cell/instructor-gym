@@ -3,7 +3,7 @@
 App de entrenamiento para casa y gym. Se instala en el celular y funciona sin internet. No necesita cuentas ni servidores: los datos quedan en el celular.
 
 - `js/ejercicios.js`: biblioteca de ejercicios. Para agregar uno, copia una línea `E(...)`.
-  Incluye las máquinas del gym del usuario (fotos de diciembre 2026): prensa sentado, curl femoral sentado y tumbado, aductores, empuje de cadera en máquina, extensión de espalda, dominadas y fondos asistidos, silla de abdominales, press inclinado con barra y elíptica. El campo `alias` guarda el nombre que trae la máquina, para encontrarla en la búsqueda.
+  Incluye las máquinas del gym del usuario (fotos de diciembre 2026): prensa sentado, curl femoral sentado y tumbado, aductores, empuje de cadera en máquina, extensión de espalda, dominadas y fondos asistidos, silla de abdominales, press inclinado con barra, elíptica, patada de glúteo en máquina, curl de bíceps y press de tríceps en máquina, y aperturas inversas. El campo `alias` guarda el nombre que trae la máquina, para encontrarla en la búsqueda.
 - `js/instructor.js`: arma las rutinas y decide series, descansos y aumentos de peso. `SESIONES` y `REPARTO` dicen qué parte manda cada día; `elegir` evita repetir ejercicios en la misma semana.
 - `js/figura.js`: posturas de cada ejercicio y dibujo plano (se usa si el celular no puede dibujar en 3D).
 - `js/cuerpo3d.js`: persona en 3D (huesos, músculos y dibujo). `js/escena3d.js`: pasa cada postura al cuerpo y pone el equipo. `js/ajustes3d.js`: cámara y detalles de cada ejercicio. `js/vista3d.js`: muestra las figuras en la app.

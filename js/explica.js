@@ -81,6 +81,9 @@ X('hip-thrust-m', 'Apoya la parte alta de la espalda en un banco o sofá pegado 
 X('hip-thrust-maq', 'Siéntate en la máquina con la parte alta de la espalda en el respaldo. Pasa la almohadilla sobre el pliegue de la cadera y pon los pies en la plataforma, al ancho de la cadera.',
   ['Baja el mentón y agarra las manijas.', 'Empuja con los talones y sube la cadera.', 'Para cuando el torso quede en línea con los muslos y aprieta un segundo.', 'Baja controlando, sin soltar la tensión.'],
   ['Termina con los glúteos; las costillas se quedan abajo.', 'Pasa el peso a los talones; puedes despegar un poco las puntas.'], 'Muy fuerte en los glúteos.', { facil: 'hip-thrust-m', dificil: 'hip-thrust' });
+X('gluteo-maq', 'Párate de frente a la máquina con el pecho en el cojín y agarra las manijas. Pon la planta del pie de trabajo contra el rodillo, con la rodilla doblada.',
+  ['Aprieta el abdomen.', 'Empuja el rodillo hacia atrás y arriba hasta estirar la pierna.', 'Aprieta el glúteo un segundo.', 'Vuelve en 3 segundos.'],
+  ['Para cuando la pierna quede en línea con el cuerpo; más arriba solo arquea la espalda.', 'Muévete lento, como si empujaras una pared.'], 'Glúteo de la pierna que empuja.', { facil: 'patada-gluteo', dificil: 'hip-thrust-maq' });
 X('patada-gluteo', 'En cuatro apoyos: manos debajo de los hombros y rodillas debajo de la cadera. Espalda plana y mirada al piso.',
   ['Aprieta el abdomen para fijar la espalda.', 'Sin cambiar el ángulo de la rodilla, empuja el talón hacia el techo.', 'Detente cuando el muslo quede en línea con la espalda y aprieta.', 'Baja lento sin apoyar la rodilla del todo.'],
   ['Sube menos la pierna: el movimiento termina donde empieza a arquearse la espalda.', 'Mantén los dos huesos de la cadera mirando al piso.'], 'En el glúteo de la pierna que se mueve.', { dificil: 'puente-una' });
@@ -254,6 +257,9 @@ X('elev-lateral-banda', 'Pisa la banda con los dos pies y agarra los extremos, c
 X('pajaros', 'Pies al ancho de la cadera. Lleva la cadera atrás e inclina el torso con la espalda recta hasta casi quedar paralelo al piso. Mancuernas colgando debajo del pecho.',
   ['Mira el piso, con el cuello en línea con la espalda.', 'Abre los brazos hacia los lados con los codos apenas doblados.', 'Aprieta los omóplatos un segundo.', 'Baja lento.'],
   ['Usa muy poco peso; 2 a 4 kg suelen bastar.', 'Saca pecho. También puedes apoyar la frente en un respaldo alto.'], 'Atrás del hombro y entre los omóplatos.', { facil: 'angeles', dificil: 'face-pull' });
+X('pajaros-maq', 'Ajusta las manijas hacia atrás para trabajar la espalda. Siéntate mirando al respaldo, con el pecho apoyado y los brazos estirados al frente.',
+  ['Baja los hombros.', 'Abre los brazos hacia atrás, con los codos apenas doblados.', 'Para a la altura de los hombros y aprieta un segundo.', 'Vuelve en 3 segundos.'],
+  ['Baja los hombros, lejos de las orejas.', 'Deja los codos casi estirados todo el tiempo.'], 'Atrás de los hombros y entre los omóplatos.', { facil: 'separa-banda', dificil: 'pajaros' });
 X('face-pull', 'Polea a la altura de la cara, con la cuerda. Agárrala con los pulgares hacia ti y retrocede hasta tensar el cable. Un pie adelante.',
   ['Saca pecho y baja los hombros.', 'Jala hacia la frente separando las manos.', 'Termina con los codos altos y las manos al lado de las orejas. Aprieta un segundo.', 'Vuelve lento hasta estirar los brazos.'],
   ['Pon un pie adelante y aprieta el abdomen.', 'Baja el peso hasta que puedas hacer la pausa.'], 'Atrás de los hombros y en la espalda alta.', { facil: 'separa-banda' });
@@ -333,6 +339,9 @@ X('curl-barra', 'De pie, barra con las palmas hacia arriba y las manos al ancho 
 X('curl-polea', 'Polea en el punto más bajo, con barra corta. Da un paso atrás, codos pegados al cuerpo y palmas hacia arriba.',
   ['Sube la barra hasta la altura del pecho.', 'Aprieta un segundo.', 'Baja en 3 segundos, resistiendo.'],
   ['Pon un pie adelante y aprieta el abdomen.', 'Pégalos a las costillas toda la serie.'], 'Delante del brazo.', {});
+X('curl-maq', 'Ajusta el asiento para que la axila quede apoyada arriba del cojín y los codos en línea con el eje de la máquina. Agarra las manijas con las palmas hacia arriba.',
+  ['Deja la parte de atrás de los brazos pegada al cojín.', 'Sube las manijas doblando los codos.', 'Aprieta un segundo arriba.', 'Baja en 3 segundos hasta casi estirar.'],
+  ['Deja los codos pegados al cojín todo el tiempo.', 'Frena toda la bajada.'], 'Delante del brazo.', { facil: 'curl-polea', dificil: 'curl-barra' });
 X('curl-banda', 'Pisa la banda con los dos pies y agarra los extremos con las palmas hacia arriba. Codos pegados al cuerpo.',
   ['Sube las manos hacia los hombros.', 'Aprieta un segundo.', 'Baja en 3 segundos sin que la banda se afloje.'],
   ['Resiste la bajada contando hasta 3.', 'Baja los hombros y mueve solo los antebrazos.'], 'Delante del brazo.', { dificil: 'curl-mochila' });
@@ -357,6 +366,9 @@ X('patada-triceps', 'Inclina el torso con la espalda recta. Codos pegados al cue
 X('triceps-polea', 'Polea alta con barra o cuerda. Párate cerca, inclina apenas el torso y pega los codos a las costillas.',
   ['Baja los hombros.', 'Empuja hacia abajo hasta estirar los brazos.', 'Aprieta un segundo.', 'Sube en 3 segundos hasta la altura del pecho.'],
   ['Imagina que sujetas una toalla bajo cada axila.', 'Mantén el torso quieto y baja el peso.'], 'Atrás del brazo.', { dificil: 'ext-triceps' });
+X('triceps-maq', 'Ajusta el asiento para que las manijas queden a la altura del pecho bajo. Pega la espalda al respaldo y agarra las manijas con los codos doblados junto al cuerpo.',
+  ['Empuja las manijas hacia abajo.', 'Estira los brazos sin trabar los codos.', 'Sube en 3 segundos hasta el ángulo recto.'],
+  ['Pega la espalda; si te despegas, baja el peso.', 'Lleva los codos atrás, cerca de las costillas.'], 'Atrás del brazo.', { facil: 'triceps-polea', dificil: 'fondos-asistidos' });
 X('triceps-banda', 'Ancla la banda en lo alto de una puerta bien cerrada. Agárrala con las dos manos y pega los codos al cuerpo.',
   ['Empuja hacia abajo hasta estirar los brazos.', 'Aprieta un segundo.', 'Sube en 3 segundos.'],
   ['Déjalos pegados a las costillas; solo se mueve el antebrazo.', 'Jala fuerte una vez antes de empezar para comprobarlo.'], 'Atrás del brazo.', { dificil: 'flex-diamante' });

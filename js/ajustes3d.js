@@ -91,6 +91,10 @@ export const AJUSTES = {
   // máquinas de su gym
   pressInclinadoBarra: { cam: [42, 14], zm: 25, codo: 0.6, agarre: 'barra', d: [['bancoI', 50, 74, 94, 24, 122, 24], ['tubo3', [56, 0, -32], [56, 108, -32], 2], ['tubo3', [56, 0, 32], [56, 108, 32], 2], ['caja3', [60, 104, -32], [8, 3, 5], 'acol', 1], ['caja3', [60, 104, 32], [8, 3, 5], 'acol', 1]] },
   aductora: maq({ zm: 12 }), hipthrustMaq: { cam: [32, 14], zm: 20 },
+  curlMaq: { cam: [40, 12], agarre: 'supino', zm: 17, d: [['linea', 60, 113, 96, 113, 8], ['linea', 80, 116, 80, 145, 5], ['pad3', [82, 71], [100, 53], 7, 60], ['tubo3', [94, 2, 0], [94, 50, 0], 2.2]] },
+  triMaq: { cam: [36, 10], zm: 22, pivote: [114, 30, 24], agarre: [0.15, 0, -1], d: [['linea', 60, 113, 96, 113, 8], ['linea', 80, 116, 80, 145, 5], ['pad3', [65, 89], [67, 37], 7, 26]] },
+  gluteoMaq: { cam: [28, 10], firme: ['I'], zm: 15, d: [['pad3', [119, 105], [112, 83], 7, 30], ['tubo3', [121, 87, 0], [130, 0, 0], 2.4]] },
+  pajarosMaq: maq({ cam: [-130, 18], con: [{ b: [[0.1, 0.06, 1], [0.1, 0.04, 1]] }, { b: [[1, 0.1, 0.12], [1, 0.08, 0.1]] }], agarre: [0, 1, 0], d: [['caja3', [4, 30.5, 0], [30, 7, 28]], ['tubo3', [2, 2, 0], [2, 27, 0], 3], ['pad3', [15, 58], [17, 86], 7, 30], ['tubo3', [24, 2, 0], [22, 74, 0], 2.4], ['tubo3', [2, 6, 0], [24, 6, 0], 2]] }),
   dominadaAsist: { ...BARRA_ALTA, cam: [-40, 8] }, fondosAsist: { cam: [38, 8], d: [['paralelas', 64, 142, 72, 19]], zm: 19, fija: true, agarre: 'frente', ancla: 'hombro', codo: 0.05, sinPiso: true, ve: [[100, 2, 0, 2]] },
   curlFemSentado: { cam: [34, 10], con: [{ f: [138, 98] }, {}], rodLado: 7 },
   prensaSentado: { sigue: 'f', cam: [30, 12], con: [{ toe: [129.5, 93] }, { toe: [105.5, 89] }] },
