@@ -73,11 +73,28 @@ export function revisa(nombre, sexo, paso = 2) {
         const p = piezas[pi]; if (p.alfa) continue; p._L ??= local(p); const d = dentro(p._L, x, y, z); if (d > 1.5) anota(ga + '/equipo ' + p.f[0].replace(/[\d.,-]+$/, '') + '#' + pi, d, v);
       }
     }
-    for (const k in peor) if (peor[k].d > 1.5 && peor[k].n >= 3) res.push({ k: k.split('/').map(g => g.startsWith('equipo') ? g : nom(g)).join(' en '), d: +peor[k].d.toFixed(1), n: peor[k].n, cuadro: i + t, raw: k });
+    // barras, tubos y cables (son delgados): se recorre su eje y se mira si pasa por dentro del cuerpo
+    const manos = [X.manoD, X.manoI];
+    for (let pi = 0; pi < piezas.length; pi++) {
+      const p = piezas[pi]; if (p.alfa || p.f[0] !== 'tubo') continue;
+      const M = p.M, a = [M[12], M[13], M[14]], ej = [M[4], M[5], M[6]], r = Math.hypot(M[0], M[1], M[2]), lg = V.largo(ej), k = Math.max(2, Math.ceil(lg));
+      for (let q = 0; q <= k; q++) {
+        const pt = V.mas(a, ej, q / k), [x, y, z] = pt; if (manos.some(m => V.largo(V.menos(pt, m)) < 8)) continue;
+        let best = null;
+        for (let da = -1; da <= 1; da++) for (let bb = -1; bb <= 1; bb++) for (let c = -1; c <= 1; c++) {
+          const l = grid.get(llave(x + da * CEL, y + bb * CEL, z + c * CEL)); if (!l) continue;
+          for (const u of l) { if (!puro[u] || gv[u].endsWith('M')) continue; const d2 = (x - w[u * 3]) ** 2 + (y - w[u * 3 + 1]) ** 2 + (z - w[u * 3 + 2]) ** 2; if (d2 < 49 && (!best || best[0] > d2)) best = [d2, u]; }
+        }
+        if (!best) continue; const u = best[1], s = (x - w[u * 3]) * nn[u * 3] + (y - w[u * 3 + 1]) * nn[u * 3 + 1] + (z - w[u * 3 + 2]) * nn[u * 3 + 2];
+        if (s + r < -0.8) anota(gv[u] + '/barra #' + pi, -s + r, q);
+      }
+    }
+    for (const k in peor) if (peor[k].d > 1.5 && peor[k].n >= 3) res.push({ k: k.split('/').map(g => /^(equipo|barra)/.test(g) ? g : nom(g)).join(' en '), d: +peor[k].d.toFixed(1), n: peor[k].n, cuadro: i + t, raw: k });
   }
   return res;
 }
 
+if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv[1]?.endsWith('choques.mjs')) {
 const solo = process.argv[2] && process.argv[2] !== 'todo' ? process.argv[2].split(',') : [...new Set(EJERCICIOS.map(e => e.anim))];
 const sexos = (process.argv[3] || 'H').split(',');
 for (const nombre of solo) for (const s of sexos) {
@@ -85,4 +102,5 @@ for (const nombre of solo) for (const s of sexos) {
   const por = {}; for (const x of r) { const o = por[x.k] ||= { d: 0, n: 0, cuadros: [] }; o.d = Math.max(o.d, x.d); o.n += x.n; o.cuadros.push(x.cuadro); }
   const l = Object.entries(por).sort((a, b) => b[1].d - a[1].d);
   console.log(`${nombre} ${s}: ` + l.map(([k, o]) => `${k} ${o.d}(${o.n}) @${o.cuadros.join(',')}`).join(' | '));
+}
 }

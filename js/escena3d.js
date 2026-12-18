@@ -113,6 +113,17 @@ export function postura(an, i, t, sexo) {
         if (d < need) b.a = mas(pc, d > 0.5 ? por(off, 1 / d) : por(RR, s), need);
       }
     }
+    // la barra que llevan las manos pasa por delante de muslos y piernas, nunca por dentro
+    const bD = e.brazos.D, bI = e.brazos.I;
+    if ((an.o || []).some(x => /^barra/.test(x[0]) && x[1] === 'm') && bD.a && bI.a && !(bD.apoyo > 0) && !(bI.apoyo > 0)) {
+      const yb = (bD.a[1] + bI.a[1]) / 2, xb = (bD.a[0] + bI.a[0]) / 2; let falta = 0;
+      LADOS.forEach(([l], n) => { const [c0, k] = muslos[n], pi = e.piernas[l].a;
+        for (const [p0, p1, r0, r1] of [[c0, k, 9.3, 6], [k, pi, 5.8, 4]]) {
+          if ((p0[1] - yb) * (p1[1] - yb) > 0) continue; const tt = (yb - p0[1]) / ((p1[1] - p0[1]) || 1e-6), xs = lerp(p0[0], p1[0], tt), dy = Math.abs(p1[1] - p0[1]) / (Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1), r = Math.min(3, 1 / Math.max(dy, 0.01)) * (lerp(r0, r1, tt) + 2.4);
+          if (xb > xs - r - 4) falta = Math.max(falta, xs + r + 1.5 - xb);
+        } });
+      if (falta > 0) for (const b of [bD, bI]) b.a = [b.a[0] + falta, b.a[1], b.a[2]];
+    }
   }
   // cómo agarra la mano
   const ag = an.agarre || (an.o || []).map(x => ({ barra: 'barra', barraL: 'barra', barraF: 'barra', barraCh: 'supino', rueda: 'barra' })[x[0]]).find(Boolean);
@@ -182,7 +193,7 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
   const cuerda = (p, q, r, col) => tubo(p, q, r, col, { b: 0.05 });
   const asa = an.asa; // dónde sale el cable: punto fijo [x, y, z]
   switch (t) {
-    case 'barra': return en === 'm' ? barra(med) : en === 's' ? barra(mas(mas(P.torax, U, an.by ?? 9), F, an.bx ?? -7)) : barra(mas(mas(P.cadera, F, 10.5), U, 1));
+    case 'barra': return en === 'm' ? barra(med) : en === 's' ? barra(mas(mas(P.torax, U, an.by ?? 9), F, an.bx ?? -7)) : barra(mas(mas(P.cadera, F, an.barraH?.[0] ?? 10.5), U, an.barraH?.[1] ?? 1));
     case 'barraCh': return barra(med, 10, 42);
     case 'barraF': return barra(med);
     case 'manc': return en === 'm' ? uno.flatMap(p => manc(p.o, p.ej)) : manc(mas(mas(P.cadera, F, an.mancF ?? 12), U, an.mancU ?? 1), Z, 1.5);
@@ -192,13 +203,14 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
     case 'kettle': { const ab = an.kdir ? uni(apl([F, U, cruz(F, U)], an.kdir)) : uni(mas(por(uni(mas(ps[0].d, ps[1].d)), an.kd ?? 1), [0, -1, 0], an.kg ?? 1)), z = orto(Z, ab), M = [cruz(por(ab, -1), z), por(ab, -1), z], M2 = [z, por(ab, -1), cruz(z, por(ab, -1))]; return [aro(5, 1.35, mas(med, ab, 4.2), M2, C.goma, { g0: -0.35, g1: Math.PI + 0.35, e: [1, 1.05, 1] }), bola(mas(med, ab, 13.5), 8.6, C.goma, { M, b: 0.25 }), torno('kb', [[0, -1], [5, -1], [5, 1], [0, 1]], mas(med, ab, 21), M, [0.2, 0.24, 0.33])]; }
     case 'mochila': { const q = uno.length === 1 ? uno[0].o : med, o = an.mcuerpo ? mas(med, F, 4) : mas(mas(q, Y, -16), X, an.mochAde || 0), M = an.mcuerpo ? [F, U, cruz(F, U)] : [X, Y, Z]; return [caja(o, [13, 26, 20], C.moch, { M, r: 5 }), caja(mas(mas(o, M[0], 6.5), M[1], -4), [5, 11, 14], C.moch2, { M, r: 2.2 }), aro(4, 0.9, mas(o, M[1], 13), [M[2], M[1], por(M[0], -1)], C.moch2, { g0: 0, g1: Math.PI })]; }
     case 'mochilaEsp': { const o = mas(mas(P.torax, F, -8.6), U, -9), M = P.Rt; return [caja(o, [13, 27, 21], C.moch, { M, r: 5 }), caja(mas(mas(o, F, -6), U, -4), [5, 11, 15], C.moch2, { M, r: 2.2 })]; }
-    case 'cable': { const q = asa || [a, y2(b), 0]; const nu = mas(med, uni(menos(q, med)), an.nudo || 5); return an.cuerdaT ? [cuerda(nu, q, 0.55, C.cable), ...ps.map(p => cuerda(nu, mas(p.o, p.ej, -4), 1.1, [0.85, 0.82, 0.72]))] : [cuerda(med, q, 0.55, C.cable)]; }
+    case 'cable': { const q = asa || [a, y2(b), 0]; const nu = an.nudoCab ? mas(P.cabeza, uni(menos(q, P.cabeza)), an.nudoCab) : mas(med, uni(menos(q, med)), an.nudo || 5); return an.cuerdaT ? [cuerda(nu, q, 0.55, C.cable), ...ps.map(p => cuerda(nu, mas(p.o, p.ej, -4), 1.1, [0.85, 0.82, 0.72]))] : [cuerda(med, q, 0.55, C.cable)]; }
     case 'cable2': return ps.map(p => cuerda(p.o, [-6, y2(b), p.s * 66], 0.55, C.cable));
     case 'cableD': return [cuerda(P['mano' + an.solo], asa, 0.55, C.cable)];
+    case 'bandaDom': { const q = [a, y2(b), 0]; return LADOS.flatMap(([l, s]) => { const z = s * 4.5, ps2 = [[q[0], q[1], z], mas(mas(P.cabeza, F, 13), Z, z), mas(mas(mas(P.torax, F, 15.5), U, 2), Z, z), mas(mas(P['rodilla' + l], F, 5), Y, 2)]; return ps2.slice(1).map((p, k) => cuerda(ps2[k], p, 0.9, C.banda)); }); } // banda de ayuda: baja por delante de la cara y del pecho hasta la rodilla
     case 'banda': { const q = asa || [a, y2(b), 0]; return en === 'f' ? [cuerda(mas(P.pieD, [0, 2, 0]), q, 0.9, C.banda), cuerda(mas(P.pieI, [0, 2, 0]), q, 0.9, C.banda)] : uno.map(p => cuerda(p.o, an.asaZ ? [q[0], q[1], p.s * an.asaZ] : q, 0.9, C.banda)); }
     case 'bandaF': return LADOS.flatMap(([l]) => [cuerda(P['mano' + l], mas(P['pie' + l], [3, -P['pie' + l][1] + 1, 0]), 0.9, C.banda)]).concat([cuerda(mas(P.pieD, [3, -P.pieD[1] + 0.9, 0]), mas(P.pieI, [3, -P.pieI[1] + 0.9, 0]), 0.9, C.banda)]);
     case 'bandaM': return [cuerda(P.manoD, P.manoI, 0.9, C.banda), ...ps.map(p => cuerda(p.o, mas(p.o, [0, -7, p.s * 2]), 0.8, C.banda))];
-    case 'toallaM': return [tubo(mas(P.manoD, Z, 5), mas(P.manoI, Z, -5), 1.7, C.tela, { b: 0 })];
+    case 'toallaM': { const a0 = mas(P.manoD, Z, 5), a1 = mas(P.manoI, Z, -5), m = mezcla(a0, a1, 0.5), h = Math.max(m[1], P.cabeza[1] + 12); if (h - m[1] < 1 || V.largo(menos(m, P.cabeza)) > 22) return [tubo(a0, a1, 1.7, C.tela, { b: 0 })]; const c = [m[0], h, m[2]], c0 = mezcla(a0, c, 0.5), c1 = mezcla(a1, c, 0.5); c0[1] = Math.max(c0[1], h - 3); c1[1] = Math.max(c1[1], h - 3); return [[a0, c0], [c0, c], [c, c1], [c1, a1]].map(([p, q]) => tubo(p, q, 1.7, C.tela, { b: 0 })); } // si la cabeza queda en medio, la toalla pasa por encima
     case 'bandaPies': return [cuerda(mas(P.pieD, [2, 5, 2]), mas(P.pieI, [2, 5, -2]), 0.9, C.banda), cuerda(mas(P.pieD, [-3, 5, 2]), mas(P.pieI, [-3, 5, -2]), 0.9, C.banda)];
     case 'barraL': { const l = an.barraAncho || 16; return [tubo(mas(med, Z, -l), mas(med, Z, l), 1.3, C.acero)]; }
     // brazo de máquina que baja desde arriba hasta la manija: con pivAlto gira en un punto fijo; sin él, sobre el hombro (mariposa)
@@ -217,7 +229,7 @@ function objeto3([t, en, a = 0, b = 0, c = 0, e = 0], E, an, v) {
     case 'apoyoRod': { const k = mezcla(P.rodillaD, P.rodillaI, 0.5), pi = mezcla(P.pieD, P.pieI, 0.5), o = mas(mezcla(k, pi, 0.45), Y, -6); return [caja(o, [30, 4.5, 32], C.acol, { r: 2 }), tubo([o[0], 2, 0], [o[0], o[1] - 2.2, 0], 2.4, C.tubo), caja([o[0], 1.5, 0], [32, 3, 26], C.tubo, { r: 1 })]; }
     case 'almoEsp': { const o = mas(mas(P.torax, F, -10.5), U, 9); return [caja(o, [7, 15, 32], C.acol, { M: P.Rt, r: 2.6 }), ...[-1, 1].map(s => tubo(mas(o, Z, s * 17), mas(P.cadera, Z, s * 17), 1.6, C.tubo)), ...[-1, 1].map(s => bola(mas(P.cadera, Z, s * 17), 2.6, C.acol))]; }
     case 'apoyaBrazo': return LADOS.flatMap(([l, s]) => { const o = mas(mezcla(P['codo' + l], P['mano' + l], 0.38), Y, -4.6), atras = [P.cadera[0] - 13, o[1], o[2]]; return [caja(o, [24, 4, 9], C.acol, { r: 1.8 }), tubo(mas(o, X, -10), atras, 1.6, C.tubo)]; });
-    case 'polos': return ps.flatMap(p => { const q = [146, 42, p.s * 15], d = uni(menos(p.o, q)); return [tubo(q, mas(p.o, d, 15), 1.6, C.tubo), tubo(mas(p.o, d, -5), mas(p.o, d, 6), 2, C.goma), bola(q, 2.4, C.acol)]; });
+    case 'polos': return ps.flatMap(p => { const q = [146, 42, p.s * 15], d = uni(menos(p.o, q)); return [tubo(q, mas(p.o, d, 4), 1.6, C.tubo), tubo(mas(p.o, d, -5), mas(p.o, d, 6), 2, C.goma), bola(q, 2.4, C.acol)]; });
     case 'pedalesE': return LADOS.flatMap(([l, s]) => { const p = P['pie' + l], o = [p[0] + 3, p[1] - 8.6, s * 10]; return [caja(o, [26, 2.4, 11], C.goma, { r: 0.8 }), tubo([o[0] - 10, o[1] - 1.5, s * 10], [44, 7, s * 10], 1.6, C.tubo), tubo([o[0] + 10, o[1] - 1.5, s * 10], [138, 26, s * 10], 1.4, C.acero)]; });
     case 'rueda': { const o = [med[0], 9.5, 0]; return [tubo(mas(o, Z, -14), mas(o, Z, 14), 1.4, C.acero), torno('ru', [[0, -3], [8, -3], [9.5, -1.8], [9.5, 1.8], [8, 3], [0, 3]], o, [X, Z, por(Y, -1)], C.goma)]; }
     case 'panos': return LADOS.map(([l]) => caja([P['pie' + l][0] + 1, 0.6, P['pie' + l][2]], [22, 1, 13], C.tela, { r: 0.4, b: 0 }));
