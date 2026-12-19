@@ -655,7 +655,6 @@ function flecha(an, vuelta = false) {
   return una(k) + (pp[0][k + 'I'] && Math.hypot(pp[0][k + 'I'][0] - pp[N - 1][k + 'I'][0], pp[0][k + 'I'][1] - pp[N - 1][k + 'I'][1]) > 13 ? una(k + 'I') : '');
 }
 
-const quieto = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Postura en un momento del recorrido completo (0 = inicio, 1 = final). Sirve para revisar el movimiento cuadro por cuadro
 const enMomento = (an, t) => { const n = an.p.length - (an.ciclo ? 0 : 1), i = Math.min(Math.floor(t * n), n - 1); return entre(an.p[i], an.p[(i + 1) % an.p.length], t * n - i, an); };
 export const momento = (anim, t) => { const an = A[anim], c = cuerpo(enMomento(an, t), {}, an); return { ...c.ptos, p: enMomento(an, t) }; };
@@ -663,7 +662,7 @@ export const momento = (anim, t) => { const an = A[anim], c = cuerpo(enMomento(a
 // sec: músculos que se pintan. cual: postura fija (0 = inicio). guia: agrega la flecha del recorrido
 export function figura(anim, { sec = [], cual, clase = '', guia = false, t } = {}) {
   const nombre = A[anim] ? anim : 'sentadilla', an = A[nombre], M = pintados(sec);
-  return `<svg class="figura ${clase}" viewBox="${cuadro(nombre, an)}" data-anim="${nombre}" data-sec="${sec.join('|')}" aria-hidden="true">${an.piso === false ? '' : '<path d="M-60 147H260V190H-60Z" class="f-piso"/>'}${fondo(an.d)}<g data-p="vivo">${partes(an, t === undefined ? an.p[Math.min(cual ?? (clase === 'viva' && !quieto() ? 0 : 1), an.p.length - 1)] : enMomento(an, t), M).svg}</g>${guia ? flecha(an) : ''}${clase === 'viva' ? '<g data-p="guia"></g>' : ''}</svg>`;
+  return `<svg class="figura ${clase}" viewBox="${cuadro(nombre, an)}" data-anim="${nombre}" data-sec="${sec.join('|')}" aria-hidden="true">${an.piso === false ? '' : '<path d="M-60 147H260V190H-60Z" class="f-piso"/>'}${fondo(an.d)}<g data-p="vivo">${partes(an, t === undefined ? an.p[Math.min(cual ?? (clase === 'viva' ? 0 : 1), an.p.length - 1)] : enMomento(an, t), M).svg}</g>${guia ? flecha(an) : ''}${clase === 'viva' ? '<g data-p="guia"></g>' : ''}</svg>`;
 }
 // Qué posturas conviene mostrar quietas, una al lado de la otra (ninguna si el ejercicio es sostenido o cíclico)
 export const posturas = anim => { const an = A[anim] || A.sentadilla; return an.cuadros || (an.p.length === 2 && an.sigue !== 'nada' ? [0, 1] : []); };
@@ -706,11 +705,10 @@ let ultimo = 0;
 function tic(ms) {
   reloj = 0; vivas = vivas.filter(v => v.el.isConnected);
   const pasa = ms - ultimo;
-  if (pasa > 30) { ultimo = ms; vivas.forEach(v => { v.ms += Math.min(pasa, 120) / camaraLenta; pinta(v); }); } // 30 cuadros por segundo bastan y cuidan la batería
+  if (pasa > 30) { ultimo = ms; vivas.forEach(v => { v.ms += Math.min(pasa, 120) / camaraLenta; try { pinta(v); } catch (e) { console.warn('figura', e); } }); } // 30 cuadros por segundo bastan y cuidan la batería
   if (vivas.length) reloj = requestAnimationFrame(tic);
 }
-export function animar(raiz) {
-  if (quieto()) return;
+export function animar(raiz) { // se mueve aunque el celular pida quitar animaciones: el movimiento es la explicación
   raiz.querySelectorAll('svg.figura.viva').forEach(el => {
     if (vivas.some(v => v.el === el)) return;
     const nombre = el.dataset.anim, an = A[nombre] || A.sentadilla, fases = FASES[nombre], tramos = ritmo(an, fases), letrero = fases && el.parentElement.matches('.escena') ? document.createElement('b') : null;

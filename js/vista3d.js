@@ -6,6 +6,7 @@ import { ANIM3, escena, contorno } from './escena3d.js';
 const { ritmo, suave, pintados, ANIM_FASES } = F2, G = Math.PI / 180, ASP = 200 / 184, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const enNavegador = typeof document !== 'undefined';
 let en3d = enNavegador && hayGL(), sexo = 'H', lenta = 1;
+// Con 'quitar animaciones' (Android) o 'reducir movimiento' (iPhone) el ejercicio igual se mueve: es la explicación. Solo el giro de cámara se vuelve instantáneo
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches, oscuro = () => matchMedia('(prefers-color-scheme: dark)').matches;
 export const posturas = F2.posturas;
 export const ponerLento = si => { lenta = si ? 2.4 : 1; F2.ponerLento(si); };
@@ -104,17 +105,21 @@ function tic(ms) {
   reloj = 0; vivas = vivas.filter(v => v.el.isConnected); const pasa = ms - ultimo;
   if (pasa > 30) { // 30 cuadros por segundo bastan y cuidan la batería
     ultimo = ms; if (listo()) {
-      for (const v of vivas) if (v.ve !== false) cuadro(v, Math.min(pasa, 120));
-      const t0 = performance.now(); while (cola.length && performance.now() - t0 < 9) { const el = cola.shift(); if (el.isConnected) quieta(el); }
+      for (const v of vivas) if (v.ve !== false) seguro(() => cuadro(v, Math.min(pasa, 120)));
+      const t0 = performance.now(); while (cola.length && performance.now() - t0 < 9) { const el = cola.shift(); if (el.isConnected) seguro(() => quieta(el)); }
+      if (fallas > 8) { sin3d(); return; }
     }
   }
   if (vivas.some(v => v.ve !== false && !(v.quieta && v.fijo && v.meta === undefined)) || cola.length && listo()) pide();
 }
 const pide = () => { if (!reloj) reloj = requestAnimationFrame(tic); };
+// si un dibujo falla (pasa en algunas tarjetas gráficas de Android) los demás siguen moviéndose; si falla mucho, vuelve al dibujo plano
+let fallas = 0;
+function seguro(f) { try { f(); } catch (e) { fallas++; console.warn('figura 3D', e); } }
 function prende(el) {
-  const n = el.dataset.anim, an = ANIM3[n], fases = ANIM_FASES[n], q = quieto(), tramos = an.p.length > 1 ? ritmo(an, fases) : [[2000, 500]], letrero = !q && fases && el.parentElement.matches('.escena') ? document.createElement('b') : null;
+  const n = el.dataset.anim, an = ANIM3[n], fases = ANIM_FASES[n], tramos = an.p.length > 1 ? ritmo(an, fases) : [[2000, 500]], letrero = fases && el.parentElement.matches('.escena') ? document.createElement('b') : null;
   if (letrero) { letrero.className = 'fase'; letrero.setAttribute('aria-hidden', 'true'); el.after(letrero); }
-  const v = { el, n, an, fases: q ? null : fases, letrero, tramos, total: tramos.reduce((s, x) => s + x[0] + x[1], 0), ms: 0, M: puntos(el), nivel: el.dataset.nivel === undefined ? undefined : deTexto(el.dataset.nivel), yaw: +(el.dataset.yaw ?? (an.cam || [35])[0]), quieta: q || n === 'cuerpo' };
+  const v = { el, n, an, fases, letrero, tramos, total: tramos.reduce((s, x) => s + x[0] + x[1], 0), ms: 0, M: puntos(el), nivel: el.dataset.nivel === undefined ? undefined : deTexto(el.dataset.nivel), yaw: +(el.dataset.yaw ?? (an.cam || [35])[0]), quieta: n === 'cuerpo' };
   vivas.push(v); if ('gira' in el.dataset) dedo(v); medir(el); if (listo()) cuadro(v, 0);
 }
 function revisa(raiz) {

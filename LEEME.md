@@ -15,3 +15,7 @@ App de entrenamiento para casa y gym. Se instala en el celular y funciona sin in
 - `sw.js`: guarda la app para usarla sin internet.
 
 Comandos: `npm start` (abrir en http://localhost:4173), `npm test` (pruebas), `npm run version` (obligatorio antes de publicar cambios).
+
+## Animaciones en todos los celulares
+
+Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activado "Quitar animaciones" (Android) o "Reducir movimiento" (iPhone): el movimiento es la explicación. Con esa opción solo el giro de cámara es instantáneo. Si un dibujo 3D falla, los demás siguen; si falla muchas veces, la app vuelve al dibujo plano.
