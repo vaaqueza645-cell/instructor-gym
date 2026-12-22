@@ -2,7 +2,7 @@ import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas } fro
 import * as I from './instructor.js';
 import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona } from './vista3d.js';
 import { explicar } from './explica.js';
-import { TEMAS, ARTICULOS, CONSEJOS } from './guia.js';
+import { TEMAS, ARTICULOS, CONSEJOS, CONSEJOS_MASA, CONSEJOS_SERIE } from './guia.js';
 
 /* ========== datos guardados en el celular ========== */
 const CLAVE = 'instructor-gym';
@@ -96,6 +96,7 @@ function pintar(arriba = false) {
   document.body.dataset.modo = !S.perfil ? 'bienvenida' : enEntreno ? 'entreno' : 'app';
   if (!S.perfil) return verBienvenida();
   if (enEntreno) return verEntreno();
+  alinearPlan();
   $('#app').innerHTML = VISTAS[vista]();
   $('#nav').innerHTML = Object.keys(VISTAS).map(v => `<button data-a="ir" data-v="${v}" ${v === vista ? 'aria-current="page"' : ''}>${ico(v)}<span>${TITULOS[v]}</span></button>`).join('');
   if (arriba) scrollTo(0, 0);
@@ -115,7 +116,7 @@ const opciones = (p, campo, l, multi) => `<div class="opciones" role="group">${O
 const selDias = p => `<div class="dias" role="group" aria-label="Días de entrenamiento">${ORDEN.map(d => `<button data-a="campo" data-c="dias" data-v="${d}" data-m="1" aria-pressed="${p.dias.includes(d)}">${DIAS[d]}</button>`).join('')}</div>`;
 const selMin = (v, a = 'campo') => `<div class="segmento" role="group" aria-label="Minutos">${[20, 30, 45, 60, 75].map(m => `<button data-a="${a}" data-c="minutos" data-v="${m}" aria-pressed="${m === v}">${m}</button>`).join('')}</div>`;
 const equipoCasa = () => Object.fromEntries(EQUIPO_CASA.map(k => [k, EQUIPO[k]]));
-const textoDias = (n, p = {}) => n <= 3 ? 'Trabajas todo el cuerpo en cada sesión, pero cada día manda una parte distinta.' : `Cada día toca una parte distinta y en la semana trabajas todo el cuerpo${p.enfoque === 'gluteos' ? ', con más glúteos' : ''}.${n === 7 ? ' El séptimo es suave, para recuperarte.' : ''}`;
+const textoDias = (n, p = {}) => I.repartoDe(p)[0].startsWith('cuerpo') ? 'Trabajas todo el cuerpo en cada sesión, pero cada día manda una parte distinta.' : n <= 4 ? 'Un día trabajas la parte de arriba y al siguiente las piernas. Ningún músculo grande toca dos veces seguidas.' : `Cada día toca una parte distinta y en la semana trabajas todo el cuerpo${p.enfoque === 'gluteos' ? ', con más glúteos' : ''}.${n === 7 ? ' El séptimo es suave, para recuperarte.' : ''} Ningún músculo grande toca dos días seguidos.`;
 
 const PASOS = [
   p => `<div class="portada">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
@@ -145,9 +146,14 @@ function verBienvenida() {
 
 /* ========== hoy ========== */
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
+// Si cambió el plan (otros días, otra zona o una versión nueva), la fila empieza en una rutina que no repita lo último que entrenó
+function alinearPlan() {
+  const r = I.repartoDe(S.perfil).join(); if (S.activa || S.reparto === r) return;
+  S.indice = I.alinear(S.perfil, S.indice, S.historial); S.reparto = r; guardar();
+}
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = ['r5', S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r6', I.repartoDe(p), S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -190,7 +196,12 @@ function htmlAgenda(p) {
     return S.perfil ? `<li><button class="fila" data-a="dia" data-v="${x.t}">${txt}</button></li>` : `<li class="fila">${txt}</li>`;
   }).join('')}</ul>`;
 }
-const verSemana = () => { diaVer = null; hoja(`<h2>Lo que harás cada día</h2><p>Toca un día para ver sus ejercicios. Si faltas, esa rutina pasa a tu siguiente día.</p>${htmlAgenda(S.perfil)}<div class="pila"><button class="btn suave" data-a="cambiarDias">Cambiar mis días</button></div>`); };
+const PARTES = { pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', piernas: 'Piernas y glúteos' };
+function htmlFrecuencia() {
+  const f = I.frecuencia(agendaDe(S.perfil).filter(x => x.toca).map(x => ({ d: x.d, items: sesionDe(S.perfil, x).items })));
+  return `<h3>Cuándo trabaja cada músculo</h3><table class="tabla"><tbody>${Object.entries(PARTES).map(([k, n]) => `<tr><th>${n}</th><td>${f[k].dias.length ? `${mayus(enLista(f[k].dias.map(d => DIAS[d].toLowerCase())))}, ${plural(f[k].series, 'serie', 'series')}` : 'La próxima semana'}</td></tr>`).join('')}</tbody></table>`;
+}
+const verSemana = () => { diaVer = null; hoja(`<h2>Lo que harás cada día</h2><p>Toca un día para ver sus ejercicios. Si faltas, esa rutina pasa a tu siguiente día.</p>${htmlAgenda(S.perfil)}${htmlFrecuencia()}<div class="pila"><button class="btn suave" data-a="cambiarDias">Cambiar mis días</button></div>`); };
 function verDia(t, lugar = lugarHoy()) {
   const p = S.perfil, f = new Date(t), hoy = mismoDia(t, Date.now()), pasado = !hoy && t < Date.now(), x = agendaDe(p).find(q => mismoDia(q.t, t)), hechas = S.historial.filter(h => mismoDia(h.fecha, t));
   const titulo = `<h2>${hoy ? 'Hoy, ' + fecha(f, { weekday: 'long', day: 'numeric' }) : mayus(fecha(f, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>`;
@@ -301,10 +312,43 @@ function verHoy() {
     <ul class="lista">${bloque('fuerza').map(x => filaEj(x.it, x.i, pesoSugerido(x.it, ses.descarga))).join('')}</ul>
     <details class="plegable"><summary>Estiramiento, ${plural(bloque('estirar').length, 'movimiento', 'movimientos')}</summary><ul class="lista">${bloque('estirar').map(x => filaEj(x.it, x.i)).join('')}</ul></details>
   </section>
+  ${bloqueMasa()}
   <h2 class="sub">Algo más corto</h2>
   <div class="rapidas">${Object.entries(I.RAPIDAS).map(([k, r]) => `<button data-a="rapida" data-v="${k}"><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>
   ${bloqueInstalar()}
   ${S.activa ? '' : `<div class="accion"><button class="btn grande" data-a="empezar">${toca && !ya ? 'Empezar entrenamiento' : 'Entrenar de todos modos'}</button></div>`}`;
+}
+
+/* ---------- ganar músculo ---------- */
+const buscaMasa = () => S.perfil.objetivo === 'musculo' && !S.perfil.alerta;
+function textoRitmo() { // compara cómo va el peso corporal con lo que conviene para ganar músculo
+  const kg = S.pesos.at(-1)?.kg, v = I.ritmoPeso(S.pesos), avanzado = S.perfil.nivel === 3, [a, b] = avanzado ? [0.1, 0.25] : [0.25, 0.5];
+  const meta = kg ? `La meta es subir entre ${num(Math.round(aVer(kg) * a) / 100)} y ${num(Math.round(aVer(kg) * b) / 100)} ${S.ajustes.unidad} por semana.` : `La meta es subir entre ${a} y ${b} % de tu peso por semana. Registra tu peso en Progreso y te doy tu número.`;
+  if (v === null) return meta + (kg ? ' Pésate 2 o 3 veces por semana: con dos semanas de registros te digo si vas bien.' : '');
+  const va = `${num(Math.abs(Math.round(aVer(kg) * v) / 100))} ${S.ajustes.unidad} por semana`;
+  return v < -0.1 ? `Estás bajando ${va}. Para ganar músculo agrega unas 300 calorías al día. Si quieres bajar grasa, está bien. ${meta}`
+    : v < a * 0.7 ? `Tu peso casi no sube. Agrega unas 200 calorías al día, por ejemplo un vaso de leche y un plátano. ${meta}`
+      : v <= b * 1.2 ? `Vas muy bien: subes ${va}. Sigue comiendo igual.` : `Subes ${va}, un poco rápido: parte será grasa. Quita unas 200 calorías al día. ${meta}`;
+}
+function textoComidas() {
+  const kg = S.pesos.at(-1)?.kg; return kg ? `Tu meta es de ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g de proteína al día. En 4 comidas son unos ${Math.round(kg * 0.4)} a ${Math.round(kg * 0.55)} g en cada una.` : 'Reparte la proteína en 3 a 5 comidas, con 0.4 a 0.55 g por kilo de peso en cada una. Registra tu peso en Progreso y te doy tus números.';
+}
+function bloqueMasa() {
+  if (!buscaMasa()) return '';
+  const kg = S.pesos.at(-1)?.kg, dia = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  return `<section class="caja"><h2>Para ganar músculo</h2><p><b>Consejo de hoy.</b> ${CONSEJOS_MASA[dia % CONSEJOS_MASA.length]}</p>
+    ${kg ? `<p><b>Proteína de hoy:</b> ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g.</p>` : ''}<button class="btn suave" data-a="verMasa">Ver mi plan para ganar músculo</button></section>`;
+}
+function verMasa() {
+  const f = I.frecuencia(agendaDe(S.perfil).filter(x => x.toca).map(x => ({ d: x.d, items: sesionDe(S.perfil, x).items })));
+  hoja(`<h2>Tu plan para ganar músculo</h2>
+    <h3>Entrenar</h3><p>${plural(S.perfil.dias.length, 'día', 'días')} por semana. En los próximos 7 días: ${f.pecho.series} series de pecho, ${f.espalda.series} de espalda y ${f.piernas.series} de piernas y glúteos. ${S.perfil.nivel === 1 ? 'Deja 2 o 3 repeticiones de reserva en cada serie.' : 'Termina cada serie con 1 o 2 repeticiones de reserva.'}</p>
+    ${S.perfil.dias.length < 3 ? '<p>Con 3 o 4 días por semana vas a crecer más rápido, porque caben más series para cada músculo.</p>' : ''}
+    <h3>Comer</h3><p>${esc(textoComidas())}</p><p>${esc(textoRitmo())}</p>
+    <h3>Descansar</h3><p>Duerme de 7 a 9 horas. Cada músculo grande tiene al menos un día libre antes de repetir.</p>
+    <h3>Aprende más</h3>${TEMAS.find(t => t.id === 'masa').l.map(articulo).join('')}
+    <p class="nota">Son guías para adultos sanos. Si tienes diabetes, problemas de riñón u otra condición, consulta primero con tu médico.</p>
+    <div class="pila"><button class="btn suave" data-a="verSemana">Ver qué toca cada día</button></div>`);
 }
 
 /* ========== ejercicios ========== */
@@ -452,7 +496,7 @@ function serieLista() {
 }
 function trasSerie() {
   const a = A(), it = actual(), e = POR_ID[it.id], l = it.logs.at(-1), faltan = it.sets - it.logs.length;
-  let msg = CONSEJOS[(a.i + it.logs.length) % CONSEJOS.length];
+  const tips = buscaMasa() ? [...CONSEJOS_SERIE, ...CONSEJOS] : CONSEJOS; let msg = tips[(a.i * 2 + it.logs.length) % tips.length];
   if (faltan > 0 && it.rep && l.w && a.w) {
     const p = aKg(saltoPeso(e));
     if (l.r < it.rep[0] - 1 && l.w - p > 0) { a.w = l.w - p; msg = `Quedaste debajo de ${it.rep[0]}. Bajé un poco el peso para la siguiente.`; }
@@ -545,7 +589,7 @@ function finalizar() {
   }).map(x => x.id);
   S.historial.push(reg);
   const hechas = items.reduce((s, x) => s + x.logs.length, 0), plan = a.items.filter(x => x.tipo === 'fuerza').reduce((s, x) => s + x.sets, 0);
-  if (!a.rapida && hechas >= plan / 2) S.indice++;
+  if (!a.rapida) { if (hechas >= plan / 2) S.indice++; S.indice = I.alinear(S.perfil, S.indice, S.historial); } // aunque quede a medias, mañana no toca lo mismo
   if (a.rapida) S.rapidas++;
   S.perfil.lugarHoy = lugarHoy();
   a.fase = 'fin'; a.records = records; a.reg = reg; guardar(); clearInterval(bucle); pantallaEncendida(false); vibra([100, 50, 100, 50, 300]); pip(1047, 0.2); setTimeout(() => pip(1397, 0.5), 200);
@@ -580,7 +624,7 @@ function verProgreso() {
 }
 function bloquePeso() {
   return `<section class="caja"><h2>Tu peso corporal</h2><form class="en-linea" data-f="peso"><label class="campo">Peso de hoy (${S.ajustes.unidad})<input id="pesoCorp" inputmode="decimal" autocomplete="off" required></label><button class="btn">Guardar</button></form>
-  ${S.pesos.length > 1 ? linea(S.pesos.map(p => ({ t: p.t, v: p.kg }))) : S.pesos.length ? `<p>Último registro: <b>${peso(S.pesos[0].kg)}</b>, ${fecha(S.pesos[0].t)}.</p>` : '<p>Pésate una o dos veces por semana, en la mañana. Mira la tendencia, no un solo día.</p>'}</section>`;
+  ${S.pesos.length > 1 ? linea(S.pesos.map(p => ({ t: p.t, v: p.kg }))) : S.pesos.length ? `<p>Último registro: <b>${peso(S.pesos[0].kg)}</b>, ${fecha(S.pesos[0].t)}.</p>` : '<p>Pésate una o dos veces por semana, en la mañana. Mira la tendencia, no un solo día.</p>'}${S.pesos.length && buscaMasa() ? `<p>${esc(textoRitmo())}</p>` : ''}</section>`;
 }
 let puntos = [];
 function linea(d) {
@@ -611,13 +655,15 @@ function textoGuia(t) {
   const kg = S.pesos.at(-1)?.kg, m = S.perfil.objetivo;
   const [a, b] = m === 'salud' ? [1.2, 1.6] : [1.6, 2.2];
   return t.replace('{proteina}', kg ? `Con tu peso de ${peso(kg)}, apunta a entre ${Math.round(kg * a)} y ${Math.round(kg * b)} g de proteína al día.` : `Entre ${a} y ${b} g por cada kilo de tu peso al día. Registra tu peso en Progreso y te doy el número exacto.`)
+    .replace('{ritmo}', textoRitmo()).replace('{comidas}', textoComidas())
     .replace('{agua}', kg ? `Como punto de partida, cerca de ${num(red(kg * 0.033, 0.25))} litros al día, y más si entrenas con calor o sudas mucho.` : 'Como punto de partida, unos 2 a 2.5 litros al día, y más si entrenas con calor o sudas mucho.');
 }
+const articulo = a => `<details class="articulo"><summary>${esc(a.q)}</summary>${a.r.map(p => `<p>${esc(textoGuia(p))}</p>`).join('')}</details>`;
 const htmlGuia = () => {
-  const q = limpio(qGuia).split(/\s+/).filter(w => w.length > 2), art = a => `<details class="articulo"><summary>${esc(a.q)}</summary>${a.r.map(p => `<p>${esc(textoGuia(p))}</p>`).join('')}</details>`;
-  if (!q.length) return TEMAS.map(t => `<h2 class="sub">${t.t}</h2>${t.l.map(art).join('')}`).join('');
+  const q = limpio(qGuia).split(/\s+/).filter(w => w.length > 2);
+  if (!q.length) return TEMAS.map(t => `<h2 class="sub">${t.t}</h2>${t.l.map(articulo).join('')}`).join('');
   const l = ARTICULOS.map(a => ({ a, p: q.reduce((s, w) => { const r = w.length > 4 ? w.slice(0, -1) : w; return s + (limpio(a.q).includes(r) ? 3 : 0) + (limpio(a.r.join(' ')).includes(r) ? 1 : 0); }, 0) })).filter(x => x.p).sort((x, y) => y.p - x.p).slice(0, 8);
-  return l.length ? l.map(x => art(x.a)).join('') : '<p class="vacio-txt">No tengo una respuesta guardada para eso. Prueba con una palabra, por ejemplo "proteína" o "rodilla".</p>';
+  return l.length ? l.map(x => articulo(x.a)).join('') : '<p class="vacio-txt">No tengo una respuesta guardada para eso. Prueba con una palabra, por ejemplo "proteína" o "rodilla".</p>';
 };
 function verGuia() { return `<header class="cab"><h1>Guía</h1></header><input class="buscar" id="buscarGuia" type="search" placeholder="¿Qué quieres saber?" aria-label="Buscar en la guía" value="${esc(qGuia)}"><div id="resGuia">${htmlGuia()}</div><p class="nota">Esta guía es educativa y no reemplaza a un médico ni a un nutricionista.</p>`; }
 
@@ -705,7 +751,7 @@ const ACC = {
     $(`[data-a="campo"][data-c="${c}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
   },
   // qué toca cada día
-  dia: d => verDia(+d.v, d.l), verSemana: () => verSemana(), lugarDia: d => { verDia(diaVer.t, d.v); $(`[data-a="lugarDia"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  dia: d => verDia(+d.v, d.l), verSemana: () => verSemana(), verMasa: () => verMasa(), lugarDia: d => { verDia(diaVer.t, d.v); $(`[data-a="lugarDia"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   irHoy: () => { cerrarHoja(); vista = 'hoy'; pintar(true); },
   cambiarDias: () => { cerrarHoja(); vista = 'perfil'; pintar(true); const s = $('.dias').closest('details'); s.open = true; scrollTo(0, s.offsetTop - 12); },
   // hoy

@@ -39,47 +39,63 @@ export const ENFOQUES = {
   espalda: { n: 'Espalda y postura', d: 'Más jalones y hombro posterior' },
   abdomen: { n: 'Abdomen', d: 'Más fuerza en el centro del cuerpo' },
 };
-// Qué patrones se agregan o se adelantan. Primero busca por sesión y luego por zona.
+// Qué patrones se agregan o se adelantan. Primero busca por sesión y luego por zona. Nunca se agrega algo que ya
+// toca el día anterior o el siguiente (ver vecinos): por eso la zona elegida crece dentro de sus propios días.
 const ENFASIS = {
-  gluteos: { todo: ['gluteo', 'femoral'], abajo: ['gluteo', 'gluteo'], arriba: ['gluteo'], gluteos: [] },
-  torso:   { todo: ['lateral', 'triceps'], arriba: ['apertura', 'lateral'], abajo: ['lateral'], espaldaBiceps: ['biceps'] },
-  espalda: { todo: ['jalonV', 'posterior'], cuerpo2: ['jalonH', 'posterior'], arriba: ['posterior', 'jalonH'], abajo: ['posterior'], pechoTriceps: ['posterior'] },
+  gluteos: { todo: ['gluteo', 'femoral'], abajo: ['gluteo', 'gluteo'], arriba: [], gluteos: [] },
+  torso:   { todo: ['lateral', 'triceps'], cuerpo1: ['apertura', 'triceps'], cuerpo3: ['lateral', 'apertura'], arriba: ['lateral', 'triceps'], abajo: [], pechoEspalda: ['apertura'], pechoTriceps: ['apertura', 'lateral'], hombrosPecho: ['lateral', 'apertura'], torsoBrazos: ['lateral', 'biceps'], espaldaBiceps: ['biceps'], espaldaBrazos: ['biceps'] },
+  espalda: { todo: ['jalonV', 'posterior'], cuerpo2: ['jalonH', 'posterior'], arriba: ['posterior', 'jalonH'], abajo: [], pechoTriceps: [], hombrosPecho: [] },
   abdomen: { todo: ['core', 'core'], arriba: ['core', 'core'], abajo: ['core', 'core'] },
 };
 const OTRA_ZONA = { gluteos: 'arriba', torso: 'abajo', espalda: 'abajo' };
 
-// Cada día tiene una parte protagonista. Con 1 a 3 días se trabaja todo el cuerpo en cada sesión (todo: true);
-// con 4 o más, los días se reparten para que cada músculo trabaje cerca de dos veces por semana y descanse entre medio.
+// Cada día tiene una parte protagonista. Los repartos son ruedas: ningún músculo grande cae en dos rutinas vecinas (tampoco
+// la última con la primera), así que da igual en qué día empiece la persona o si falta uno: nunca le toca lo mismo dos días seguidos.
 const SESIONES = {
   cuerpo1: { n: 'Piernas y pecho', todo: true, zona: 'todo', s: ['sentadilla', 'empujeH', 'jalonH', 'femoral', 'apertura', 'core', 'triceps', 'pantorrilla'] },
   cuerpo2: { n: 'Espalda y glúteos', todo: true, zona: 'todo', s: ['bisagra', 'jalonV', 'empujeH', 'gluteo', 'jalonH', 'core', 'biceps', 'posterior'] },
   cuerpo3: { n: 'Hombros, brazos y piernas', todo: true, zona: 'todo', s: ['sentadilla', 'empujeV', 'jalonH', 'zancada', 'lateral', 'biceps', 'triceps', 'cuadriceps'] },
-  pechoEspalda: { n: 'Pecho y espalda', zona: 'arriba', s: ['empujeH', 'jalonH', 'empujeH', 'jalonV', 'apertura', 'posterior', 'core', 'triceps'] },
-  piernas: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'zancada', 'cuadriceps', 'femoral', 'aductor', 'gluteo', 'pantorrilla', 'core'] },
-  torsoBrazos: { n: 'Espalda, hombros y brazos', zona: 'arriba', s: ['jalonH', 'empujeV', 'empujeH', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior'] },
-  hombrosBrazos: { n: 'Hombros y brazos', zona: 'arriba', s: ['empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior', 'biceps', 'triceps'] },
+  pechoEspalda: { n: 'Pecho y espalda', zona: 'arriba', s: ['empujeH', 'jalonH', 'empujeH', 'jalonV', 'triceps', 'lateral', 'biceps', 'posterior'] },
+  torsoBrazos: { n: 'Espalda, hombros y brazos', zona: 'arriba', s: ['jalonV', 'empujeV', 'jalonH', 'empujeH', 'biceps', 'triceps', 'lateral', 'posterior'] },
+  piernas: { n: 'Piernas', zona: 'abajo', s: ['sentadilla', 'femoral', 'zancada', 'cuadriceps', 'pantorrilla', 'core', 'gluteo', 'aductor'] },
+  piernasB: { n: 'Piernas y abdomen', zona: 'abajo', s: ['bisagra', 'sentadilla', 'femoral', 'core', 'cuadriceps', 'pantorrilla', 'gluteo', 'core'] },
   gluteosAbdomen: { n: 'Glúteos y abdomen', zona: 'abajo', s: ['bisagra', 'gluteo', 'core', 'zancada', 'femoral', 'pantorrilla', 'core', 'gluteo'] },
-  pechoTriceps: { n: 'Pecho y tríceps', zona: 'arriba', s: ['empujeH', 'empujeH', 'triceps', 'apertura', 'lateral', 'triceps', 'core'] },
-  espaldaBiceps: { n: 'Espalda y bíceps', zona: 'arriba', s: ['jalonV', 'jalonH', 'biceps', 'jalonH', 'posterior', 'biceps', 'core'] },
+  pechoTriceps: { n: 'Pecho, hombros y tríceps', zona: 'arriba', s: ['empujeH', 'empujeH', 'lateral', 'triceps', 'apertura', 'empujeV', 'triceps'] },
+  hombrosPecho: { n: 'Hombros, pecho y tríceps', zona: 'arriba', s: ['empujeV', 'empujeH', 'lateral', 'apertura', 'triceps', 'empujeH', 'triceps'] },
+  espaldaBiceps: { n: 'Espalda y bíceps', zona: 'arriba', s: ['jalonV', 'jalonH', 'posterior', 'biceps', 'jalonH', 'biceps'] },
+  espaldaBrazos: { n: 'Espalda, hombro posterior y bíceps', zona: 'arriba', s: ['jalonH', 'jalonV', 'biceps', 'posterior', 'jalonV', 'biceps'] },
+  hombrosBrazos: { n: 'Hombros y brazos', zona: 'arriba', s: ['empujeV', 'jalonV', 'lateral', 'biceps', 'triceps', 'posterior', 'biceps', 'triceps'] },
   gluteos: { n: 'Glúteos y piernas', zona: 'abajo', s: ['gluteo', 'bisagra', 'zancada', 'gluteo', 'femoral', 'core', 'gluteo'] },
-  suave: { n: 'Día suave', suave: true, zona: 'todo', s: ['core', 'posterior', 'gluteo', 'core', 'pantorrilla'] },
+  suave: { n: 'Día suave', suave: true, zona: 'todo', s: ['core', 'pantorrilla', 'core'] },
 };
-// Con cuerpo completo, los músculos que mandan ese día (el personaje los pinta de azul)
+// Los músculos que mandan ese día (el personaje los pinta de azul)
 export const MANDA = {
   cuerpo1: ['pecho', 'cuadriceps', 'femoral', 'pantorrillas'],
   cuerpo2: ['espalda', 'alta', 'baja', 'gluteos'],
   cuerpo3: ['hombros', 'biceps', 'triceps', 'antebrazos', 'cuadriceps'],
+  espaldaBiceps: ['espalda', 'alta', 'biceps', 'antebrazos'], espaldaBrazos: ['espalda', 'alta', 'biceps', 'antebrazos'], // el hombro de atrás ayuda; no es el del día de empuje
 };
-const CUERPO = ['cuerpo1', 'cuerpo2', 'cuerpo3'], SEIS = ['pechoTriceps', 'espaldaBiceps', 'piernas', 'hombrosBrazos', 'gluteosAbdomen', 'pechoEspalda'];
+const CUERPO = ['cuerpo1', 'cuerpo2', 'cuerpo3'], MITADES = ['pechoEspalda', 'piernas', 'torsoBrazos', 'gluteosAbdomen'];
+const SEIS = ['pechoTriceps', 'espaldaBiceps', 'piernas', 'hombrosPecho', 'espaldaBrazos', 'gluteosAbdomen'];
 const REPARTO = {
   1: CUERPO, 2: CUERPO, 3: CUERPO,
-  4: ['pechoEspalda', 'piernas', 'torsoBrazos', 'gluteosAbdomen'], // dos días de torso y dos de piernas: todo dos veces por semana
-  5: ['pechoTriceps', 'piernas', 'espaldaBiceps', 'gluteosAbdomen', 'hombrosBrazos'],
+  4: MITADES, // dos días de torso y dos de piernas: todo dos veces por semana
+  5: ['pechoEspalda', 'piernas', 'pechoTriceps', 'espaldaBiceps', 'gluteosAbdomen'], // cada músculo dos veces
   6: SEIS, 7: [...SEIS, 'suave'], // siete días fuertes seguidos no dejan recuperarse: el último es suave
 };
-// Con 5 días o más, quien prioriza glúteos los trabaja tres veces por semana, nunca dos días seguidos
-const GLU = ['gluteos', 'pechoEspalda', 'piernas', 'hombrosBrazos', 'gluteosAbdomen'];
-const REPARTO_GLUTEOS = { 5: GLU, 6: [...GLU, 'espaldaBiceps'], 7: [...GLU, 'espaldaBiceps', 'suave'] };
+// Con 5 días o más, quien prioriza glúteos los trabaja un día sí y uno no. Con 5 días la rueda de seis sigue la semana siguiente
+const GLU = ['gluteos', 'pechoEspalda', 'piernas', 'hombrosBrazos', 'gluteosAbdomen', 'espaldaBiceps'];
+const REPARTO_GLUTEOS = { 5: GLU, 6: GLU, 7: [...GLU, 'suave'] };
+// Qué parte del cuerpo carga cada patrón. El abdomen y las pantorrillas se recuperan rápido y no cuentan
+const PARTE = {
+  empujeH: 'pecho', apertura: 'pecho', empujeV: 'hombros', lateral: 'hombros', posterior: 'posterior', jalonH: 'espalda', jalonV: 'espalda', biceps: 'biceps', triceps: 'triceps',
+  sentadilla: 'piernas', zancada: 'piernas', cuadriceps: 'piernas', femoral: 'piernas', bisagra: 'piernas', gluteo: 'piernas', aductor: 'piernas',
+};
+const partesDe = l => new Set(l.map(s => PARTE[s]).filter(Boolean));
+function vecinos(reparto, clave) { // lo que ya se trabaja en la rutina anterior y en la siguiente
+  const i = reparto.indexOf(clave), n = reparto.length;
+  return SESIONES[clave].todo || n < 2 ? new Set() : partesDe([reparto[(i + n - 1) % n], reparto[(i + 1) % n]].flatMap(c => SESIONES[c].s));
+}
 const PRINCIPAL = new Set(['sentadilla', 'bisagra', 'empujeH', 'empujeV', 'jalonH', 'jalonV', 'zancada']);
 const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
   femoral: ['bisagra', 'gluteo'], cuadriceps: ['sentadilla', 'zancada'], apertura: ['empujeH'], lateral: ['empujeV'],
@@ -87,8 +103,8 @@ const RESPALDO = { // si no hay equipo para un patrón, cuál lo reemplaza
   sentadilla: ['gluteo'], zancada: ['gluteo'], aductor: ['zancada'], triceps: ['empujeH'], empujeH: ['empujeV'], jalonH: ['jalonV'], biceps: ['jalonH'],
 };
 const COMPLEMENTO = {
-  arriba: ['core', 'posterior', 'biceps', 'triceps', 'jalonV', 'gluteo'],
-  abajo: ['core', 'pantorrilla', 'gluteo', 'aductor', 'femoral', 'posterior'],
+  arriba: ['posterior', 'lateral', 'biceps', 'triceps', 'apertura', 'jalonV', 'core'],
+  abajo: ['pantorrilla', 'core', 'femoral', 'cuadriceps', 'gluteo', 'aductor'],
   todo: ['femoral', 'pantorrilla', 'posterior', 'gluteo', 'biceps', 'triceps', 'core'],
 };
 const NOMBRE_PATRON = {
@@ -175,7 +191,7 @@ export function dosis(e, perfil, descarga = false) {
       break;
     case 'grasa': sets = 3; rep = fuerte ? [10, 12] : [12, 15]; desc = fuerte ? 60 : 45; break;
     case 'salud': sets = n === 1 ? 2 : 3; rep = [10, 12]; desc = 60; break;
-    default: sets = fuerte && n > 1 ? 4 : 3; rep = fuerte ? [8, 12] : [10, 15]; desc = fuerte ? 90 : 60;
+    default: sets = fuerte && n > 1 ? 4 : 3; rep = fuerte ? [8, 12] : [10, 15]; desc = fuerte ? 90 : 75; // menos de 60 s entre series rinde un poco menos para el músculo
   }
   if (!cargable && fuerte) rep = [8, 15];
   if (['pantorrilla', 'gluteo'].includes(e.slot) && !e.eq.includes('barra')) rep = [12, 20];
@@ -195,9 +211,22 @@ export function segundosDe(it) {
 export const minutosDe = items => Math.round(items.reduce((a, it) => a + segundosDe(it), 0) / 60);
 
 /* ---------- sesión del día ---------- */
+const haySeguidos = dias => dias.some(d => dias.includes((d + 1) % 7)); // el sábado y el domingo también son vecinos
 export function repartoDe(perfil) {
-  const n = Math.max(1, (perfil.dias || [1, 3, 5]).length);
-  return (perfil.enfoque === 'gluteos' && REPARTO_GLUTEOS[n]) || REPARTO[n];
+  const dias = perfil.dias || [1, 3, 5], n = Math.max(1, dias.length), hombre = perfil.genero === 'hombre';
+  let r = (perfil.enfoque === 'gluteos' && REPARTO_GLUTEOS[n]) || REPARTO[n];
+  // Cuerpo completo solo sirve si hay descanso entre medio. Si no, un día arriba y uno abajo. En hombres, también con 3 días
+  // separados: caben más series por músculo en cada sesión y el pecho no sale en dos entrenamientos seguidos.
+  if (r === CUERPO && n > 1 && (haySeguidos(dias) || (hombre && n === 3))) r = MITADES;
+  return hombre && perfil.enfoque !== 'gluteos' ? r.map(c => c === 'gluteosAbdomen' ? 'piernasB' : c) : r;
+}
+// Al cambiar de plan (o tras una actualización) la fila puede quedar en algo que se acaba de entrenar: avanza hasta la primera rutina que no lo repita
+export function alinear(perfil, indice, historial, ahora = Date.now()) {
+  const reparto = repartoDe(perfil), u = [...historial].reverse().find(h => !h.rapida && h.items?.length);
+  if (!u || ahora - u.fecha > 2.5 * 864e5 || SESIONES[reparto[0]].todo) return indice;
+  const hecho = partesDe(u.items.filter(i => i.logs?.length).map(i => POR_ID[i.id]?.slot)), choques = k => [...partesDe(SESIONES[reparto[(indice + k) % reparto.length]].s)].filter(x => hecho.has(x)).length;
+  let mejor = 0; for (let k = 1; k < reparto.length; k++) if (choques(k) < choques(mejor)) mejor = k;
+  return indice + mejor;
 }
 // Orden de patrones del día: los de la zona elegida entran temprano, después de los primeros principales
 export function patronesDe(clave, perfil, corto = false) {
@@ -206,6 +235,7 @@ export function patronesDe(clave, perfil, corto = false) {
   let extra = en?.[clave] ?? en?.[zona] ?? [];
   if (muchos && ajena) extra = [];                                  // ya se trabaja lo suficiente en sus propios días
   if (muchos && perfil.enfoque === 'abdomen') extra = extra.slice(0, 1);
+  const cerca = vecinos(repartoDe(perfil), clave); extra = extra.filter(x => !cerca.has(PARTE[x]));
   const desde = !corto && (perfil.enfoque === 'abdomen' || ajena) ? 3 : 2;
   extra.forEach((x, i) => {
     const pos = desde + i * 2, j = l.indexOf(x, pos);
@@ -230,7 +260,7 @@ const itemMov = (e, tipo) => ({ id: e.id, tipo, sets: 1, rep: null, seg: e.seg, 
 const vueltas = new Map();
 export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.now() }) {
   const reparto = repartoDe(perfil), pos = indice % reparto.length, x = { lugar, minutos, vuelta: Math.floor(indice / reparto.length), descarga: esDescarga(perfil, ahora), bloque: Math.floor(semanaDelPlan(perfil, ahora) / 6) };
-  const k = JSON.stringify([x, perfil.objetivo, perfil.nivel, reparto, perfil.enfoque, perfil.dias?.length, perfil.equipo, perfil.molestias, perfil.vetados, perfil.cambios]);
+  const k = JSON.stringify([x, perfil.objetivo, perfil.nivel, reparto, perfil.enfoque, perfil.genero, perfil.dias?.length, perfil.equipo, perfil.molestias, perfil.vetados, perfil.cambios]);
   if (!vueltas.has(k)) {
     if (vueltas.size > 11) vueltas.delete(vueltas.keys().next().value);
     // Los dos primeros ejercicios de cada día son los principales: se mantienen 6 semanas para poder subir de peso
@@ -261,6 +291,9 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   let total = fijos;
   // Un ejercicio de abdomen por día basta (dos en el día de glúteos y abdomen, o si es la zona elegida)
   const maxCore = ses.suave || clave === 'gluteosAbdomen' || perfil.enfoque === 'abdomen' ? 2 : 1;
+  // Series directas por músculo en una sesión: pasado cierto punto, las que sobran cansan más de lo que construyen
+  const cupo = {}, grupo = s => PARTE[s] === 'piernas' ? s : PARTE[s] || s, tope1 = s => ({ biceps: 6, triceps: 6, hombros: perfil.nivel === 1 ? 6 : 8, posterior: perfil.nivel === 1 ? 3 : 4 })[grupo(s)] ?? (perfil.nivel === 1 ? 8 : 10) + (foco.has(s) && (perfil.dias || []).length < 6 ? 2 : 0), libre = s => tope1(s) - (cupo[grupo(s)] || 0);
+  const cerca = vecinos(reparto, clave);
   const agregar = (slot, estricto) => {
     if (slot === 'core' && (visto.core || 0) >= maxCore) return;
     const n = visto[slot] = (visto[slot] || 0) + 1, fijo = puestos < 2 && !estricto ? principales[pos][puestos] : null; puestos++;
@@ -270,12 +303,16 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
     const e = preferido(original, perfil, lugar, usados), it = { id: e.id, tipo: 'fuerza', slot, de: original.id, ...dosis(e, perfil, descarga) };
     if (ses.suave) it.sets = Math.min(it.sets, 2);
     if (corto && it.sets > 2) it.sets = fuerza.length < 1 ? 3 : 2;
+    // Con 45 minutos o menos, 4 series solo en los dos principales: así alcanza el tiempo para los demás músculos
+    if (perfil.objetivo === 'musculo' && minutos <= 45 && fuerza.length >= 2) it.sets = Math.min(it.sets, 3);
+    const cabe = libre(original.slot); if (fuerza.length >= 3 && cabe < 2) return;
+    if (fuerza.length >= 3) it.sets = Math.min(it.sets, cabe);
     let s = segundosDe(it);
     if (total + s > tope + 90 && (estricto || fuerza.length >= 3)) { // prueba con una serie menos antes de descartarlo
       if (it.sets > 2) { it.sets--; s = segundosDe(it); }
       if (total + s > tope + 90) return;
     }
-    total += s; usados.push(e.id); fuerza.push(it); if (original !== fijo) usos[original.id] = (usos[original.id] || 0) + 1;
+    total += s; usados.push(e.id); fuerza.push(it); cupo[grupo(original.slot)] = (cupo[grupo(original.slot)] || 0) + it.sets; if (original !== fijo) usos[original.id] = (usos[original.id] || 0) + 1;
   };
   for (const slot of lista) if (fuerza.length < 8) agregar(slot);
   // Los tres primeros entran siempre: si la sesión se pasó, recorta series empezando por el último
@@ -286,11 +323,11 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   while (total > tope + 240 && fuerza.length > 2) total -= segundosDe(fuerza.pop());
   // Si sobra tiempo: una serie más en los principales y luego ejercicios de complemento
   if (!descarga && !ses.suave) for (const it of [...fuerza].sort((a, b) => foco.has(b.slot) - foco.has(a.slot))) { // la zona elegida va primero
-    if (!(PRINCIPAL.has(it.slot) || (masSeries && foco.has(it.slot))) || it.sets >= 4 + (perfil.nivel > 1 && PRINCIPAL.has(it.slot))) continue;
+    if (!(PRINCIPAL.has(it.slot) || (masSeries && foco.has(it.slot))) || it.sets >= 4 + (perfil.nivel > 1 && PRINCIPAL.has(it.slot)) || libre(it.slot) < 1) continue;
     const mas = segundosDe({ ...it, sets: it.sets + 1 }) - segundosDe(it);
-    if (total + mas <= tope - 60) { it.sets++; total += mas; }
+    if (total + mas <= tope - 60) { it.sets++; total += mas; cupo[grupo(it.slot)] = (cupo[grupo(it.slot)] || 0) + 1; }
   }
-  for (const slot of [...(perfil.enfoque === 'abdomen' ? [] : foco), ...COMPLEMENTO[ses.zona]]) if (!ses.suave && tope - total > 300 && fuerza.length < 9) agregar(slot, true);
+  for (const slot of [...(perfil.enfoque === 'abdomen' ? [] : foco), ...COMPLEMENTO[ses.zona]]) if (!ses.suave && tope - total > 300 && fuerza.length < 9 && !cerca.has(PARTE[slot])) agregar(slot, true);
   return { clave, nombre: ses.n, todo: !!ses.todo, suave: !!ses.suave, lugar, minutos, descarga, items: [...cal, ...fuerza, ...(cardio ? [cardio] : []), ...est] };
 }
 
@@ -303,6 +340,16 @@ export function agenda(dias, indice, { hecho = false, ahora = Date.now() } = {})
     const toca = dias.includes(f.getDay());
     return { t: f.getTime(), d: f.getDay(), toca, indice: toca ? n++ : null };
   });
+}
+
+// Qué días y con cuántas series directas trabaja cada parte. sesiones = [{ d, items }]
+export function frecuencia(sesiones) {
+  const r = Object.fromEntries(['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'piernas'].map(k => [k, { dias: [], series: 0 }]));
+  for (const { d, items } of sesiones) for (const it of items) {
+    const x = it.tipo === 'fuerza' && r[PARTE[POR_ID[it.id].slot]]; if (!x) continue;
+    x.series += it.sets; if (!x.dias.includes(d)) x.dias.push(d);
+  }
+  return r;
 }
 
 /* ---------- sesiones rápidas ---------- */
@@ -414,6 +461,13 @@ export function racha(historial, meta, ahora = Date.now()) {
   let n = ok(lunes(ahora)) ? 1 : 0, k = semanaPrevia(ahora);
   while (ok(k)) { n++; k = semanaPrevia(k); }
   return n;
+}
+// Cuánto cambia el peso corporal por semana, en % del peso. Usa la recta de las últimas 5 semanas porque un solo día engaña (agua, sal, comida)
+export function ritmoPeso(pesos, ahora = Date.now()) {
+  const l = pesos.filter(p => ahora - p.t < 35 * 864e5 && p.kg > 0).sort((a, b) => a.t - b.t);
+  if (l.length < 3 || l.at(-1).t - l[0].t < 13 * 864e5) return null;
+  const x = l.map(p => (p.t - l[0].t) / 6048e5), mx = x.reduce((a, b) => a + b) / l.length, my = l.reduce((a, p) => a + p.kg, 0) / l.length;
+  return x.reduce((a, v, i) => a + (v - mx) * (l[i].kg - my), 0) / x.reduce((a, v) => a + (v - mx) ** 2, 0) / my * 100;
 }
 /* ---------- cuánto trabajó cada músculo ---------- */
 // m: músculos que se pintan en el personaje. v: desde dónde se ven (90 de frente, -90 por detrás). chico: pide la mitad de series

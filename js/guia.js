@@ -1,6 +1,36 @@
 // Lo que tu instructor quiere que sepas. Textos cortos, guardados en el celular.
 // {proteina} y {agua} se calculan con tu peso si lo registraste.
 export const TEMAS = [
+  { t: 'Ganar masa muscular', id: 'masa', l: [
+    { id: 'musculo', q: '¿Cómo gano músculo?', r: [
+      'Cuatro cosas, en este orden: cumplir tus días, subir de a poco el peso o las repeticiones, comer suficiente y dormir. Todo lo demás suma muy poco.',
+      'La app se ocupa de la primera parte: cada músculo grande trabaja cerca de dos veces por semana y nunca dos días seguidos.',
+      'Los cambios visibles toman de 8 a 12 semanas. La fuerza mejora mucho antes: mírala en Progreso.'] },
+    { id: 'masa-esfuerzo', q: '¿Qué tan duro debo entrenar?', r: [
+      'Para ganar músculo las series deben terminar cerca del límite: cuando sientas que solo podrías hacer 1 o 2 repeticiones más con buena técnica. Si te sobran 5, esa serie casi no cuenta.',
+      'No hace falta llegar siempre al fallo. Déjalo para la última serie de máquinas y ejercicios pequeños, nunca en sentadilla, peso muerto o press con barra sin alguien que te cuide.',
+      'Si recién empiezas, deja 2 o 3 repeticiones de reserva las primeras semanas, mientras aprendes.'] },
+    { id: 'masa-volumen', q: '¿Cuántas series por músculo?', r: [
+      'Alrededor de 10 series por semana para cada músculo ya da muy buenos resultados. Con más experiencia puedes llegar a unas 20.',
+      'Hacer 15 series de pecho en un solo día no es mejor: las últimas salen flojas. Por eso las reparto en la semana y pongo un tope por sesión.',
+      'En Progreso ves cuántas series lleva cada músculo esta semana.'] },
+    { id: 'masa-comer', q: '¿Cuánto debo comer para subir?', r: [
+      'Come un poco más de lo que gastas, entre 10 y 20 % más. Para la mayoría son unas 250 a 400 calorías extra al día: por ejemplo, un vaso de leche, un plátano y un puñado de maní.',
+      '{ritmo}',
+      'Subir más rápido no da más músculo, solo más grasa. Si tienes bastante grasa de sobra, no necesitas comer de más: con proteína y pesas puedes ganar músculo comiendo normal.'] },
+    { id: 'masa-dia', q: '¿Cómo reparto la comida en el día?', r: [
+      '{comidas}',
+      'Ejemplo sencillo. Desayuno: 3 huevos, pan y leche. Almuerzo: arroz, menestra y pollo o pescado. Media tarde: yogur con avena y plátano. Cena: papa o camote, carne o atún y verduras.',
+      'No le tengas miedo al arroz, la papa, la avena o los fideos: los carbohidratos son la energía para entrenar fuerte.'] },
+    { id: 'masa-progreso', q: '¿Cómo sé si voy bien?', r: [
+      'Tres señales: tus pesos o repeticiones suben mes a mes, tu peso corporal sube despacio y la cintura casi no cambia.',
+      'Pésate 2 o 3 veces por semana, en la mañana, y anótalo en Progreso. Con dos semanas de registros te digo si comes de más o de menos.',
+      'Tómate una foto cada 4 semanas, con la misma luz. En el espejo de todos los días no se nota.'] },
+    { id: 'masa-errores', q: 'Errores que frenan la masa muscular', r: [
+      'Cambiar de rutina cada semana. Necesitas repetir los ejercicios principales para poder subirles el peso; por eso los mantengo 6 semanas.',
+      'Entrenar solo pecho y bíceps. Las piernas y la espalda son los músculos más grandes: sin ellos no subes de verdad.',
+      'Levantar con impulso, descansar 30 segundos por apuro, dormir 5 horas o saltarse comidas.'] },
+  ]},
   { t: 'Empezar', l: [
     { id: 'empezar', q: '¿Cómo empiezo si nunca he entrenado?', r: [
       'Empieza con 2 o 3 días por semana de cuerpo completo. Es suficiente para progresar durante meses.',
@@ -15,7 +45,8 @@ export const TEMAS = [
       'Cuando un ejercicio sea fácil, hazlo más lento, pausa abajo, usa una sola pierna o carga una mochila.',
       'Lo más difícil de entrenar sin equipo es la espalda. Si vas a comprar una sola cosa, que sea una barra de puerta o una banda elástica.'] },
     { id: 'mi-rutina', q: '¿Cómo armo tu rutina?', r: [
-      'Cada músculo grande trabaja unas 2 veces por semana: de 9 a 15 series semanales al empezar y hasta unas 20 cuando ya tienes base. Con 1 a 3 días hago cuerpo completo; con 4, dos días de torso y dos de piernas; con 5 o más, cada día tiene su parte.',
+      'Cada músculo grande trabaja unas 2 veces por semana: de 9 a 15 series semanales al empezar y hasta unas 20 cuando ya tienes base. Con 1 a 3 días separados hago cuerpo completo. Si eliges días seguidos, o eres hombre y entrenas 3 días, alterno parte de arriba y piernas. Con 4, dos días de torso y dos de piernas; con 5 o más, cada día tiene su parte.',
+      'Ningún músculo grande toca dos días seguidos: después de trabajarlo necesita cerca de 48 horas. Si faltas un día, la fila avanza y la regla se mantiene.',
       'En el gym uso primero las máquinas que vi en tus fotos; en la lista de ejercicios dicen "en tu gym". Los dos primeros ejercicios de cada día se mantienen 6 semanas para que puedas subirles el peso. Los demás van cambiando.',
       'Los resultados vienen de subir de a poco: cuando completas todas las repeticiones, la próxima vez te pido más peso. Desde el nivel "Ya tengo base", cada 6 semanas hay una semana suave para recuperarte. Duerme de 7 a 9 horas y come suficiente proteína.'] },
     { id: 'frecuencia', q: '¿Cuántos días debo entrenar?', r: [
@@ -41,7 +72,7 @@ export const TEMAS = [
       'Con barra, haz 2 o 3 series livianas antes de tu peso de trabajo. Por ejemplo: barra sola, la mitad del peso y después tres cuartos.',
       'Los estiramientos largos y quietos van al final, no al comienzo.'] },
     { id: 'descanso-series', q: '¿Cuánto descanso entre series?', r: [
-      'De 2 a 3 minutos en ejercicios pesados, cerca de 90 segundos para músculo y de 45 a 60 en ejercicios pequeños.',
+      'De 2 a 3 minutos en ejercicios pesados, cerca de 90 segundos en los grandes para ganar músculo y unos 75 en los pequeños. Con menos de 60 rindes peor en la siguiente serie.',
       'Descansar más no es flojera: te permite hacer mejor la siguiente serie. Si el tiempo termina y sigues agitado, añade 15 segundos.'] },
   ]},
   { t: 'Comida y descanso', l: [
@@ -55,10 +86,6 @@ export const TEMAS = [
       'Un ritmo sano es bajar entre 0.5 y 1 % de tu peso por semana. Más rápido suele costar músculo y termina en rebote.',
       'Empieza por lo simple: medio plato de verduras, proteína en cada comida, agua en vez de gaseosa y caminar más cada día.',
       'No se puede bajar grasa solo del abdomen haciendo abdominales. El cuerpo decide de dónde la saca.'] },
-    { id: 'musculo', q: '¿Cómo gano músculo?', r: [
-      'Tres cosas: entrenar cada vez un poco más fuerte, comer suficiente proteína y dormir.',
-      'Si estás delgado, necesitas comer un poco más de lo que gastas. Busca subir entre 0.25 y 0.5 % de tu peso por semana.',
-      'Los cambios visibles toman de 8 a 12 semanas. La fuerza mejora mucho antes: mírala en Progreso.'] },
     { id: 'antes-despues', q: '¿Qué como antes y después?', r: [
       'Antes: una comida normal 2 o 3 horas antes, o algo ligero como un plátano 30 a 60 minutos antes.',
       'Después: tu siguiente comida con proteína y carbohidrato. No hay apuro de 30 minutos, lo que cuenta es todo el día.',
@@ -67,7 +94,7 @@ export const TEMAS = [
       '{agua}',
       'La mejor guía es el color de la orina: amarillo claro está bien, oscuro significa que te falta.'] },
     { id: 'dormir', q: '¿Importa tanto dormir?', r: [
-      'Mucho. El músculo se repara cuando descansas. Apunta a 7 a 9 horas.',
+      'Mucho. El músculo se repara cuando descansas. Apunta a 7 a 9 horas. En un estudio, una sola noche sin dormir bajó 18 % la formación de músculo.',
       'Si dormiste mal, entrena igual pero baja un poco el peso o haz una serie menos.'] },
     { id: 'suplementos', q: '¿Necesito suplementos?', r: [
       'No para progresar. La comida va primero.',
@@ -123,6 +150,28 @@ export const TEMAS = [
 ];
 export const ARTICULOS = TEMAS.flatMap(t => t.l.map(a => ({ ...a, tema: t.t })));
 
+// Uno por día en la pantalla Hoy, para quien busca ganar músculo
+export const CONSEJOS_MASA = [
+  'Termina cada serie cerca del límite, cuando solo te queden de 1 a 3 repeticiones buenas. Ahí es donde crece el músculo.',
+  'Una repetición más que la semana pasada ya es progreso. Anótala.',
+  'Baja el peso en 2 o 3 segundos. No lo dejes caer.',
+  'Mete proteína en el desayuno: huevos, leche o yogur. Es la comida donde más se olvida.',
+  'Hoy acuéstate media hora antes. Dormir bien es parte del entrenamiento.',
+  'Haz el recorrido completo. Medias repeticiones con mucho peso dan menos músculo.',
+  'No te saltes las piernas. Son los músculos más grandes del cuerpo.',
+  'Si no subes de peso en dos semanas, agrega un vaso de leche y un plátano al día.',
+  'Descansa el tiempo que marca el reloj. Apurarte hace peor la siguiente serie.',
+  'Los días de descanso también construyen músculo. Camina, come bien y duerme.',
+  'Come carbohidratos antes de entrenar: arroz, avena, pan o plátano. Vas a rendir más.',
+  'La técnica primero, el peso después. Si tienes que balancearte, baja un poco la carga.',
+  'Pésate en la mañana, 2 o 3 veces por semana, y mira la tendencia.',
+  'En los jalones, piensa en llevar los codos atrás, no en jalar con las manos.',
+];
+export const CONSEJOS_SERIE = [ // entre series
+  '¿Te sobraron más de 3 repeticiones? Sube un poco el peso en la próxima.',
+  'Que las últimas 2 repeticiones cuesten, pero salgan bien.',
+  'Piensa en el músculo que trabajas, no en mover el peso.',
+];
 export const CONSEJOS = [
   'Suelta los hombros y respira por la nariz.',
   'Toma un sorbo de agua.',

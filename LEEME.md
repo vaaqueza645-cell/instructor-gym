@@ -19,3 +19,11 @@ Comandos: `npm start` (abrir en http://localhost:4173), `npm test` (pruebas), `n
 ## Animaciones en todos los celulares
 
 Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activado "Quitar animaciones" (Android) o "Reducir movimiento" (iPhone): el movimiento es la explicación. Con esa opción solo el giro de cámara es instantáneo. Si un dibujo 3D falla, los demás siguen; si falla muchas veces, la app vuelve al dibujo plano.
+
+## Cómo se reparten los días
+
+- Los repartos (`REPARTO` en `js/instructor.js`) son ruedas: ningún músculo grande está en dos rutinas vecinas, tampoco entre la última y la primera. Por eso nunca toca lo mismo dos días seguidos, empiece donde empiece la fila. Una prueba lo revisa en las 127 combinaciones de días.
+- Cuerpo completo solo con días separados. Con días seguidos, o en hombres con 3 días, se alterna parte de arriba y piernas.
+- Lo que agrega la zona elegida o el relleno de tiempo respeta a los vecinos (`vecinos`) y un tope de series por músculo y sesión.
+- `alinear` mueve la fila si cambió el plan o si una sesión quedó a medias, para no repetir lo de ayer.
+- Bases: unas 10 series por músculo y semana (ACSM 2026), 1.6 a 2.2 g/kg de proteína y subir 0.25 a 0.5 % del peso por semana (Iraki 2019), descansos de más de 60 s (Singer 2024), series cerca del fallo (Robinson 2024).
