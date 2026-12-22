@@ -60,6 +60,8 @@ export const TEMAS = [
       'En ejercicios largos, como la plancha, respira normal. No aguantes el aire.',
       'Si tienes presión alta, evita aguantar la respiración en cualquier esfuerzo.'] },
     { id: 'peso', q: '¿Cuánto peso debo usar?', r: [
+      'Para empezar, la app lo calcula con tu altura, tu peso, tu género y tu experiencia. Es un punto de partida: cada cuerpo y cada máquina son distintos.',
+      'Antes de la primera serie, haz unas 8 repeticiones con la mitad del peso. Si se mueve fácil y sin dolor, usa el peso sugerido.',
       'El correcto es el que te deja llegar al rango de repeticiones con buena técnica y con 1 a 3 repeticiones de reserva.',
       'Si haces muchas más de las indicadas, está liviano. Si no llegas al mínimo, está pesado.',
       'Califica cada ejercicio al terminarlo. Con eso decido si la próxima vez subimos, mantenemos o bajamos.'] },

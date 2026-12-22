@@ -28,3 +28,11 @@ Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activad
 - `alinear` mueve la fila si cambió el plan o si una sesión quedó a medias, para no repetir lo de ayer.
 - Bases: unas 10 series por músculo y semana (ACSM 2026), 1.6 a 2.2 g/kg de proteína y subir 0.25 a 0.5 % del peso por semana (Iraki 2019), descansos de más de 60 s (Singer 2024), series cerca del fallo (Robinson 2024).
 - Al tocar un día pasado (`verDia`) se ve lo entrenado: personaje pintado (`cuerpoDe`) y cada ejercicio con peso y repeticiones (`htmlHecho`). El historial de Progreso usa lo mismo (`verSesion`).
+
+## Peso para empezar
+
+- Se pide altura y peso al crear el perfil (o en Hoy y Perfil, si ya existía). `pesoCalculado` en `js/instructor.js` = fuerza de referencia del ejercicio (`FUERZA`) × peso corporal útil, a las repeticiones del plan, con 3 de reserva y 10 % menos por prudencia.
+- La altura solo limita: lo que pasa de lo habitual para esa altura suma una parte (`pesoUtil`). Con historial, siempre manda lo registrado.
+- `ajustar` corrige el peso entre series; la primera vez el cambio puede ser mayor, hasta 30 %.
+- `asistida`: dominadas y fondos en máquina usan peso de ayuda. Avanzar es quitar peso, y no cuentan como kilos movidos.
+- Fuentes: método de peso corporal por factor (Baechle y Earle, Weight Training) y tablas de Strength Level. `FUERZA` incluye estimaciones propias donde no hay tabla.

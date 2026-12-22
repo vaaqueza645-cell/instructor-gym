@@ -436,7 +436,7 @@ E('caminata-granjero', 'Caminata del granjero', 'core', 'core', ['mancuernas'], 
 
 E('rodillas-silla', 'Elevación de rodillas en silla', 'core', 'core', ['maquina'], 1, 'rodillasSilla', ['Abdomen bajo'],
   ['Apoya los antebrazos y pega la espalda al respaldo.', 'Sube las rodillas hacia el pecho.', 'Baja lento sin balancearte.'],
-  ['Balancear las piernas', 'Despegar la espalda'], 'Más fácil que colgado porque los brazos descansan.', { alias: 'silla romana captain chair' });
+  ['Balancear las piernas', 'Despegar la espalda'], 'Más fácil que colgado porque los brazos descansan.', { carga: 'corporal', alias: 'silla romana captain chair' });
 
 /* ---------- CARDIO ---------- */
 E('jacks', 'Saltos de tijera', 'cardio', 'cardio', [], 1, 'jack', ['Todo el cuerpo'],
@@ -508,6 +508,9 @@ export const POR_ID = Object.fromEntries(L.map(e => [e.id, e]));
 // Ejercicios que usan una sola pesa. En los demás con mancuernas se anota el peso de cada una.
 const UNA = ['sent-goblet', 'sent-kettle', 'hip-thrust-m', 'pm-kettle', 'swing', 'remo-manc', 'ext-triceps'];
 export const pesas = e => tipoCarga(e) === 'mancuernas' && !UNA.includes(e.id) ? 2 : 1;
+
+// Máquinas donde el peso AYUDA: progresar es usar menos
+export const asistida = e => e.id === 'dominadas-asistida' || e.id === 'fondos-asistidos';
 
 // Cómo se mide la carga de cada ejercicio
 export function tipoCarga(e) {

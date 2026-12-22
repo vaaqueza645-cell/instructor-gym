@@ -1,6 +1,6 @@
 // El instructor: arma la rutina, decide series, repeticiones, descansos y cuándo subir el peso.
 // Es lógica pura (sin pantalla ni internet) para poder probarla por separado.
-import { EJERCICIOS, POR_ID, EQUIPO_CASA, tipoCarga } from './ejercicios.js';
+import { EJERCICIOS, POR_ID, EQUIPO_CASA, tipoCarga, asistida } from './ejercicios.js';
 import { pintados } from './figura.js';
 
 const EQ_GYM = ['mancuernas', 'banda', 'barraDom', 'kettlebell', 'banco', 'barra', 'rack', 'polea', 'maquina', 'cardioMaq'];
@@ -384,8 +384,49 @@ const INICIAL = {
   hombre: { mancuernas: { pierna: [8, 14], grande: [6, 12], aislado: [4, 7] }, maquina: { pierna: [25, 40], grande: [15, 30], aislado: [10, 15] }, mochila: { pierna: [5, 8], grande: [3, 6], aislado: [2, 4] } },
 };
 const esPierna = e => e.g === 'piernas';
-export function pesoInicial(e, perfil) {
+// Lo que levanta una vez una persona de referencia (hombre de 75 kg, mujer de 60 kg), por nivel: [empieza, con base, avanzado].
+// Los tres primeros números son de hombre y los otros de mujer. En mancuernas es cada una. Redondeado de las tablas de Strength Level;
+// donde no hay tabla (mochila, pesa rusa y algunas máquinas) es una estimación prudente a partir del ejercicio más parecido.
+const FUERZA = {
+  prensa: [100, 151, 216, 49, 87, 140], hack: [58, 95, 144, 24, 50, 87], 'prensa-sentado': [71, 113, 167, 39, 68, 107],
+  'sent-goblet': [14, 25, 40, 10, 17, 26], 'sent-kettle': [14, 25, 40, 10, 17, 26], 'sent-mochila': [9, 14, 22, 6, 11, 16], 'sent-barra': [69, 94, 124, 32, 49, 72], 'sent-frontal': [54, 74, 98, 31, 44, 60],
+  'hip-thrust': [50, 88, 139, 35, 63, 100], 'hip-thrust-m': [18, 30, 44, 14, 24, 34], 'hip-thrust-maq': [45, 80, 125, 32, 57, 90], 'gluteo-maq': [15, 28, 47, 10, 18, 30], abductora: [36, 60, 92, 26, 45, 69], aductora: [39, 65, 99, 22, 40, 64],
+  'rdl-mancuernas': [17, 28, 41, 10, 17, 27], 'rdl-barra': [60, 85, 117, 31, 47, 67], 'peso-muerto': [82, 111, 146, 40, 60, 86], 'pm-kettle': [24, 36, 50, 16, 24, 34], swing: [14, 22, 32, 9, 14, 20], 'ext-espalda-maq': [42, 68, 103, 26, 43, 67],
+  'zancada-manc': [9, 17, 28, 6, 11, 18], 'bulgara-manc': [9, 17, 28, 6, 11, 18], 'ext-cuad': [45, 69, 99, 22, 38, 59], 'curl-fem': [28, 43, 63, 15, 24, 36], 'curl-fem-sentado': [36, 55, 79, 19, 31, 47], 'pantorrilla-manc': [8, 19, 35, 5, 12, 21], 'pantorrilla-maq': [44, 82, 134, 21, 47, 84],
+  'press-banca': [51, 70, 92, 19, 31, 47], 'press-manc': [17, 26, 37, 7, 12, 19], 'press-piso': [13, 21, 32, 7, 11, 17], 'press-inclinado': [15, 23, 33, 6, 11, 17], 'press-maq': [36, 57, 85, 11, 21, 36], 'press-inclinado-barra': [45, 61, 81, 14, 25, 39], 'press-botellas': [6, 10, 14, 3, 6, 9], 'flex-mochila': [5, 10, 16, 3, 7, 11],
+  aperturas: [7, 14, 22, 4, 7, 11], 'cruce-polea': [7, 18, 34, 3, 9, 18], 'peck-deck': [30, 48, 70, 12, 21, 34],
+  'press-hombro-manc': [14, 21, 29, 6, 10, 15], 'press-militar': [32, 44, 59, 15, 22, 31], 'press-hombro-maq': [26, 46, 71, 8, 17, 30], 'elev-lateral': [5, 9, 16, 3, 6, 9], 'elev-lateral-polea': [3, 8, 15, 2, 5, 10], 'elev-lateral-casa': [3, 6, 9, 2, 4, 6], pajaros: [5, 9, 16, 3, 5, 9], 'pajaros-maq': [27, 43, 63, 10, 18, 29], 'face-pull': [14, 27, 44, 10, 19, 32],
+  'remo-manc': [17, 27, 40, 9, 14, 21], 'remo-barra': [44, 61, 83, 18, 29, 43], 'remo-polea': [44, 61, 83, 21, 32, 45], 'remo-maq': [43, 67, 98, 21, 34, 51], 'remo-mochila': [10, 17, 25, 6, 10, 15], 'jalon-pecho': [44, 61, 81, 23, 33, 46], 'jalon-cerrado': [48, 66, 86, 25, 35, 49],
+  'curl-manc': [8, 13, 21, 4, 7, 12], 'curl-martillo': [10, 15, 23, 5, 8, 12], 'curl-barra': [20, 31, 44, 8, 14, 23], 'curl-polea': [18, 31, 49, 7, 15, 24], 'curl-maq': [23, 37, 55, 8, 16, 26], 'curl-mochila': [7, 11, 16, 4, 6, 9],
+  'ext-triceps': [8, 14, 22, 5, 8, 12], 'patada-triceps': [4, 8, 14, 2, 5, 8], 'triceps-polea': [20, 34, 53, 9, 17, 28], 'triceps-maq': [30, 48, 72, 14, 24, 39],
+  pallof: [12, 20, 30, 8, 13, 20], 'crunch-polea': [24, 41, 65, 15, 29, 47],
+  'dominadas-asistida': [44, 61, 81, 23, 33, 46], 'fondos-asistidos': [50, 72, 95, 25, 38, 55], // de su propio cuerpo; lo que falta lo pone la máquina
+};
+// El peso que cuenta para calcular la fuerza. La altura evita pasarse: lo que está por encima de lo habitual para esa altura suma solo una parte.
+export function pesoUtil(perfil) {
+  const { kg, altura } = perfil; if (!(kg > 0)) return 0;
+  const tope = altura > 0 ? 25 * (altura / 100) ** 2 : perfil.genero === 'hombre' ? 79.5 : 63.6;
+  return kg <= tope ? kg : altura > 0 ? tope + (kg - tope) * 0.4 : tope;
+}
+const PASO = { barra: () => 2.5, mancuernas: w => w < 10 ? 1 : 2, maquina: w => w < 20 ? 2.5 : 5, mochila: () => 1 };
+// Peso de trabajo para la primera vez: deja unas 3 repeticiones de reserva y redondea hacia abajo. 0 = no se puede calcular
+export function pesoCalculado(e, perfil, rep = dosis(e, perfil).rep) {
+  const f = FUERZA[e.id], util = pesoUtil(perfil); if (!f || !util) return 0;
+  const n = Math.min(3, Math.max(1, perfil.nivel || 1)) - 1;
+  const uno = (i, ref) => f[i + n] * (util / ref) ** (util > ref ? 0.67 : 1), h = uno(0, 75), m = uno(3, 60);
+  const max = perfil.genero === 'hombre' ? h : perfil.genero === 'mujer' ? m : (h + m) / 2, tipo = tipoCarga(e);
+  const w = max / (1 + ((rep?.[0] || 10) + 3) / 30) * 0.9 * (perfil.alerta ? 0.7 : 1) * (tipo === 'barra' && !n ? 0.85 : 1);
+  if (asistida(e)) return Math.min(red5(perfil.kg * 0.85), Math.max(0, Math.ceil((perfil.kg - w) / 5) * 5));
+  const p = PASO[tipo](w), min = tipo === 'maquina' ? 2.5 : tipo === 'barra' ? perfil.pesoBarra ?? 20 : 1;
+  return Math.max(min, tipo === 'mochila' ? Math.min(15, Math.floor(w)) : Math.floor(w / p + 1e-6) * p);
+}
+const red5 = x => Math.floor(x / 5) * 5;
+// La barra sola ya pesa más de lo que conviene para empezar
+export const barraPesada = (e, perfil, rep) => tipoCarga(e) === 'barra' && pesoUtil(perfil) > 0 && pesoCalculado(e, { ...perfil, pesoBarra: 0 }, rep) < (perfil.pesoBarra ?? 20) - 2.5;
+export function pesoInicial(e, perfil, rep) {
   const tipo = tipoCarga(e), nuevo = perfil.nivel === 1;
+  if (tipo !== 'corporal') { const w = pesoCalculado(e, perfil, rep); if (w || (asistida(e) && pesoUtil(perfil))) return w; }
+  if (asistida(e)) return nuevo ? 40 : 30;
   if (tipo === 'corporal') return 0;
   if (tipo === 'barra') return perfil.pesoBarra ?? 20;
   const t = INICIAL[perfil.genero]?.[tipo];
@@ -401,9 +442,28 @@ export function ultimas(historial, id, n = 3) {
   }
   return out;
 }
-export const mejorSerie = logs => logs.reduce((a, l) => (!a || l.w > a.w || (l.w === a.w && l.r > a.r)) ? l : a, null);
+export const mejorSerie = (logs, menos = false) => logs.reduce((a, l) => (!a || (menos ? l.w < a.w : l.w > a.w) || (l.w === a.w && l.r > a.r)) ? l : a, null);
 // Epley; más de 12 repeticiones deja de ser una estimación confiable
 export const rm1 = (w, r) => !w || !r ? 0 : r === 1 ? w : w * (1 + Math.min(r, 12) / 30);
+
+// Máquinas con ayuda: avanzar es quitar peso
+function sugerirAyuda(it, prev, descarga) {
+  const [min, max] = it.rep, datos = x => { const w = mejorSerie(x.logs, true).w || 0, l = x.logs.filter(q => (q.w || 0) === w); return { w, n: l.length, peor: Math.min(...l.map(q => q.r)) }; };
+  const u = prev[0], { w, n, peor } = datos(u);
+  if (descarga) return { w: w + 5, r: min, msg: 'Semana suave: un poco más de ayuda para recuperarte.' };
+  if (w > 0 && u.esfuerzo !== 'duro' && peor >= min && (u.esfuerzo === 'facil' || (peor >= max && n >= Math.min(u.sets || it.sets, it.sets)))) return { w: Math.max(0, w - 5), r: min, sube: true, msg: 'Vas mejorando. Hoy usamos menos ayuda.' };
+  if (prev.length >= 2 && peor < min && datos(prev[1]).peor < min) return { w: w + 5, r: min, msg: 'Dos sesiones sin llegar al mínimo. Hoy usamos un poco más de ayuda.' };
+  return { w, r: Math.min(max, Math.max(min, peor + 1)), msg: w ? 'Misma ayuda que la última vez: busca una repetición más.' : 'Ya lo haces sin ayuda. Busca una repetición más.' };
+}
+// Durante la primera sesión de un ejercicio, corrige el cálculo con lo que de verdad levantó. null = el peso está bien
+export function ajustar(e, l, rep, p, primera) {
+  if (!l.w && !asistida(e)) return null;
+  const poco = l.r < rep[0] - 1, mucho = l.r > rep[1] + 2; if (!poco && !mucho) return null;
+  let d = p;
+  if (primera && !asistida(e)) { const w = rm1(l.w, l.r) / (1 + (rep[0] + 3) / 30); d = Math.max(p, Math.min(Math.round(Math.abs(w - l.w) / p) * p, Math.floor(l.w * 0.3 / p) * p)); }
+  const w = l.w + (mucho === asistida(e) ? -d : d);
+  return w < 0 || (!w && !asistida(e)) ? null : { w, mucho };
+}
 
 export function sugerir(it, historial, perfil, descarga = false) {
   const e = POR_ID[it.id], tipo = tipoCarga(e), prev = ultimas(historial, it.id, 6).filter(x => !x.descarga);
@@ -422,8 +482,14 @@ export function sugerir(it, historial, perfil, descarga = false) {
   }
   const [min, max] = it.rep;
   if (!prev.length) {
-    return { w: pesoInicial(e, perfil), r: min, msg: tipo === 'barra' ? 'Primera vez: solo la barra. Si te pesa mucho, cámbialo por mancuernas o máquina.' : tipo === 'corporal' ? 'Primera vez: para cuando sientas que podrías hacer 2 o 3 más.' : 'Primera vez: empieza liviano. Termina sintiendo que podías hacer 2 o 3 más.' };
+    const w = pesoInicial(e, perfil, it.rep), medido = pesoUtil(perfil) > 0 && FUERZA[e.id];
+    return { w, r: min, nuevo: true, msg: tipo === 'corporal' ? 'Primera vez: para cuando sientas que podrías hacer 2 o 3 más.'
+      : asistida(e) ? `${medido ? 'Ayuda calculada para tu cuerpo. ' : ''}En esta máquina, más peso es más ayuda: si no llegas a ${min}, súbelo.`
+      : barraPesada(e, perfil, it.rep) ? 'La barra sola ya pesa más de lo que te conviene para empezar. Toca Cambiar y usa mancuernas o máquina.'
+      : medido ? `Peso calculado para tu cuerpo. ${w >= 8 ? 'Prueba antes con la mitad. ' : ''}Si no llegas a ${min} repeticiones, bájalo.`
+      : tipo === 'barra' ? 'Primera vez: solo la barra. Si te pesa mucho, cámbialo por mancuernas o máquina.' : 'Primera vez: empieza liviano. Termina sintiendo que podías hacer 2 o 3 más.' };
   }
+  if (asistida(e)) return sugerirAyuda(it, prev, descarga);
   const u = prev[0], w = mejorSerie(u.logs).w || 0, deEse = u.logs.filter(l => (l.w || 0) === w), peor = Math.min(...deEse.map(l => l.r));
   // Con mancuernas livianas, 2 kg de golpe es demasiado salto para el tren superior
   const salto = tipo === 'mancuernas' && perfil.genero === 'mujer' && !esPierna(e) ? 1 : SALTO[tipo] * (tipo === 'barra' && ['sentadilla', 'bisagra', 'gluteo'].includes(e.slot) ? 2 : 1);
@@ -496,5 +562,6 @@ export const crecimiento = series => 1 - Math.exp(-series / 60);
 export const metaZona = (k, perfil) => (perfil.nivel === 1 ? 6 : 10) / (ZONAS[k].chico ? 2 : 1);
 
 export function serieRM(historial, id) {
+  if (asistida(POR_ID[id])) return []; // ahí el peso es ayuda, no fuerza
   return historial.flatMap(h => h.items.filter(i => i.id === id && i.logs?.length).map(i => ({ t: h.fecha, v: Math.max(...i.logs.map(l => rm1(l.w, l.r))) }))).filter(p => p.v > 0);
 }

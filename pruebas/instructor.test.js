@@ -259,3 +259,41 @@ test('el ritmo del peso corporal se calcula con la tendencia', () => {
   assert.ok(Math.abs(I.ritmoPeso(reg([[21, 70], [14, 70.35], [7, 70.7], [0, 71.05]]), LUN) - 0.5) < 0.01);
   assert.ok(I.ritmoPeso(reg([[21, 72], [10, 71.5], [0, 71]]), LUN) < -0.3); assert.ok(Math.abs(I.ritmoPeso(reg([[300, 60], [21, 70], [10, 70], [0, 70]]), LUN)) < 1e-9, 'lo viejo no cuenta');
 });
+
+test('el peso para empezar se calcula con el cuerpo', async () => {
+  const { tipoCarga, asistida } = await import('../js/ejercicios.js');
+  const u = (id, x) => I.pesoCalculado(POR_ID[id], { ...base, objetivo: 'musculo', nivel: 1, genero: 'hombre', altura: 172, kg: 75, ...x });
+  for (const e of EJERCICIOS) if (tipoCarga(e) !== 'corporal' && !e.seg) for (const genero of ['hombre', 'mujer', 'nodecir', undefined]) for (const nivel of [1, 2, 3]) for (const kg of [35, 60, 75, 110, 200]) for (const altura of [undefined, 145, 172, 200]) for (const objetivo of ['musculo', 'fuerza', 'salud', 'grasa']) {
+    const w = u(e.id, { genero, nivel, kg, altura, objetivo }), q = [e.id, genero, nivel, kg, altura, w].join();
+    assert.ok(Number.isFinite(w) && w >= 0, q);
+    if (asistida(e)) { assert.ok(w <= kg * 0.85 && w % 5 === 0, q); if (nivel > 1) assert.ok(w <= u(e.id, { genero, nivel: nivel - 1, kg, altura, objetivo }), q); continue; }
+    assert.ok(w > 0, q); if (nivel > 1) assert.ok(w >= u(e.id, { genero, nivel: nivel - 1, kg, altura, objetivo }), q);
+    if (genero === 'mujer') assert.ok(w <= u(e.id, { genero: 'hombre', nivel, kg, altura, objetivo }), q);
+    assert.ok(u(e.id, { genero, nivel, kg: kg + 20, altura, objetivo }) >= w, q);
+    assert.ok(u(e.id, { genero, nivel, kg, altura, objetivo, alerta: true }) <= w, q);
+  }
+  // Con el mismo peso de más, quien es más bajo no recibe más carga que quien es alto
+  assert.ok(u('prensa', { kg: 110, altura: 160 }) < u('prensa', { kg: 110, altura: 195 }));
+  assert.equal(I.pesoUtil({ genero: 'hombre' }), 0); assert.equal(u('press-maq', { kg: undefined }), 0);
+  assert.equal(I.sugerir({ ...it, id: 'jalon-pecho' }, [], { ...base, nivel: 1, genero: 'hombre', kg: 75, altura: 172 }).w, u('jalon-pecho', {}) );
+  assert.ok(I.barraPesada(POR_ID['curl-barra'], { ...base, nivel: 1, genero: 'mujer', kg: 55, altura: 158 }));
+  assert.ok(!I.barraPesada(POR_ID['sent-barra'], { ...base, nivel: 2, genero: 'hombre', kg: 80, altura: 175 }));
+});
+
+test('en las máquinas con ayuda, avanzar es quitar peso', () => {
+  const q = { ...it, id: 'dominadas-asistida' }, s = (l, esfuerzo = 'bien') => ({ fecha: 1, items: [{ id: q.id, sets: l.length, esfuerzo, logs: l }] }), p = { ...base, kg: 75, altura: 172, genero: 'hombre' };
+  const [min, max] = q.rep, tres = (w, r) => Array.from({ length: q.sets }, () => ({ w, r }));
+  const sube = I.sugerir(q, [s(tres(40, max))], p); assert.equal(sube.w, 35); assert.ok(sube.sube);
+  assert.equal(I.sugerir(q, [s(tres(40, min))], p).w, 40);
+  assert.equal(I.sugerir(q, [s(tres(40, min - 3)), s(tres(40, min - 3))], p).w, 45);
+  assert.equal(I.sugerir(q, [s(tres(5, max))], p).w, 0); assert.equal(I.sugerir(q, [s(tres(0, max))], p).w, 0);
+  assert.equal(I.serieRM([s(tres(40, max))], q.id).length, 0);
+  assert.equal(I.ajustar(POR_ID[q.id], { w: 40, r: min - 4 }, q.rep, 2.5, true).w, 42.5); assert.equal(I.ajustar(POR_ID[q.id], { w: 40, r: max + 5 }, q.rep, 2.5, true).w, 37.5);
+});
+
+test('la primera serie corrige el peso calculado', () => {
+  const e = POR_ID['press-maq'], a = (w, r, primera) => I.ajustar(e, { w, r }, [8, 12], 2.5, primera);
+  assert.equal(a(20, 10, true), null); assert.equal(a(20, 20, false).w, 22.5);
+  assert.ok(a(40, 20, true).w >= 40 && a(40, 20, true).w <= 52); assert.ok(a(40, 3, true).w < 37.5 && a(40, 3, true).w >= 28);
+  assert.equal(a(2.5, 3, true), null);
+});

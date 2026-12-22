@@ -144,6 +144,7 @@ details.caja { padding: 0 16px; } details.caja summary { display: flex; align-it
 .campo { display: grid; gap: 5px; color: var(--tinta2); font-size: 15.5px; }
 .campo input, .campo select { min-height: 50px; width: 100%; font-size: 18px; color: var(--tinta); border: 2px solid var(--linea); border-radius: 8px; background: var(--hundido); padding: 0 12px; }
 .campo + .campo, .segmento + .campo { margin-top: 14px; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; } .segmento + .par { margin-top: 14px; } .par .campo + .campo { margin-top: 0; } .carga { background: var(--hundido); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; } .fila em small { display: block; font-size: 14px; font-weight: 500; color: var(--tinta2); text-align: right; }
 .en-linea { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .en-linea .btn { width: auto; }
 .interruptor { display: flex; gap: 12px; align-items: center; min-height: 52px; margin-top: 8px; } .interruptor input { width: 26px; height: 26px; accent-color: var(--acento); }
 .opciones { display: grid; gap: 8px; }
