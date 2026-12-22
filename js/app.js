@@ -168,7 +168,7 @@ function pesoSugerido(it, descarga) {
 function semana() {
   const ini = I.lunes(Date.now()), hoy = new Date().getDay();
   const hechos = new Set(S.historial.filter(h => h.fecha >= ini).map(h => new Date(h.fecha).getDay()));
-  return `<div class="semana" role="group" aria-label="Esta semana. Toca un día para ver su rutina">${ORDEN.map((d, i) => {
+  return `<div class="semana" role="group" aria-label="Esta semana. Toca un día para ver lo que hiciste o lo que te toca">${ORDEN.map((d, i) => {
     const ok = hechos.has(d), toca = S.perfil.dias.includes(d), t = new Date(ini); t.setDate(t.getDate() + i); t.setHours(12);
     return `<button data-a="dia" data-v="${t.getTime()}" class="${ok ? 'hecho' : toca ? 'toca' : ''} ${d === hoy ? 'es-hoy' : ''}"><i>${ok ? ico('ok') : ''}</i><span>${DIAS[d]}</span><span class="solo-voz">${ok ? 'entrenaste' : toca ? 'toca entrenar' : 'descanso'}</span></button>`;
   }).join('')}</div>`;
@@ -201,24 +201,57 @@ function htmlFrecuencia() {
   const f = I.frecuencia(agendaDe(S.perfil).filter(x => x.toca).map(x => ({ d: x.d, items: sesionDe(S.perfil, x).items })));
   return `<h3>Cuándo trabaja cada músculo</h3><table class="tabla"><tbody>${Object.entries(PARTES).map(([k, n]) => `<tr><th>${n}</th><td>${f[k].dias.length ? `${mayus(enLista(f[k].dias.map(d => DIAS[d].toLowerCase())))}, ${plural(f[k].series, 'serie', 'series')}` : 'La próxima semana'}</td></tr>`).join('')}</tbody></table>`;
 }
-const verSemana = () => { diaVer = null; hoja(`<h2>Lo que harás cada día</h2><p>Toca un día para ver sus ejercicios. Si faltas, esa rutina pasa a tu siguiente día.</p>${htmlAgenda(S.perfil)}${htmlFrecuencia()}<div class="pila"><button class="btn suave" data-a="cambiarDias">Cambiar mis días</button></div>`); };
+/* ---------- lo que ya hizo ---------- */
+const diaLargo = t => fecha(t, { weekday: 'long', day: 'numeric' });
+const hechasEl = t => S.historial.filter(h => mismoDia(h.fecha, t));
+const conEjercicio = h => h.items.filter(i => POR_ID[i.id] && i.logs?.length);
+const textoSeries = l => l.length > 1 && l.every(x => x.w === l[0].w && x.r === l[0].r && x.s === l[0].s) ? `${l.length} series de ${l[0].s ? dur(l[0].s) : `${plural(l[0].r, 'repetición', 'repeticiones')}${l[0].w ? ` con ${peso(l[0].w)}` : ''}`}` : `${plural(l.length, 'serie', 'series')}: ${l.map(x => textoLog(x).replace(/ /g, '\u00a0')).join(', ')}`;
+// Los músculos que trabajaron en esas sesiones, pintados en el personaje
+function cuerpoDe(ses) {
+  const w = I.trabajo(ses), total = I.trabajo(S.historial, 0, Math.max(...ses.map(h => h.fecha)) + 1), mus = {}, nivel = {}, pri = [], ayu = [];
+  for (const [k, z] of Object.entries(I.ZONAS)) {
+    if (w[k].series) (w[k].principal ? pri : ayu).push(k);
+    for (const m of z.m) { nivel[m] = I.crecimiento(total[k].series); if (w[k].series) mus[m] = w[k].principal ? 1 : 2; }
+  }
+  if (!pri.length && !ayu.length) return '';
+  const l = [['pri', 'Trabajaste', pri], ['ayu', 'Ayudaron', ayu]].filter(x => x[2].length);
+  return `<div class="cuerpo-dia">${puedeGirar() ? `<span class="dos-vistas">${persona({ mus, nivel, yaw: 75 })}${persona({ mus, nivel, yaw: -100 })}</span>` : ''}<ul class="leyenda">${l.map(([c, n, z]) => `<li class="${c}"><b>${n}:</b> ${nombresZona(z)}</li>`).join('')}</ul></div>`;
+}
+function htmlHecho(h) {
+  const l = conEjercicio(h), kg = volumen(h), series = l.reduce((s, i) => s + i.logs.length, 0);
+  return `<p class="cuenta">${[l.length && plural(l.length, 'ejercicio', 'ejercicios'), series && plural(series, 'serie', 'series'), `${h.min} min`, h.lugar === 'gym' ? 'en el gym' : 'en casa'].filter(Boolean).join(', ')}.${kg ? ` Moviste ${Math.round(aVer(kg)).toLocaleString('es-PE')} ${S.ajustes.unidad} en total.` : ''}</p>
+    ${l.length ? `<ul class="lista">${l.map(i => { const e = POR_ID[i.id]; return `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${textoSeries(i.logs)}${e.uni ? ', por lado' : ''}</small></span></button></li>`; }).join('')}</ul>` : ''}`;
+}
+function htmlHechoSemana() {
+  const l = S.historial.filter(h => h.fecha >= I.lunes(Date.now()));
+  return l.length ? `<h3>Lo que ya hiciste esta semana</h3><ul class="agenda">${l.map(h => { const f = new Date(h.fecha), e = conEjercicio(h); return `<li><button class="fila" data-a="dia" data-v="${h.fecha}"><span class="dia-n"><b>${mismoDia(f, Date.now()) ? 'Hoy' : DIAS[f.getDay()]}</b><small>${f.getDate()}</small></span><span class="txt"><b>${esc(h.nombre)}</b><small>${e.length ? plural(e.length, 'ejercicio', 'ejercicios') + ', ' : ''}${h.min} min</small></span></button></li>`; }).join('')}</ul>` : '';
+}
+// Flechas para pasar de un día a otro: desde el primero que usó la app hasta donde llega su plan
+function navDia(t) {
+  const mover = n => { const f = new Date(t); f.setHours(12, 0, 0, 0); f.setDate(f.getDate() + n); return f; };
+  const primero = new Date(Math.min(S.perfil.inicio || Date.now(), ...S.historial.map(h => h.fecha))).setHours(0, 0, 0, 0), ultimo = new Date(agendaDe(S.perfil).at(-1).t).setHours(23, 59, 59);
+  const b = (n, txt) => { const f = mover(n), ok = n < 0 ? f >= primero : f <= ultimo; return `<button data-a="moverDia" data-n="${n}" data-v="${f.getTime()}" ${ok ? '' : 'disabled'}>${n < 0 ? ico('izq') : ''}<span>${txt}</span>${n > 0 ? ico('der') : ''}</button>`; };
+  return `<div class="nav-dia">${b(-1, 'Día anterior')}${b(1, 'Día siguiente')}</div>`;
+}
+const verSemana = () => { diaVer = null; hoja(`<h2>Lo que harás cada día</h2><p>Toca un día para ver sus ejercicios. Si faltas, esa rutina pasa a tu siguiente día.</p>${htmlAgenda(S.perfil)}${htmlHechoSemana()}${htmlFrecuencia()}<div class="pila"><button class="btn suave" data-a="cambiarDias">Cambiar mis días</button></div>`); };
 function verDia(t, lugar = lugarHoy()) {
-  const p = S.perfil, f = new Date(t), hoy = mismoDia(t, Date.now()), pasado = !hoy && t < Date.now(), x = agendaDe(p).find(q => mismoDia(q.t, t)), hechas = S.historial.filter(h => mismoDia(h.fecha, t));
-  const titulo = `<h2>${hoy ? 'Hoy, ' + fecha(f, { weekday: 'long', day: 'numeric' }) : mayus(fecha(f, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>`;
+  const p = S.perfil, f = new Date(t), hoy = mismoDia(t, Date.now()), pasado = !hoy && t < Date.now(), x = agendaDe(p).find(q => mismoDia(q.t, t)), hechas = hechasEl(t);
+  const titulo = `<h2>${hoy ? 'Hoy, ' + diaLargo(f) : mayus(fecha(f, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>${navDia(t)}`;
   const todos = '<button class="btn suave" data-a="verSemana">Ver todos los días</button>';
-  const lista = hechas.length ? `<ul class="historial">${hechas.map(h => `<li><button data-a="verSesion" data-v="${h.id}"><b>${esc(h.nombre)}</b><small>${h.min} min. Toca para ver lo que hiciste.</small></button></li>`).join('')}</ul>` : '';
-  diaVer = null;
+  const lista = hechas.length ? `${cuerpoDe(hechas)}${hechas.map(h => `<h3>${esc(h.nombre)}</h3>${htmlHecho(h)}`).join('')}` : '';
+  diaVer = hechas.length ? { t, lugar, items: [], hecho: true } : null;
   if (!x?.toca) {
-    const sig = agendaDe(p).find(q => q.toca), txt = hechas.length ? 'Entrenaste. Esto fue lo que hiciste:' : !pasado ? 'Día de descanso. El músculo crece mientras descansas. Si quieres moverte, camina o estira.'
-      : S.perfil.inicio > new Date(t).setHours(23, 59, 59) ? 'Todavía no empezabas tu plan.' : p.dias.includes(f.getDay()) ? 'Ese día no entrenaste. No perdiste nada: esa rutina pasó a tu siguiente día.' : 'Fue día de descanso.';
-    return hoja(`${titulo}<p>${txt}</p>${lista}<div class="pila">${sig ? `<button class="btn" data-a="dia" data-v="${sig.t}">Ver lo que toca ${mismoDia(sig.t, Date.now()) ? 'hoy' : 'el ' + fecha(sig.t, { weekday: 'long', day: 'numeric' })}</button>` : ''}${todos}</div>`);
+    const sig = agendaDe(p).find(q => q.toca), previa = pasado && !hechas.length ? S.historial.filter(h => h.fecha < t).at(-1) : null;
+    const txt = hechas.length ? 'Entrenaste. Esto fue lo que hiciste:' : hoy || !pasado ? 'Día de descanso. El músculo crece mientras descansas. Si quieres moverte, camina o estira.'
+      : p.inicio > new Date(t).setHours(23, 59, 59) ? 'Todavía no empezabas tu plan.' : p.dias.includes(f.getDay()) ? 'No hay ningún entrenamiento registrado ese día. No perdiste nada: esa rutina pasó a tu siguiente día.' : 'Fue día de descanso.';
+    return hoja(`${titulo}<p>${txt}</p>${lista}<div class="pila">${previa ? `<button class="btn" data-a="dia" data-v="${previa.fecha}">Ver lo que hice el ${diaLargo(previa.fecha)}</button>` : ''}${sig ? `<button class="btn ${previa || hechas.length ? 'suave' : ''}" data-a="dia" data-v="${sig.t}">Ver lo que toca ${mismoDia(sig.t, Date.now()) ? 'hoy' : 'el ' + diaLargo(sig.t)}</button>` : ''}${todos}</div>`);
   }
   const ses = sesionDe(p, x, lugar); diaVer = { t, lugar, items: ses.items };
   const de = tipo => ses.items.filter(i => i.tipo === tipo), fila = it => { const e = POR_ID[it.id]; return `<li><button class="fila" data-a="detalle" data-v="${e.id}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${meta(it)}</small></span></button></li>`; };
   const plegable = (n, l) => l.length ? `<details class="plegable"><summary>${n}, ${plural(l.length, 'movimiento', 'movimientos')}</summary><ul class="lista">${l.map(fila).join('')}</ul></details>` : '';
   hoja(`${titulo}<p><b>${esc(ses.nombre)}</b>. ${esc(queDia(ses))}</p>
     ${hoy ? '' : `<div class="segmento" role="group" aria-label="Lugar">${[['casa', 'En casa'], ['gym', 'En el gym']].map(([k, n]) => `<button data-a="lugarDia" data-v="${k}" aria-pressed="${ses.lugar === k}">${n}</button>`).join('')}</div>`}
-    ${lista}<p class="cuenta">${cuantos(ses)}${ses.descarga ? '. Semana suave, a propósito' : ''}</p>
+    ${lista ? `<h3>Lo que ya hiciste</h3>${lista}<h3>Lo que te toca</h3>` : ''}<p class="cuenta">${cuantos(ses)}${ses.descarga ? '. Semana suave, a propósito' : ''}</p>
     ${plegable('Calentamiento', de('calentar'))}<ul class="lista">${de('fuerza').map(fila).join('')}</ul>${plegable('Estiramiento', de('estirar'))}
     <div class="pila">${hoy ? '<button class="btn" data-a="irHoy">Ir a la sesión de hoy</button>' : ''}${todos}</div>`);
 }
@@ -415,7 +448,7 @@ function verDetalle(id, i) {
   hoja(`<h2 class="con-x">${esc(e.n)}</h2>
     <p class="meta">${GRUPOS[e.g].n}. ${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(' y ') : 'Sin equipo'}.${I.MI_GYM.has(id) ? ' Está en tu gym.' : ''}</p>
     ${plan ? `<p class="dosis">${meta(plan)}${plan.desc ? `, descanso de ${plan.desc} s` : ''}</p>` : ''}
-    ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>${diaVer ? `<div class="pila pegada"><button class="btn" data-a="dia" data-v="${diaVer.t}" data-l="${diaVer.lugar}">Volver a ${esc(nombreDia(diaVer.t).replace(/^(?!hoy)/, 'la rutina del '))}</button></div>` : ''}`);
+    ${htmlFigura(e)}${htmlPasos(e)}${historialEj(id)}<div class="pila">${botones}${puede && !enEntreno ? `<button class="btn texto" data-a="vetar" data-v="${id}">${vetado ? 'Volver a proponer este ejercicio' : 'No proponer más este ejercicio'}</button>` : ''}</div>${diaVer ? `<div class="pila pegada"><button class="btn" data-a="${diaVer.sesion ? 'verSesion' : 'dia'}" data-v="${diaVer.sesion || diaVer.t}" data-l="${diaVer.lugar}">${diaVer.hecho ? 'Volver a lo que hice' : `Volver a ${esc(nombreDia(diaVer.t).replace(/^(?!hoy)/, 'la rutina del '))}`}</button></div>` : ''}`);
 }
 function hojaCambio(id, usados, accion, i, conSiempre) {
   const l = I.alternativas(id, S.perfil, enEntreno ? S.activa.lugar : lugarHoy(), usados);
@@ -645,8 +678,9 @@ function tocarGrafico(ev) {
 }
 function verSesion(id) {
   const x = S.historial.find(h => h.id === +id); if (!x) return;
-  hoja(`<h2>${esc(x.nombre)}</h2><p>${mayus(fecha(x.fecha, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${x.min} min</p>
-  <table class="tabla"><tbody>${x.items.filter(i => POR_ID[i.id]).map(i => `<tr><th>${esc(POR_ID[i.id].n)}</th><td>${i.logs.map(textoLog).join('<br>')}</td></tr>`).join('')}</tbody></table><div class="pila"><button class="btn texto peligro-txt" data-a="borrarSesion" data-v="${x.id}">Borrar esta sesión</button></div>`);
+  diaVer = { t: x.fecha, lugar: x.lugar, items: [], hecho: true, sesion: x.id };
+  hoja(`<h2>${esc(x.nombre)}</h2><p>${mayus(fecha(x.fecha, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+  ${cuerpoDe([x])}${htmlHecho(x)}<div class="pila"><button class="btn texto peligro-txt" data-a="borrarSesion" data-v="${x.id}">Borrar esta sesión</button></div>`);
 }
 
 /* ========== guía ========== */
@@ -751,7 +785,7 @@ const ACC = {
     $(`[data-a="campo"][data-c="${c}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
   },
   // qué toca cada día
-  dia: d => verDia(+d.v, d.l), verSemana: () => verSemana(), verMasa: () => verMasa(), lugarDia: d => { verDia(diaVer.t, d.v); $(`[data-a="lugarDia"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  dia: d => verDia(+d.v, d.l), moverDia: d => { verDia(+d.v); ($(`[data-a="moverDia"][data-n="${d.n}"]:not(:disabled)`) || $('[data-a="moverDia"]:not(:disabled)'))?.focus({ preventScroll: true }); }, verSemana: () => verSemana(), verMasa: () => verMasa(), lugarDia: d => { verDia(diaVer.t, d.v); $(`[data-a="lugarDia"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   irHoy: () => { cerrarHoja(); vista = 'hoy'; pintar(true); },
   cambiarDias: () => { cerrarHoja(); vista = 'perfil'; pintar(true); const s = $('.dias').closest('details'); s.open = true; scrollTo(0, s.offsetTop - 12); },
   // hoy

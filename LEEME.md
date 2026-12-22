@@ -27,3 +27,4 @@ Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activad
 - Lo que agrega la zona elegida o el relleno de tiempo respeta a los vecinos (`vecinos`) y un tope de series por músculo y sesión.
 - `alinear` mueve la fila si cambió el plan o si una sesión quedó a medias, para no repetir lo de ayer.
 - Bases: unas 10 series por músculo y semana (ACSM 2026), 1.6 a 2.2 g/kg de proteína y subir 0.25 a 0.5 % del peso por semana (Iraki 2019), descansos de más de 60 s (Singer 2024), series cerca del fallo (Robinson 2024).
+- Al tocar un día pasado (`verDia`) se ve lo entrenado: personaje pintado (`cuerpoDe`) y cada ejercicio con peso y repeticiones (`htmlHecho`). El historial de Progreso usa lo mismo (`verSesion`).
