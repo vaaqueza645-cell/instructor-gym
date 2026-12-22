@@ -1,6 +1,6 @@
 // Guarda la app completa en el celular para abrirla sin internet.
 // VERSION sale del contenido de los archivos: ejecuta "npm run version" antes de publicar y los celulares se actualizan.
-const VERSION = 'eb6b61901f', CACHE = 'instructor-gym-' + VERSION;
+const VERSION = '8d778f54aa', CACHE = 'instructor-gym-' + VERSION;
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/ejercicios.js', 'js/instructor.js', 'js/figura.js', 'js/vista3d.js', 'js/escena3d.js', 'js/ajustes3d.js', 'js/cuerpo3d.js', 'img/cuerpo.bin', 'js/explica.js', 'js/guia.js',
   'iconos/180.png', 'iconos/192.png', 'iconos/512.png', 'iconos/mascara-512.png'];
 

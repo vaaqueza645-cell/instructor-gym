@@ -1,6 +1,33 @@
 // Lo que tu instructor quiere que sepas. Textos cortos, guardados en el celular.
 // {proteina} y {agua} se calculan con tu peso si lo registraste.
 export const TEMAS = [
+  { t: 'Reto de 3 meses', id: 'reto', l: [
+    { id: 'reto-esperar', q: '¿Qué cambio puedo lograr en 3 meses?', r: [
+      'Uno que se nota, si cumples. En los estudios con hombres sanos, entrenar con pesas suma en promedio cerca de 1.5 kg de músculo. Quien recién empieza suele ganar más que quien ya tiene años.',
+      'Si tu meta es bajar grasa, un ritmo sano es de 0.4 a 0.8 % de tu peso por semana. Con 85 kg son unos 4 a 8 kg en 12 semanas.',
+      'La fuerza es lo que más cambia: es normal terminar levantando bastante más que el primer día. Desconfía de quien prometa 10 kg de músculo en 3 meses.'] },
+    { id: 'reto-etapas', q: '¿Cómo funcionan las 3 etapas?', r: [
+      'Semanas 1 a 4, Base: técnica y costumbre. Semanas 5 a 8, Volumen: más series, y las sesiones duran hasta 8 minutos más. Semanas 9 a 12, Intensidad: más peso y menos repeticiones en los principales.',
+      'Los ejercicios principales son los mismos las 12 semanas. Así puedes subirles el peso y comparar el primer día con el último.',
+      'Las etapas ayudan sobre todo a ganar fuerza y a no aburrirte. El músculo lo construyen las series bien hechas, cerca del límite, semana tras semana.'] },
+    { id: 'reto-reserva', q: '¿Qué significa dejar repeticiones en reserva?', r: [
+      'Son las que todavía podrías hacer con buena técnica cuando paras. Si haces 10 y podrías llegar a 12, dejaste 2 en reserva.',
+      'Al inicio cuesta calcularlo. Un truco: cuando la repetición sale mucho más lenta aunque empujes con todo, te quedan 1 o 2.',
+      'Ir al límite es solo para la última serie de ejercicios pequeños, en la etapa 3. Nunca en sentadilla, peso muerto o press con barra sin alguien que te cuide.'] },
+    { id: 'reto-comida', q: '¿Cómo cumplo con la comida sin pesar todo?', r: [
+      'En cada comida principal: una o dos palmas de proteína (pollo, pescado, carne, huevos, menestra), un puño de arroz, papa o camote, dos puños de verduras y un pulgar de aceite, palta o maní.',
+      'Para subir de peso, agrega medio puño más de arroz o papa y un vaso de leche. Para bajar, quita ese medio puño y las bebidas con azúcar, no la proteína.',
+      'Las calorías de la app son un punto de partida y pueden fallar. Manda la balanza: con dos semanas de pesos te digo si debes sumar o quitar.',
+      'Si contar comida te angustia o te hace sentir mal, no uses los números: quédate con la regla del plato y habla con un profesional.'] },
+    { id: 'reto-medir', q: '¿Cómo me mido bien?', r: [
+      'Siempre en la mañana, antes de desayunar y después de ir al baño. Usa una cinta de costura, pegada a la piel pero sin apretar.',
+      'Cintura: a la altura del ombligo, soltando el aire. Pecho: sobre los pezones. Brazo: doblado y apretando, en la parte más gruesa. Muslo: a la mitad, parado.',
+      'Tómate 3 fotos con tu cámara: de frente, de lado y de espaldas, con la misma luz y ropa. La app no las guarda; quedan solo en tu galería.'] },
+    { id: 'reto-estancado', q: 'Llevo dos semanas sin avanzar, ¿qué hago?', r: [
+      'Revisa en este orden: ¿cumpliste tus días?, ¿llegaste a tu proteína?, ¿dormiste 7 horas? Casi siempre la respuesta está ahí.',
+      'Si cumples todo y el peso no se mueve hacia tu meta, ajusta 150 calorías al día. En Mi reto aparece un botón cuando haga falta.',
+      'Si un ejercicio no sube en 3 semanas, descansa 30 segundos más entre series o cámbialo por uno parecido.'] },
+  ]},
   { t: 'Ganar masa muscular', id: 'masa', l: [
     { id: 'musculo', q: '¿Cómo gano músculo?', r: [
       'Cuatro cosas, en este orden: cumplir tus días, subir de a poco el peso o las repeticiones, comer suficiente y dormir. Todo lo demás suma muy poco.',

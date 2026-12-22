@@ -178,7 +178,90 @@ function preferido(e, perfil, lugar, usados) {
 export function semanaDelPlan(perfil, ahora = Date.now()) {
   return Math.max(0, Math.floor((ahora - (perfil.inicio || ahora)) / 6048e5));
 }
-export const esDescarga = (perfil, ahora) => perfil.nivel > 1 && semanaDelPlan(perfil, ahora) % 6 === 5;
+// En el reto hay una sola semana suave, la 8, y solo para quien ya tiene base: parar no da más músculo, pero alivia articulaciones
+export const esDescarga = (perfil, ahora) => { const s = semanaReto(perfil, ahora); return perfil.nivel > 1 && (s ? s === 8 : semanaDelPlan(perfil, ahora) % 6 === 5); };
+
+/* ---------- reto de 3 meses ---------- */
+// perfil.reto = { inicio, meta, ajuste, dias: { 'aaaa-mm-dd': ['prot', ...] }, medidas: [{ t, kg, cintura, ... }], antes }
+export const SEMANAS_RETO = 12;
+export const METAS = {
+  subir:  { n: 'Ganar músculo', d: 'Comes un poco más de lo que gastas. Ideal si eres delgado o tienes peso normal.', prot: 1.8, pasos: 7000, cardio: 0 },
+  marcar: { n: 'Bajar grasa y marcar', d: 'Comes un poco menos y cuidas el músculo con pesas y proteína. Ideal si te sobra grasa.', prot: 2.2, pasos: 8000, cardio: 2 },
+  ambas:  { n: 'Las dos cosas a la vez', d: 'El peso casi no cambia, pero la cintura baja y el músculo sube. Funciona mejor si recién empiezas o vuelves.', prot: 2, pasos: 8000, cardio: 1 },
+};
+export const ETAPAS = [
+  { n: 'Base', de: 1, a: 4, d: 'Aprendes la técnica y tomas ritmo. Los pesos suben casi cada semana.' },
+  { n: 'Volumen', de: 5, a: 8, d: 'Más series para cada músculo. Es la etapa que más construye.' },
+  { n: 'Intensidad', de: 9, a: 12, d: 'Más peso y menos repeticiones en los ejercicios principales. La última serie de los ejercicios pequeños va al límite.' },
+];
+const dia0 = t => new Date(t).setHours(0, 0, 0, 0);
+export const diaReto = (perfil, ahora = Date.now()) => perfil.reto ? Math.round((dia0(ahora) - dia0(perfil.reto.inicio)) / 864e5) + 1 : 0;
+// 1 a 12 durante el reto; 0 si no hay reto o ya terminó
+export function semanaReto(perfil, ahora = Date.now()) { const s = Math.ceil(diaReto(perfil, ahora) / 7); return s >= 1 && s <= SEMANAS_RETO ? s : 0; }
+export const retoTerminado = (perfil, ahora) => diaReto(perfil, ahora) > SEMANAS_RETO * 7;
+export const etapaDe = (perfil, ahora) => { const s = semanaReto(perfil, ahora); return s ? Math.ceil(s / 4) : 0; };
+export const conEtapa = (perfil, ahora) => perfil.reto ? { ...perfil, etapa: etapaDe(perfil, ahora) } : perfil;
+// Cuántas repeticiones dejar sin hacer en esta serie. '' = fuera del reto
+export function reserva(perfil, e, ultima, ahora = Date.now()) {
+  const n = etapaDe(perfil, ahora); if (!n || perfil.objetivo !== 'musculo' || perfil.alerta || !e.rep && e.seg) return '';
+  if (esDescarga(perfil, ahora)) return 'deja 4 en reserva';
+  if (n === 3 && ultima && AISLADO.has(e.slot)) return 'hasta el límite, con buena técnica';
+  return `deja ${(perfil.nivel === 1 ? ['3', '2', '1 o 2'] : ['2', '1 o 2', '1'])[n - 1]} en reserva`;
+}
+const imc = p => p.kg > 0 && p.altura > 0 ? p.kg / (p.altura / 100) ** 2 : 0;
+// Qué metas son sanas para esta persona
+export function metasPara(perfil) {
+  const i = imc(perfil), menor = perfil.edad > 0 && perfil.edad < 18;
+  return Object.keys(METAS).filter(k => k === 'subir' || (k === 'ambas' ? !i || i >= 18.5 : !menor && (!i || i >= 21)));
+}
+export const metaSugerida = perfil => { const i = imc(perfil), l = metasPara(perfil), m = i >= 28 ? 'marcar' : i >= 25 ? 'ambas' : 'subir'; return l.includes(m) ? m : l.at(-1); };
+// Calorías y macros de partida (Mifflin-St Jeor por la actividad). null si faltan datos o es menor de edad
+export function comida(perfil) {
+  const { kg, altura, edad, reto } = perfil, m = METAS[reto?.meta]; if (!m || !(kg > 0 && altura > 0 && edad >= 18)) return null;
+  const sexo = { hombre: 5, mujer: -161 }[perfil.genero] ?? -78, basal = 10 * kg + 6.25 * altura - 5 * edad + sexo;
+  const gasto = basal * (1.3 + 0.05 * Math.min(6, (perfil.dias || []).length)), cambio = { subir: Math.min(400, gasto * 0.12), marcar: -Math.min(500, gasto * 0.2), ambas: -gasto * 0.05 }[reto.meta];
+  // El gasto es un cálculo y puede fallar: si la balanza no se mueve se corrige hasta 300 más, pero nunca por debajo de lo que el cuerpo gasta en reposo
+  const kcal = Math.ceil(Math.max(basal, gasto + cambio + Math.max(-300, Math.min(600, reto.ajuste || 0))) / 50) * 50, util = pesoUtil(perfil);
+  const prot = Math.round(util * m.prot / 5) * 5, grasa = Math.round(util * 0.8 / 5) * 5, carbo = Math.max(100, Math.round((kcal - prot * 4 - grasa * 9) / 4 / 5) * 5);
+  return { kcal, prot, grasa, carbo, basal: Math.round(basal), gasto: Math.round(gasto) };
+}
+// Cuánto conviene que cambie el peso por semana, en %
+export const ritmoMeta = (perfil, ahora) => ({ marcar: [-0.8, -0.4], ambas: [-0.3, 0.15] })[semanaReto(perfil, ahora) ? perfil.reto.meta : ''] || (perfil.nivel === 3 ? [0.1, 0.25] : [0.25, 0.5]);
+// % por semana que cambia el peso en el reto. Después de cada ajuste se cuentan solo los pesos nuevos: hacen falta otras dos semanas
+export const ritmoReto = (perfil, pesos, ahora = Date.now()) => { const desde = dia0(Math.max(perfil.reto?.inicio || 0, perfil.reto?.ajustado || 0)); return ritmoPeso(pesos.filter(p => p.t >= desde), ahora); };
+// Calorías que conviene sumar (+) o quitar (-). 0 = va bien o ya está en el límite sano, null = faltan datos
+export function ajusteComida(perfil, pesos, ahora = Date.now()) {
+  const c = comida(perfil), v = ritmoReto(perfil, pesos, ahora); if (!c || v === null) return null;
+  const [a, b] = ritmoMeta(perfil, ahora), margen = 0.1, da = v < a - margen ? 150 : v > b + margen ? -150 : 0; if (!da) return 0;
+  const otra = comida({ ...perfil, reto: { ...perfil.reto, ajuste: (perfil.reto.ajuste || 0) + da } });
+  return da > 0 ? (otra.kcal > c.kcal ? da : 0) : otra.kcal < c.kcal ? da : 0;
+}
+export const HABITOS = { prot: 'Llegué a mi proteína', sue: 'Dormí 7 horas o más', pas: 'Caminé mis pasos' };
+export const claveDia = t => { const f = new Date(t); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; };
+// Cumplimiento de una semana del reto: entrenos y hábitos valen lo mismo que los días que ya pasaron
+export function cumplimiento(perfil, historial, semana = semanaReto(perfil), ahora = Date.now()) {
+  const f0 = new Date(dia0(perfil.reto.inicio)); f0.setDate(f0.getDate() + (semana - 1) * 7);
+  const dias = Array.from({ length: 7 }, (_, i) => { const f = new Date(f0); f.setDate(f.getDate() + i); return f.getTime(); }), van = dias.filter(d => d <= ahora);
+  const entreno = new Set(historial.filter(h => !h.rapida).map(h => claveDia(h.fecha))), marca = d => perfil.reto.dias?.[claveDia(d)] || [];
+  const plan = (perfil.dias || []).length, hechos = dias.filter(d => entreno.has(claveDia(d))).length;
+  const cardio = historial.filter(h => h.clave === 'rapida:hiit' && dias.some(d => claveDia(d) === claveDia(h.fecha))).length;
+  const debia = van.filter(d => perfil.dias.includes(new Date(d).getDay()) && (d < dia0(ahora) || entreno.has(claveDia(d)))).length;
+  // el día de hoy cuenta solo por lo que ya marcó: todavía no termina
+  const hab = Object.keys(HABITOS).map(k => { const n = van.filter(d => marca(d).includes(k)).length, de = van.filter(d => d < dia0(ahora) || marca(d).includes(k)).length; return de ? n / de : null; }).filter(x => x !== null);
+  const partes = [...(debia ? [Math.min(1, hechos / debia)] : []), ...hab], pct = partes.length ? Math.round(partes.reduce((a, x) => a + x, 0) / partes.length * 100) : null;
+  return { dias, plan, hechos, cardio, pct };
+}
+// Fuerza del inicio del reto contra la última vez, de mayor a menor cambio
+export function fuerzaReto(historial, inicio) {
+  const h = historial.filter(x => x.fecha >= inicio), ids = [...new Set(h.flatMap(x => x.items.map(i => i.id)))].filter(id => POR_ID[id]);
+  return ids.map(id => ({ id, s: serieRM(h, id) })).filter(x => x.s.length > 1 && x.s.at(-1).t - x.s[0].t > 6 * 864e5).map(({ id, s }) => ({ id, a: s[0].v, b: s.at(-1).v, pct: Math.round((s.at(-1).v / s[0].v - 1) * 100) })).sort((x, y) => y.pct - x.pct);
+}
+// Se mide al empezar y al cerrar cada etapa. Devuelve true si toca medirse
+export function tocaMedirse(perfil, ahora = Date.now()) {
+  const d = diaReto(perfil, ahora), m = perfil.reto?.medidas || []; if (!d) return false;
+  const corte = d >= 82 ? 82 : d >= 55 ? 55 : d >= 27 ? 27 : 0; if (!corte) return !m.length;
+  return !m.some(x => diaReto(perfil, x.t) >= corte - 3);
+}
 
 export function dosis(e, perfil, descarga = false) {
   const fuerte = PRINCIPAL.has(e.slot), cargable = e.eq.some(x => ['barra', 'mancuernas', 'maquina', 'polea', 'kettlebell'].includes(x));
@@ -192,6 +275,10 @@ export function dosis(e, perfil, descarga = false) {
     case 'grasa': sets = 3; rep = fuerte ? [10, 12] : [12, 15]; desc = fuerte ? 60 : 45; break;
     case 'salud': sets = n === 1 ? 2 : 3; rep = [10, 12]; desc = 60; break;
     default: sets = fuerte && n > 1 ? 4 : 3; rep = fuerte ? [8, 12] : [10, 15]; desc = fuerte ? 90 : 75; // menos de 60 s entre series rinde un poco menos para el músculo
+  }
+  if (perfil.objetivo === 'musculo' && !descarga) {
+    if (perfil.etapa === 2) sets = 4;
+    if (perfil.etapa === 3 && fuerte && cargable) { rep = [6, 10]; desc = perfil.minutos > 45 ? 120 : 90; }
   }
   if (!cargable && fuerte) rep = [8, 15];
   if (['pantorrilla', 'gluteo'].includes(e.slot) && !e.eq.includes('barra')) rep = [12, 20];
@@ -259,8 +346,11 @@ const itemMov = (e, tipo) => ({ id: e.id, tipo, sets: 1, rep: null, seg: e.seg, 
 // Arma la vuelta completa (una sesión de cada tipo) en orden, para que cada día sepa qué salió en los anteriores y no lo repita
 const vueltas = new Map();
 export function armarSesion(perfil, { lugar, minutos, indice = 0, ahora = Date.now() }) {
-  const reparto = repartoDe(perfil), pos = indice % reparto.length, x = { lugar, minutos, vuelta: Math.floor(indice / reparto.length), descarga: esDescarga(perfil, ahora), bloque: Math.floor(semanaDelPlan(perfil, ahora) / 6) };
-  const k = JSON.stringify([x, perfil.objetivo, perfil.nivel, reparto, perfil.enfoque, perfil.genero, perfil.dias?.length, perfil.equipo, perfil.molestias, perfil.vetados, perfil.cambios]);
+  perfil = { ...conEtapa(perfil, ahora), minutos };
+  // Durante el reto los ejercicios principales no cambian: así se compara la fuerza del inicio con la del final
+  const t0 = perfil.etapa ? perfil.reto.inicio : ahora;
+  const reparto = repartoDe(perfil), pos = indice % reparto.length, x = { lugar, minutos, vuelta: Math.floor(indice / reparto.length), descarga: esDescarga(perfil, ahora), bloque: Math.floor(semanaDelPlan(perfil, t0) / 6) };
+  const k = JSON.stringify([x, perfil.etapa, perfil.objetivo, perfil.nivel, reparto, perfil.enfoque, perfil.genero, perfil.dias?.length, perfil.equipo, perfil.molestias, perfil.vetados, perfil.cambios]);
   if (!vueltas.has(k)) {
     if (vueltas.size > 11) vueltas.delete(vueltas.keys().next().value);
     // Los dos primeros ejercicios de cada día son los principales: se mantienen 6 semanas para poder subir de peso
@@ -284,7 +374,7 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
     const e = buenos[(indice + bloque) % Math.max(1, Math.min(3, buenos.length))];
     if (e) cardio = { id: e.id, tipo: 'fuerza', slot: 'cardio', ...dosis(e, perfil, descarga) };
   }
-  const tope = minutos * 60;
+  const tope = minutos * 60 + (perfil.etapa === 2 && minutos >= 45 && !descarga ? 480 : 0); // la etapa de volumen necesita unos minutos más
   const fijos = [...cal, ...est, ...(cardio ? [cardio] : [])].reduce((a, it) => a + segundosDe(it), 0);
   const { lista, foco, masSeries } = patronesDe(clave, perfil, minutos <= 30);
   const fuerza = [], usados = [], visto = {}; let puestos = 0;
@@ -292,7 +382,7 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   // Un ejercicio de abdomen por día basta (dos en el día de glúteos y abdomen, o si es la zona elegida)
   const maxCore = ses.suave || clave === 'gluteosAbdomen' || perfil.enfoque === 'abdomen' ? 2 : 1;
   // Series directas por músculo en una sesión: pasado cierto punto, las que sobran cansan más de lo que construyen
-  const cupo = {}, grupo = s => PARTE[s] === 'piernas' ? s : PARTE[s] || s, tope1 = s => ({ biceps: 6, triceps: 6, hombros: perfil.nivel === 1 ? 6 : 8, posterior: perfil.nivel === 1 ? 3 : 4 })[grupo(s)] ?? (perfil.nivel === 1 ? 8 : 10) + (foco.has(s) && (perfil.dias || []).length < 6 ? 2 : 0), libre = s => tope1(s) - (cupo[grupo(s)] || 0);
+  const cupo = {}, grupo = s => PARTE[s] === 'piernas' ? s : PARTE[s] || s, tope1 = s => Math.min(12, (perfil.etapa === 2 ? 2 : 0) + topeBase(s)), topeBase = s => ({ biceps: 6, triceps: 6, hombros: perfil.nivel === 1 ? 6 : 8, posterior: perfil.nivel === 1 ? 3 : 4 })[grupo(s)] ?? (perfil.nivel === 1 ? 8 : 10) + (foco.has(s) && (perfil.dias || []).length < 6 ? 2 : 0), libre = s => tope1(s) - (cupo[grupo(s)] || 0);
   const cerca = vecinos(reparto, clave);
   const agregar = (slot, estricto) => {
     if (slot === 'core' && (visto.core || 0) >= maxCore) return;
@@ -415,11 +505,13 @@ export function pesoCalculado(e, perfil, rep = dosis(e, perfil).rep) {
   const n = Math.min(3, Math.max(1, perfil.nivel || 1)) - 1;
   const uno = (i, ref) => f[i + n] * (util / ref) ** (util > ref ? 0.67 : 1), h = uno(0, 75), m = uno(3, 60);
   const max = perfil.genero === 'hombre' ? h : perfil.genero === 'mujer' ? m : (h + m) / 2, tipo = tipoCarga(e);
-  const w = max / (1 + ((rep?.[0] || 10) + 3) / 30) * 0.9 * (perfil.alerta ? 0.7 : 1) * (tipo === 'barra' && !n ? 0.85 : 1);
+  const w = max / (1 + ((rep?.[0] || 10) + 3) / 30) * 0.9 * (perfil.alerta ? 0.7 : 1) * porEdad(perfil.edad) * (tipo === 'barra' && !n ? 0.85 : 1);
   if (asistida(e)) return Math.min(red5(perfil.kg * 0.85), Math.max(0, Math.ceil((perfil.kg - w) / 5) * 5));
   const p = PASO[tipo](w), min = tipo === 'maquina' ? 2.5 : tipo === 'barra' ? perfil.pesoBarra ?? 20 : 1;
   return Math.max(min, tipo === 'mochila' ? Math.min(15, Math.floor(w)) : Math.floor(w / p + 1e-6) * p);
 }
+// La fuerza baja con los años (tablas de Strength Level por edad)
+const porEdad = a => !a || a < 45 ? (a && a < 18 ? 0.8 : 1) : Math.max(0.45, 1 - (a - 42) * 0.0145);
 const red5 = x => Math.floor(x / 5) * 5;
 // La barra sola ya pesa más de lo que conviene para empezar
 export const barraPesada = (e, perfil, rep) => tipoCarga(e) === 'barra' && pesoUtil(perfil) > 0 && pesoCalculado(e, { ...perfil, pesoBarra: 0 }, rep) < (perfil.pesoBarra ?? 20) - 2.5;

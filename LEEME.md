@@ -36,3 +36,11 @@ Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activad
 - `ajustar` corrige el peso entre series; la primera vez el cambio puede ser mayor, hasta 30 %.
 - `asistida`: dominadas y fondos en máquina usan peso de ayuda. Avanzar es quitar peso, y no cuentan como kilos movidos.
 - Fuentes: método de peso corporal por factor (Baechle y Earle, Weight Training) y tablas de Strength Level. `FUERZA` incluye estimaciones propias donde no hay tabla.
+
+## Reto de 3 meses
+
+- `perfil.reto = { inicio, meta, ajuste, ajustado, desde, dias, medidas, antes }`. Todo cuelga de `inicio` (`semanaReto`, `etapaDe` en `js/instructor.js`); sin reto, las rutinas salen igual que siempre.
+- Etapas de 4 semanas: Base, Volumen (4 series y hasta 8 minutos más) e Intensidad (6 a 10 repeticiones en los principales). Los principales no cambian en las 12 semanas. Semana 8 suave desde el nivel 2: la descarga alivia, pero no da más músculo ([Coleman 2024](https://pubmed.ncbi.nlm.nih.gov/38274324/)).
+- Comida (`comida`): Mifflin-St Jeor por actividad. Déficit de hasta 500 kcal ([Murphy 2022](https://pubmed.ncbi.nlm.nih.gov/34623696/)), que solo se corrige con la balanza y nunca baja del gasto en reposo. Ritmo de bajada cercano al 0.7 % semanal ([Garthe 2011](https://pubmed.ncbi.nlm.nih.gov/21558571/)).
+- Menores de 18: sin calorías ni meta de bajar grasa. Con condición médica el reto no se ofrece.
+- Lo que se promete sale de [Benito 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7068252/): unos 1.5 kg de músculo de media.

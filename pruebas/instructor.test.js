@@ -297,3 +297,49 @@ test('la primera serie corrige el peso calculado', () => {
   assert.ok(a(40, 20, true).w >= 40 && a(40, 20, true).w <= 52); assert.ok(a(40, 3, true).w < 37.5 && a(40, 3, true).w >= 28);
   assert.equal(a(2.5, 3, true), null);
 });
+
+const enReto = (semana, x = {}) => ({ ...perfilDe({ genero: 'hombre', enfoque: 'torso', nivel: 1, dias: [1, 2, 4, 5] }), kg: 75, altura: 172, edad: 30, inicio: LUN - 100 * DIA, reto: { inicio: LUN, meta: 'subir', dias: {}, medidas: [] }, ...x, _t: LUN + (semana - 1) * 7 * DIA + 10 * 36e5 });
+test('las 12 semanas del reto son válidas y no repiten músculos seguidos', () => {
+  for (const nivel of [1, 2, 3]) for (const [genero, enfoque] of [['hombre', 'torso'], ['mujer', 'gluteos']]) for (const [dias, minutos] of [[[1, 3, 5], 45], [[1, 2, 4, 5], 60], [[1, 2, 3, 4, 5], 60], [[1, 2, 3, 4, 5, 6], 75]]) for (const [lugar, equipo] of [['gym', []], ['casa', ['mancuernas', 'banda']]]) {
+    const total = {}; let mains;
+    for (const s of [1, 4, 5, 8, 9, 12]) {
+      const p = enReto(s, { nivel, genero, enfoque, dias, equipo }), n = I.repartoDe(p).length, caso = JSON.stringify({ nivel, genero, dias, minutos, lugar, s });
+      const ses = Array.from({ length: n * 2 }, (_, indice) => I.armarSesion(p, { lugar, minutos, indice, ahora: p._t })), f = q => q.items.filter(i => i.tipo === 'fuerza');
+      assert.equal(I.semanaReto(p, p._t), s); assert.equal(I.etapaDe(p, p._t), Math.ceil(s / 4)); assert.equal(ses[0].descarga, nivel > 1 && s === 8, caso);
+      for (const q of ses) { assert.ok(I.minutosDe(q.items) <= minutos + 14, `${I.minutosDe(q.items)} min ${caso}`); assert.equal(new Set(f(q).map(i => i.id)).size, f(q).length, caso); }
+      for (let ini = 0; ini < n; ini++) { // dos semanas de calendario: solo cuentan los días de verdad seguidos
+        const dos = [0, 1].flatMap(v => I.agenda(dias, ini + v * dias.length, { ahora: LUN + v * 7 * DIA })).map(x => x.toca ? grandes(ses[x.indice % ses.length]) : new Set());
+        for (let i = 1; i < dos.length; i++) for (const g of dos[i]) assert.ok(!dos[i - 1].has(g), `${g} dos días seguidos ${ini} ${caso}`);
+      }
+      const m = ses.slice(0, n).map(q => f(q)[0].id).join(); mains ??= m; assert.equal(m, mains, `cambió el principal ${caso}`);
+      total[s] = ses.reduce((a, q) => a + f(q).reduce((b, i) => b + i.sets, 0), 0);
+    }
+    assert.ok(total[5] >= total[1], `volumen ${JSON.stringify(total)} ${nivel} ${dias} ${minutos} ${lugar}`);
+  }
+});
+test('la comida del reto es sana y se ajusta con la balanza', () => {
+  for (const genero of ['hombre', 'mujer', 'nodecir']) for (const kg of [45, 60, 80, 110, 160]) for (const altura of [150, 170, 190]) for (const edad of [18, 35, 70]) for (const n of [2, 4, 6]) {
+    const p = enReto(3, { genero, kg, altura, edad, dias: [1, 2, 3, 4, 5, 6].slice(0, n) });
+    for (const meta of I.metasPara(p)) for (const ajuste of [-1500, 0, 300]) {
+      const c = I.comida({ ...p, reto: { ...p.reto, meta, ajuste } }), q = JSON.stringify({ genero, kg, altura, edad, n, meta, ajuste, c });
+      assert.ok(c.kcal >= c.basal && c.kcal >= c.gasto - 801 && (ajuste || c.kcal >= c.gasto - 501), q); assert.ok(c.prot / kg <= 2.25 && c.carbo >= 100, q);
+      if (!ajuste) assert.ok(meta === 'subir' ? c.kcal > c.gasto - 25 : c.kcal < c.gasto + 25, q);
+    }
+    if (kg / (altura / 100) ** 2 < 21) assert.ok(!I.metasPara(p).includes('marcar'));
+  }
+  assert.ok(!I.metasPara(enReto(1, { edad: 16, kg: 100 })).includes('marcar')); assert.equal(I.comida(enReto(1, { edad: 16 })), null);
+  const ahora = LUN + 21 * DIA, pes = d => [0, 5, 10, 15, 20].map(i => ({ t: LUN + i * DIA, kg: 75 + d * i / 7 })), p = m => { const q = enReto(3); q.reto.meta = m; return q; };
+  const antes = Date.now; Date.now = () => ahora; try {
+    assert.equal(I.ajusteComida(p('subir'), pes(0), ahora), 150); assert.equal(I.ajusteComida(p('subir'), pes(0.3), ahora), 0); assert.equal(I.ajusteComida(p('subir'), pes(1), ahora), -150);
+    assert.equal(I.ajusteComida(p('marcar'), pes(0), ahora), -150); assert.equal(I.ajusteComida(p('marcar'), pes(-0.45), ahora), 0); assert.equal(I.ajusteComida(p('marcar'), pes(-1.5), ahora), 150);
+    assert.equal(I.ajusteComida(p('ambas'), pes(0), ahora), 0); const fondo = p('marcar'); fondo.reto.ajuste = -300; assert.equal(I.ajusteComida(fondo, pes(0), ahora), 0, 'no baja más del límite'); const recien = p('marcar'); recien.reto.ajustado = LUN + 14 * DIA; assert.equal(I.ajusteComida(recien, pes(0), ahora), null, 'espera dos semanas tras ajustar'); assert.equal(I.ajusteComida(p('subir'), [], ahora), null);
+  } finally { Date.now = antes; }
+});
+test('medidas, cumplimiento y reserva del reto', () => {
+  const en = d => LUN + d * DIA + 36e5 * 9, p = enReto(1), con = (...d) => ({ ...p, reto: { ...p.reto, medidas: d.map(x => ({ t: en(x), kg: 75 })) } });
+  assert.ok(I.tocaMedirse(p, en(0))); assert.ok(!I.tocaMedirse(con(0), en(10))); assert.ok(I.tocaMedirse(con(0), en(27))); assert.ok(!I.tocaMedirse(con(0, 27), en(30))); assert.ok(I.tocaMedirse(con(0, 27), en(55))); assert.ok(I.tocaMedirse(con(0, 27, 55), en(83))); assert.ok(!I.tocaMedirse(con(0, 27, 55, 83), en(90)));
+  assert.ok(!I.retoTerminado(p, en(83))); assert.ok(I.retoTerminado(p, en(84))); assert.equal(I.semanaReto(p, en(84)), 0); assert.equal(I.semanaReto({}, en(0)), 0);
+  const c = { ...p, reto: { ...p.reto, dias: { [I.claveDia(en(0))]: ['prot', 'sue', 'pas'], [I.claveDia(en(1))]: ['prot', 'sue', 'pas'] } } }, h = [0, 1].map(d => ({ fecha: en(d), clave: 'x', items: [] }));
+  const q = I.cumplimiento(c, h, 1, en(1)); assert.equal(q.pct, 100); assert.equal(q.hechos, 2); assert.equal(q.plan, 4); assert.equal(I.cumplimiento(c, [], 1, en(3)).pct, 50 + 0);
+  const lat = POR_ID['elev-lateral'], pr = POR_ID['press-banca']; assert.match(I.reserva(p, pr, false, en(0)), /3/); assert.match(I.reserva(p, lat, true, en(60)), /límite/); assert.doesNotMatch(I.reserva(p, pr, true, en(60)), /límite/); assert.equal(I.reserva(base, pr, true), '');
+});

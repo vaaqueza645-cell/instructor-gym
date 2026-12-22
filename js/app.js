@@ -77,6 +77,7 @@ function hoja(html, clase = '') {
   if (!hojaAbierta) { focoPrevio = document.activeElement; history.pushState({ hoja: 1 }, ''); hojaAbierta = true; h.classList.add('ver'); $('.cerrar', h).focus({ preventScroll: true }); }
   animar(h);
 }
+const repintaHoja = f => { const y = $('#hoja .panel').scrollTop; f(); $('#hoja .panel').scrollTop = y; };
 function cerrarHoja(porAtras = false) {
   if (!hojaAbierta) return;
   ponerLento(false);
@@ -171,7 +172,7 @@ function alinearPlan() {
 }
 function sesionHoy() {
   const lugar = lugarHoy(), minutos = S.perfil.minutos, p = S.perfil;
-  const firma = ['r6', I.repartoDe(p), S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
+  const firma = ['r7', I.semanaReto(p), I.repartoDe(p), S.indice, lugar, minutos, p.objetivo, p.nivel, p.dias.length, p.equipo, p.molestias, p.vetados, JSON.stringify(p.cambios), Math.floor(I.semanaDelPlan(p)), ...(p.enfoque && p.enfoque !== 'equilibrado' ? [p.enfoque] : [])].join('|');
   if (S.hoy?.firma !== firma) S.hoy = { firma, ...I.armarSesion(p, { lugar, minutos, indice: S.indice }) };
   return S.hoy;
 }
@@ -353,6 +354,7 @@ function verHoy() {
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
   ${cuerpoHoy()}
   ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
+  ${bloqueReto()}
   ${faltaCuerpo() && !S.ajustes.sinCuerpo && p.genero ? `<section class="caja"><h2>¿Cuánto debes cargar?</h2><p>Dime tu altura y tu peso, y calculo con cuánto empezar en cada ejercicio. Los que ya registraste no cambian.</p>${formCuerpo('Calcular mis pesos')}<button class="enlace" data-a="despuesCuerpo">Ahora no</button></section>` : ''}
   ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
   <section class="sesion">
@@ -375,20 +377,26 @@ function verHoy() {
 
 /* ---------- ganar músculo ---------- */
 const buscaMasa = () => S.perfil.objetivo === 'musculo' && !S.perfil.alerta;
-function textoRitmo() { // compara cómo va el peso corporal con lo que conviene para ganar músculo
-  const kg = S.pesos.at(-1)?.kg, v = I.ritmoPeso(S.pesos), avanzado = S.perfil.nivel === 3, [a, b] = avanzado ? [0.1, 0.25] : [0.25, 0.5];
-  const meta = kg ? `La meta es subir entre ${num(Math.round(aVer(kg) * a) / 100)} y ${num(Math.round(aVer(kg) * b) / 100)} ${S.ajustes.unidad} por semana.` : `La meta es subir entre ${a} y ${b} % de tu peso por semana. Registra tu peso en Progreso y te doy tu número.`;
-  if (v === null) return meta + (kg ? ' Pésate 2 o 3 veces por semana: con dos semanas de registros te digo si vas bien.' : '');
-  const va = `${num(Math.abs(Math.round(aVer(kg) * v) / 100))} ${S.ajustes.unidad} por semana`;
-  return v < -0.1 ? `Estás bajando ${va}. Para ganar músculo agrega unas 300 calorías al día. Si quieres bajar grasa, está bien. ${meta}`
+function textoRitmo() { // compara cómo va el peso corporal con lo que conviene para su meta
+  const enR = I.semanaReto(S.perfil) > 0, kg = S.pesos.at(-1)?.kg, v = enR ? I.ritmoReto(S.perfil, S.pesos) : I.ritmoPeso(S.pesos), [a, b] = I.ritmoMeta(S.perfil), u = S.ajustes.unidad, reto = enR ? S.perfil.reto.meta : 'subir';
+  const de = p => num(Math.abs(Math.round(aVer(kg) * p) / 100)), va = v === null || !kg ? '' : Math.abs(v) < 0.1 ? 'Tu peso está casi igual' : `${v > 0 ? 'Subes' : 'Bajas'} ${de(v)} ${u} por semana`;
+  const baja = reto === 'marcar', [x, y] = baja ? [-b, -a] : [a, b], verbo = baja ? 'bajar' : 'subir';
+  const meta = reto === 'ambas' ? 'La meta es que tu peso casi no cambie y que baje la cintura.' : kg ? `La meta es ${verbo} entre ${de(x)} y ${de(y)} ${u} por semana.` : `La meta es ${verbo} entre ${num(x)} y ${num(y)} % de tu peso por semana. Registra tu peso en Progreso y te doy tu número.`;
+  if (v === null) return meta + (!kg ? '' : enR && S.perfil.reto.ajustado ? ' Ya ajustaste tu comida: pésate 2 o 3 veces por semana y en dos semanas te digo si funcionó.' : ' Pésate 2 o 3 veces por semana: con dos semanas de registros te digo si vas bien.');
+  if (enR) {
+    if (v >= a - 0.1 && v <= b + 0.1) return `Vas muy bien. ${va}. Sigue comiendo igual.`;
+    const aj = I.ajusteComida(S.perfil, S.pesos), falta = v < a;
+    return `${va}. ${meta} ${aj ? (baja && falta ? 'Bajar tan rápido puede quitarte músculo.' : !falta && !baja ? 'Una parte será grasa.' : '') : baja && !falta ? 'Ya comes lo mínimo sano: no quites más comida. Camina más y revisa salsas, aceite y bebidas.' : ''}`.trim();
+  }
+  return v < -0.1 ? `Estás bajando ${de(v)} ${u} por semana. Para ganar músculo agrega unas 300 calorías al día. Si quieres bajar grasa, está bien. ${meta}`
     : v < a * 0.7 ? `Tu peso casi no sube. Agrega unas 200 calorías al día, por ejemplo un vaso de leche y un plátano. ${meta}`
-      : v <= b * 1.2 ? `Vas muy bien: subes ${va}. Sigue comiendo igual.` : `Subes ${va}, un poco rápido: parte será grasa. Quita unas 200 calorías al día. ${meta}`;
+      : v <= b * 1.2 ? `Vas muy bien: subes ${de(v)} ${u} por semana. Sigue comiendo igual.` : `Subes ${de(v)} ${u} por semana, un poco rápido: parte será grasa. Quita unas 200 calorías al día. ${meta}`;
 }
 function textoComidas() {
   const kg = S.pesos.at(-1)?.kg; return kg ? `Tu meta es de ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g de proteína al día. En 4 comidas son unos ${Math.round(kg * 0.4)} a ${Math.round(kg * 0.55)} g en cada una.` : 'Reparte la proteína en 3 a 5 comidas, con 0.4 a 0.55 g por kilo de peso en cada una. Registra tu peso en Progreso y te doy tus números.';
 }
 function bloqueMasa() {
-  if (!buscaMasa()) return '';
+  if (!buscaMasa() || S.perfil.reto) return '';
   const kg = S.pesos.at(-1)?.kg, dia = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
   return `<section class="caja"><h2>Para ganar músculo</h2><p><b>Consejo de hoy.</b> ${CONSEJOS_MASA[dia % CONSEJOS_MASA.length]}</p>
     ${kg ? `<p><b>Proteína de hoy:</b> ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g.</p>` : ''}<button class="btn suave" data-a="verMasa">Ver mi plan para ganar músculo</button></section>`;
@@ -403,6 +411,87 @@ function verMasa() {
     <h3>Aprende más</h3>${TEMAS.find(t => t.id === 'masa').l.map(articulo).join('')}
     <p class="nota">Son guías para adultos sanos. Si tienes diabetes, problemas de riñón u otra condición, consulta primero con tu médico.</p>
     <div class="pila"><button class="btn suave" data-a="verSemana">Ver qué toca cada día</button></div>`);
+}
+
+/* ========== reto de 3 meses ========== */
+let retoB = null; // lo que va eligiendo antes de empezar
+const recomendados = p => p.dias.length >= 4 ? p.dias : p.nivel === 1 ? [1, 2, 4, 5] : [1, 2, 3, 4, 5];
+const doce = sem => `<div class="doce" role="img" aria-label="${sem ? `Semana ${sem} de 12` : '12 semanas completas'}">${Array.from({ length: 12 }, (_, i) => `<i class="${!sem || i + 1 < sem ? 'hecha' : i + 1 === sem ? 'ahora' : ''}"></i>`).join('')}</div>`;
+const textoComida = c => `${c.kcal.toLocaleString('es-PE')} calorías y ${c.prot} g de proteína`;
+const pasosDe = p => I.METAS[p.reto.meta].pasos.toLocaleString('es-PE');
+let habAyer = false; // la proteína y los pasos se saben en la noche: se puede marcar lo de ayer
+const diaHab = () => { const f = new Date(); if (habAyer) f.setDate(f.getDate() - 1); return I.claveDia(f); };
+function botonesHabitos() {
+  if (I.diaReto(S.perfil) < 2) habAyer = false;
+  const hoy = S.perfil.reto.dias?.[diaHab()] || [], seg = I.diaReto(S.perfil) < 2 ? '' : `<div class="segmento">${[['', 'Hoy'], ['1', 'Ayer']].map(([v, n]) => `<button data-a="habDia" data-v="${v}" aria-pressed="${habAyer === !!v}">${n}</button>`).join('')}</div>`;
+  return `${seg}<div class="habitos" role="group" aria-label="Hábitos de ${habAyer ? 'ayer' : 'hoy'}">${Object.entries(I.HABITOS).map(([k, n]) => `<button data-a="habito" data-v="${k}" aria-pressed="${hoy.includes(k)}"><i>${ico('ok')}</i><span>${k === 'pas' ? `Caminé ${pasosDe(S.perfil)} pasos` : n}</span></button>`).join('')}</div>`;
+}
+function bloqueReto() {
+  const p = S.perfil; if (p.alerta) return '';
+  if (!p.reto) return S.ajustes.sinReto ? '' : `<section class="caja reto"><h2>Reto de 3 meses</h2><p>12 semanas con entrenamiento por etapas, tu comida calculada, hábitos diarios y medidas para ver tu cambio.</p><button class="btn" data-a="prepararReto">Ver el reto</button><button class="enlace" data-a="luegoReto">Ahora no</button></section>`;
+  if (I.retoTerminado(p)) return `<section class="caja reto"><h2>Terminaste tu reto de 3 meses</h2><p>${I.tocaMedirse(p) ? 'Mídete por última vez y mira cuánto cambiaste.' : 'Mira cuánto cambiaste.'}</p>${doce(0)}<div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Tomar mis medidas</button>' : ''}<button class="btn suave" data-a="verReto">Ver mis resultados</button></div></section>`;
+  const s = I.semanaReto(p), et = I.ETAPAS[I.etapaDe(p) - 1], c = I.comida(p), q = I.cumplimiento(p, S.historial);
+  return `<section class="caja reto"><div class="titulo"><h2>Semana ${s} de 12</h2><span>Etapa ${et.n}</span></div>${doce(s)}
+    ${c ? `<p><b>Tu comida de hoy:</b> ${textoComida(c)}.</p>` : ''}${botonesHabitos()}
+    ${q.pct !== null && (I.diaReto(p) - 1) % 7 ? `<p>Esta semana vas cumpliendo el <b>${q.pct} %</b>.</p>` : ''}
+    <div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Hoy toca medirte</button>' : ''}<button class="btn suave" data-a="verReto">Ver mi reto</button></div></section>`;
+}
+function verPreparar() {
+  const p = S.perfil, b = retoB, metas = I.metasPara({ ...p, ...b }), rec = recomendados(p), cambia = rec.length !== p.dias.length || p.minutos < 60;
+  if (!metas.includes(b.meta)) b.meta = I.metaSugerida({ ...p, ...b });
+  hoja(`<h2>Tu reto de 3 meses</h2><p>Con constancia, 12 semanas alcanzan para un cambio que se nota. Dime cuál quieres.</p>
+    <div class="opciones">${metas.map(k => `<button class="opcion" data-a="retoMeta" data-v="${k}" aria-pressed="${b.meta === k}"><b>${I.METAS[k].n}</b><small>${I.METAS[k].d}</small></button>`).join('')}</div>
+    <h3>Tus datos</h3><p>Sirven para calcular tu comida. Se quedan en tu celular.</p>
+    <div class="par"><label class="campo">Altura (cm)<input id="altura" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(b.txt?.[0] ?? (b.altura ? num(b.altura) : ''))}" placeholder="170"></label><label class="campo">Peso (${S.ajustes.unidad})<input id="kgCuerpo" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(b.txt?.[1] ?? (b.kg ? num(aVer(b.kg)) : ''))}" placeholder="${esLb() ? 155 : 70}"></label></div>
+    <label class="campo edad">Edad<input id="edad" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(b.txt?.[2] ?? (b.edad || ''))}" placeholder="30"></label>
+    ${cambia ? `<h3>Tus días</h3><div class="opciones una"><button class="opcion" data-a="retoPlan" data-v="1" aria-pressed="${b.plan}"><b>${enLista(ORDEN.filter(d => rec.includes(d)).map(d => DIAS[d]))}, 60 minutos</b><small>Recomendado para un cambio grande</small></button><button class="opcion" data-a="retoPlan" data-v="" aria-pressed="${!b.plan}"><b>Dejar mis días</b><small>${plural(p.dias.length, 'día', 'días')} de ${p.minutos} minutos</small></button></div>` : ''}
+    <h3>Las 3 etapas</h3><ul class="etapas">${I.ETAPAS.map(e => `<li><b>Semanas ${e.de} a ${e.a}, ${e.n}</b>${e.d}</li>`).join('')}</ul>
+    ${p.objetivo !== 'musculo' ? `<p class="nota">Durante el reto tu objetivo de entrenamiento pasa a ser "Ganar músculo". Las pesas son iguales para las tres metas: lo que cambia es la comida y cuánto caminas.</p>` : ''}
+    <p class="nota">Es una guía para adultos sanos. Si tienes diabetes, problemas de riñón, un trastorno de alimentación u otra condición, habla antes con tu médico.</p>
+    <div class="pila pegada"><button class="btn grande" data-a="empezarReto">Empezar hoy</button></div>`);
+}
+const guardaTxt = () => { retoB.txt = ['#altura', '#kgCuerpo', '#edad'].map(q => $(q).value); const n = retoB.txt.map(x => parseFloat(x.replace(',', '.'))); retoB.altura = n[0] < 3 ? n[0] * 100 : n[0]; retoB.kg = aKg(n[1]); retoB.edad = n[2]; };
+const CAMPOS = { cintura: 'Cintura', pecho: 'Pecho', brazo: 'Brazo', muslo: 'Muslo' };
+const signo = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
+function tablaMedidas(r) {
+  const l = r.medidas || []; if (!l.length) return '<p>Todavía no tienes medidas. Sin la primera no podremos ver tu cambio.</p>';
+  const filas = Object.entries({ kg: 'Peso', ...CAMPOS }).map(([k, n]) => { const c = l.filter(m => m[k]), v = m => k === 'kg' ? aVer(m.kg) : m[k], u = k === 'kg' ? S.ajustes.unidad : 'cm'; return c.length ? `<tr><th>${n}</th><td>${num(v(c[0]))}</td><td>${c.length > 1 ? num(v(c.at(-1))) : ''}</td><td>${c.length > 1 ? `<b>${signo(v(c.at(-1)) - v(c[0]))} ${u}</b>` : u}</td></tr>` : ''; }).join('');
+  return `<table class="tabla medidas"><thead><tr><th></th><td>${fecha(l[0].t)}</td><td>${l.length > 1 ? fecha(l.at(-1).t) : ''}</td><td>${l.length > 1 ? 'Cambio' : ''}</td></tr></thead><tbody>${filas}</tbody></table>`;
+}
+function tablaFuerza(r) {
+  const l = I.fuerzaReto(S.historial, r.desde || r.inicio).slice(0, 6);
+  return l.length ? `<h3>Tu fuerza</h3><p>Peso máximo estimado, del primer día a hoy.</p><table class="tabla"><tbody>${l.map(x => `<tr><th>${esc(POR_ID[x.id].n)}</th><td>${Math.round(aVer(x.a))} a ${Math.round(aVer(x.b))} ${S.ajustes.unidad}${x.pct ? `<br><b>${signo(x.pct)} %</b>` : ''}</td></tr>`).join('')}</tbody></table>` : '';
+}
+function verReto() {
+  const p = S.perfil, r = p.reto; if (!r) return prepararReto();
+  const fin = I.retoTerminado(p), s = I.semanaReto(p), c = I.comida(p), m = I.METAS[r.meta];
+  if (fin) {
+    const dias = new Set(S.historial.filter(h => h.fecha >= (r.desde || r.inicio) && !h.rapida).map(h => I.claveDia(h.fecha))).size;
+    return hoja(`<h2>Tus 3 meses</h2><p>${plural(dias, 'día entrenado', 'días entrenados')} desde el ${fecha(r.desde || r.inicio, MES)}.</p>${doce(0)}<h3>Tus medidas</h3>${tablaMedidas(r)}${tablaFuerza(r)}
+      <p class="nota">Lo que ganaste se mantiene con mucho menos: 2 días por semana, con los mismos pesos, suelen bastar para conservarlo.</p>
+      <div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Tomar mis medidas finales</button>' : ''}<button class="btn ${I.tocaMedirse(p) ? 'suave' : ''}" data-a="prepararReto">Empezar otro reto</button><button class="btn texto" data-a="cerrarReto">Terminar y seguir con mi plan normal</button></div>`);
+  }
+  const et = I.ETAPAS[I.etapaDe(p) - 1], q = I.cumplimiento(p, S.historial), aj = I.ajusteComida(p, S.pesos), suave = I.esDescarga(p), marca = d => r.dias?.[I.claveDia(d)] || [];
+  hoja(`<h2>Semana ${s} de 12</h2><p>${m.n}. Terminas el ${fecha(new Date(r.inicio).setDate(new Date(r.inicio).getDate() + 84), MES)}.</p>${doce(s)}
+    <h3>Etapa ${et.n}</h3><p>${suave ? 'Esta semana es suave a propósito: menos series y menos peso. Tus articulaciones descansan y llegas fuerte a la última etapa.' : et.d}</p>
+    <h3>Tus metas de la semana</h3><table class="tabla"><tbody><tr><th>Entrenamientos</th><td>${q.hechos} de ${q.plan}</td></tr>${m.cardio ? `<tr><th>Cardio corto</th><td>${q.cardio} de ${m.cardio}</td></tr>` : ''}${Object.keys(I.HABITOS).map(k => `<tr><th>${{ prot: 'Proteína', sue: 'Dormir 7 horas', pas: `${pasosDe(p)} pasos` }[k]}</th><td><span class="puntos7">${q.dias.map(d => `<i class="${marca(d).includes(k) ? 'si' : ''}"></i>`).join('')}</span><span class="solo-voz">${q.dias.filter(d => marca(d).includes(k)).length} de 7 días</span></td></tr>`).join('')}</tbody></table>
+    ${m.cardio > q.cardio ? '<div class="pila"><button class="btn suave" data-a="rapida" data-v="hiit">Hacer cardio corto</button></div>' : ''}
+    <h3>Tu comida de cada día</h3>${c ? `<table class="tabla"><tbody><tr><th>Calorías</th><td><b>${c.kcal.toLocaleString('es-PE')}</b></td></tr><tr><th>Proteína</th><td>${c.prot} g</td></tr><tr><th>Carbohidratos</th><td>${c.carbo} g</td></tr><tr><th>Grasas</th><td>${c.grasa} g</td></tr></tbody></table>
+      <p>En 4 comidas son unos ${Math.round(c.prot / 4)} g de proteína en cada una. Una palma de pollo, carne o pescado tiene cerca de 25 g.</p>` : `<p>${p.edad < 18 ? 'Estás en crecimiento: no cuentes calorías. Come 3 comidas completas y dos meriendas, con proteína en cada una.' : 'Completa tu altura, peso y edad para calcularla.'}</p>`}
+    <p>${esc(p.edad < 18 ? '' : textoRitmo())}</p>
+    ${aj ? `<div class="nota"><b>Conviene un ajuste.</b> Según tu balanza, ${aj > 0 ? 'suma' : 'quita'} 150 calorías al día.<div class="pila"><button class="btn" data-a="ajustarComida" data-v="${aj}">Ajustar mi comida</button></div></div>` : ''}
+    <h3>Tus medidas</h3>${tablaMedidas(r)}<div class="pila"><button class="btn ${I.tocaMedirse(p) ? '' : 'suave'}" data-a="medirme">${I.tocaMedirse(p) ? 'Hoy toca medirte' : 'Anotar medidas'}</button></div>
+    ${tablaFuerza(r)}
+    <h3>Aprende más</h3>${TEMAS.find(t => t.id === 'reto').l.map(articulo).join('')}
+    <div class="pila"><button class="btn suave" data-a="repetirSemana">Repetir esta semana</button><button class="btn texto peligro-txt" data-a="dejarReto">Dejar el reto</button></div>`);
+}
+function prepararReto() { const p = S.perfil; retoB = { meta: '', plan: true, altura: p.altura, kg: p.kg, edad: p.edad }; retoB.meta = I.metaSugerida(p); verPreparar(); }
+function verMedirme() {
+  const u = S.perfil.reto.medidas?.at(-1) || {};
+  hoja(`<h2>Tus medidas</h2><p>En la mañana, antes de desayunar. El peso y la cintura son los más importantes; el resto, si quieres.</p>
+    <form data-f="medidas"><div class="par"><label class="campo">Peso (${S.ajustes.unidad})<input id="m-kg" inputmode="decimal" autocomplete="off" maxlength="6" value="${S.pesos.length && mismoDia(S.pesos.at(-1).t, Date.now()) ? num(aVer(S.pesos.at(-1).kg)) : ''}" placeholder="${S.perfil.kg ? num(aVer(S.perfil.kg)) : ''}"></label>${Object.entries(CAMPOS).map(([k, n]) => `<label class="campo">${n} (cm)<input id="m-${k}" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="${u[k] ? num(u[k]) : ''}"></label>`).join('')}</div>
+    ${articulo(ARTICULOS.find(a => a.id === 'reto-medir'))}
+    <p class="nota">Tómate también 3 fotos con tu cámara: de frente, de lado y de espaldas. Se quedan solo en tu galería.</p><div class="pila pegada"><button class="btn grande">Guardar medidas</button></div></form>`);
 }
 
 /* ========== ejercicios ========== */
@@ -460,7 +549,7 @@ function historialEj(id) {
 const textoLog = l => l.s ? dur(l.s) : l.w ? `${peso(l.w)} × ${l.r}` : `${l.r} rep.`;
 function cargaDetalle(e, plan) {
   if (tipoCarga(e) === 'corporal' || e.seg || e.g === 'movilidad' || enEntreno || diaVer?.hecho) return '';
-  const d = plan?.rep ? plan : I.dosis(e, S.perfil), s = I.sugerir({ ...d, id: e.id, tipo: 'fuerza' }, S.historial, S.perfil);
+  const d = plan?.rep ? plan : I.dosis(e, I.conEtapa(S.perfil)), s = I.sugerir({ ...d, id: e.id, tipo: 'fuerza' }, S.historial, S.perfil);
   if (s.nuevo && !S.perfil.kg) return '';
   if (s.nuevo && I.barraPesada(e, S.perfil, d.rep)) return `<p class="carga"><b>Todavía no te conviene.</b> La barra sola pesa ${peso(S.perfil.pesoBarra ?? 20)}, más de lo que calculé para ti. Empieza con mancuernas o máquina.</p>`;
   return `<p class="carga"><b>${s.nuevo ? 'Peso para empezar' : 'Tu próximo peso'}: ${textoCarga(e, pesoSel(e, s.w))}</b>${pesas(e) === 2 && !asistida(e) ? ', uno en cada mano' : ''}. ${esc(s.msg)}</p>`;
@@ -484,7 +573,7 @@ function hojaCambio(id, usados, accion, i, conSiempre) {
     ${conSiempre ? '<label class="interruptor"><input type="checkbox" id="siempre"><span>Usar siempre este reemplazo</span></label>' : ''}
     ${l.length ? `<ul class="lista">${l.map(e => `<li><button class="fila" data-a="${accion}" data-v="${e.id}" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${e.eq.length ? e.eq.map(x => EQUIPO[x]).join(', ') : 'Sin equipo'}${I.MI_GYM.has(e.id) ? ', en tu gym' : ''}</small></span></button></li>`).join('')}</ul>` : '<p class="vacio-txt">No hay otro ejercicio parecido con tu equipo y tus cuidados actuales. Puedes saltarlo.</p>'}`);
 }
-const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.de ? { de: base.de } : {}), ...I.dosis(e, S.perfil, base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
+const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot || e.slot, ...(base.de ? { de: base.de } : {}), ...I.dosis(e, I.conEtapa(S.perfil), base.descarga), ...(base.sets && !e.unaSerie ? { sets: base.sets } : {}) });
 
 /* ========== entrenamiento ========== */
 let enEntreno = false, bucle = 0, ultimoSeg = null, mitad = false, vela = null, guardado = null;
@@ -606,6 +695,7 @@ const cabEntreno = () => { const a = A(), f = a.items.filter(x => x.tipo === 'fu
   return `<div class="cab-e"><button class="redondo" data-a="minimizar" aria-label="Minimizar entrenamiento">${ico('abajo')}</button>
   <span>${it.tipo === 'calentar' ? 'Calentamiento' : it.tipo === 'estirar' ? 'Estiramiento' : `Ejercicio ${f.indexOf(it) + 1} de ${f.length}`}</span>
   <button class="redondo" data-a="voz" aria-pressed="${a.voz}" aria-label="Voz del instructor">${ico(a.voz ? 'voz' : 'mudo')}</button><button class="redondo" data-a="listaSesion" aria-label="Ver toda la sesión">${ico('lista')}</button></div>${barra(a.items, { progreso: true, baja: true })}`; };
+const textoReserva = (it, e) => { const x = it.seg || A().rapida ? '' : I.reserva(S.perfil, e, it.logs.length + 1 >= it.sets); return x ? `. ${mayus(x)}` : ''; };
 function verEntreno() {
   const a = A(), app = $('#app'); $('#nav').innerHTML = '';
   if (a.fase === 'fin') { app.innerHTML = verFin(); animar(app); return; }
@@ -628,7 +718,7 @@ function verEntreno() {
   } else {
     const ctl = (id, n, v, u, modo) => `<div class="contador"><label for="${id}">${n}</label><div><button data-a="paso" data-v="-1" data-c="${id}" aria-label="Menos ${n.toLowerCase()}">−</button><input id="${id}" inputmode="${modo}" value="${v}" autocomplete="off"><button data-a="paso" data-v="1" data-c="${id}" aria-label="Más ${n.toLowerCase()}">+</button></div><small>${u}</small></div>`;
     cuerpo = `<button class="escena" data-a="detalle" data-v="${e.id}" aria-label="Ver cómo se hace">${figura(e.anim, { sec: e.sec, clase: 'viva' })}<span>Cómo se hace</span></button>
-      <h1>${esc(e.n)}</h1><p class="objetivo">${it.sets > 1 ? `Serie ${it.logs.length + 1} de ${it.sets}` : 'Una serie'}, ${it.seg ? dur(it.seg) : `${it.rep[0]} a ${it.rep[1]} repeticiones`}${e.uni ? ' por lado' : ''}</p>
+      <h1>${esc(e.n)}</h1><p class="objetivo">${it.sets > 1 ? `Serie ${it.logs.length + 1} de ${it.sets}` : 'Una serie'}, ${it.seg ? dur(it.seg) : `${it.rep[0]} a ${it.rep[1]} repeticiones`}${e.uni ? ' por lado' : ''}${textoReserva(it, e)}</p>
       <p class="msg">${esc(it.msg)}</p>
       ${it.seg ? '<div class="centro"></div>' : `<div class="contadores">${carga !== 'corporal' ? ctl('peso', asistida(e) ? 'Ayuda' : 'Peso', num(aVer(a.w)), S.ajustes.unidad + (asistida(e) ? ' de ayuda' : pesas(e) === 2 ? ' cada mancuerna' : ''), 'decimal') : ''}${ctl('reps', 'Repeticiones', a.r, e.uni ? 'por lado' : 'hechas', 'numeric')}</div><p class="discos" id="discos">${textoDiscos(e)}</p>`}
       <div class="pie"><button class="btn grande" data-a="${it.seg ? 'iniciarReloj' : 'serieLista'}">${it.seg ? `Empezar ${dur(it.seg * lados(it))}` : 'Serie lista'}</button></div>
@@ -740,6 +830,7 @@ function verPerfil() {
   const p = S.perfil, a = S.ajustes, sec = (t, c, abierto) => `<details class="caja" ${abierto ? 'open' : ''}><summary><h2>${t}</h2></summary>${c}</details>`;
   return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${plural(p.dias.length, 'día', 'días')} por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
   <section class="caja"><label class="campo">Nombre<input id="nombrePerfil" maxlength="24" value="${esc(p.nombre)}"></label></section>
+  ${p.alerta ? '' : `<section class="caja"><h2>Reto de 3 meses</h2><p>${p.reto ? (I.retoTerminado(p) ? 'Terminado.' : `Vas en la semana ${I.semanaReto(p)} de 12.`) : 'Entrenamiento por etapas, comida, hábitos y medidas durante 12 semanas.'}</p><button class="btn suave" data-a="verReto">${p.reto ? 'Ver mi reto' : 'Ver el reto'}</button></section>`}
   ${sec('Altura y peso', `<p>Con esto calculo el peso para empezar cada ejercicio nuevo. En los que ya registraste, mandan tus repeticiones.</p>${formCuerpo('Guardar')}`)}
   ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.ENFOQUES)}`)}
   ${sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
@@ -758,7 +849,8 @@ function resumen() {
   const p = S.perfil, h = S.historial.slice(-12);
   return [`Mi plan: ${I.OBJETIVOS[p.objetivo].n}, nivel "${I.NIVELES[p.nivel].n}", ${p.dias.length} días, ${p.minutos} min, semana ${I.semanaDelPlan(p) + 1}.`,
     `Género: ${I.GENEROS[p.genero]?.n || 'sin indicar'}. Zona a priorizar: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}.`,
-    p.altura ? `Altura: ${p.altura} cm.` : '',
+    p.altura ? `Altura: ${p.altura} cm.${p.edad ? ` Edad: ${p.edad}.` : ''}` : '',
+    p.reto ? `Reto de 3 meses: ${I.METAS[p.reto.meta].n}, ${I.semanaReto(p) ? `semana ${I.semanaReto(p)}` : 'terminado'}. Medidas: ${(p.reto.medidas || []).map(m => `${fecha(m.t)} ${peso(m.kg)}${Object.keys(CAMPOS).filter(k => m[k]).map(k => `, ${k} ${m[k]}`).join('')}`).join('; ') || 'ninguna'}.` : '',
     `Equipo en casa: ${p.equipo.map(x => EQUIPO[x]).join(', ') || 'ninguno'}. Cuidar: ${p.molestias.map(x => I.MOLESTIAS[x]).join(', ') || 'nada'}.`,
     S.pesos.length ? `Peso corporal: ${S.pesos.slice(-6).map(x => `${fecha(x.t)} ${peso(x.kg)}`).join('; ')}.` : '',
     `Sesiones totales: ${S.historial.length}. Últimas ${h.length}:`,
@@ -769,13 +861,20 @@ async function exportar() {
   if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); aviso('Copia guardada en tus descargas.');
 }
+function retoValido(r) {
+  const n = x => typeof x === 'number' && isFinite(x); if (!r || !n(r.inicio) || !I.METAS[r.meta]) return null;
+  const a = r.antes, antes = a && I.OBJETIVOS[a.objetivo] && Array.isArray(a.dias) && a.dias.some(x => ORDEN.includes(x)) && n(a.minutos) ? { objetivo: a.objetivo, dias: a.dias.filter(x => ORDEN.includes(x)), minutos: a.minutos } : undefined;
+  return { inicio: r.inicio, meta: r.meta, ajuste: n(r.ajuste) ? r.ajuste : 0, ...(n(r.ajustado) ? { ajustado: r.ajustado } : {}), ...(n(r.desde) ? { desde: r.desde } : {}), antes,
+    dias: Object.fromEntries(Object.entries(r.dias || {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && Array.isArray(v)).map(([k, v]) => [k, v.filter(x => I.HABITOS[x])])),
+    medidas: (Array.isArray(r.medidas) ? r.medidas : []).filter(m => n(m?.t) && n(m.kg)).map(m => Object.fromEntries(['t', 'kg', ...Object.keys(CAMPOS)].filter(k => n(m[k])).map(k => [k, m[k]]))) };
+}
 // Solo acepta lo que la app sabe leer: una copia dañada no debe romper nada
 function validar(d) {
   const n = x => typeof x === 'number' && isFinite(x), p = d?.perfil;
   if (!p || !I.OBJETIVOS[p.objetivo] || !I.NIVELES[p.nivel] || !Array.isArray(d.historial) || !Array.isArray(p.dias) || !p.dias.length) return null;
   const lista = (a, ok) => Array.isArray(a) ? a.filter(ok) : [];
   return { ...structuredClone(NUEVO),
-    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.ENFOQUES, p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
+    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.ENFOQUES, p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.edad) && p.edad >= 14 && p.edad <= 90 ? { edad: p.edad } : {}), ...(retoValido(p.reto) ? { reto: retoValido(p.reto) } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
     historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0,
       items: h.items.filter(i => POR_ID[i?.id] && Array.isArray(i.logs)).map(i => ({ id: i.id, sets: n(i.sets) ? i.sets : 1, seg: n(i.seg) ? i.seg : 0, esfuerzo: ['facil', 'bien', 'duro'].includes(i.esfuerzo) ? i.esfuerzo : undefined, logs: i.logs.filter(l => n(l?.r) || n(l?.s)).map(l => n(l.s) ? { s: l.s } : { w: n(l.w) ? l.w : 0, r: l.r }) })).filter(i => i.logs.length) })),
     pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0,
@@ -801,6 +900,32 @@ const ACC = {
     pintar(true);
   },
   atras: () => { paso--; if (saltaEquipo()) paso--; pintar(true); },
+  // reto
+  prepararReto, verReto, medirme: verMedirme,
+  luegoReto: () => { S.ajustes.sinReto = true; guardar(); pintar(); aviso('Lo encuentras cuando quieras en Perfil.'); },
+  retoMeta: d => { guardaTxt(); retoB.meta = d.v; repintaHoja(verPreparar); }, retoPlan: d => { guardaTxt(); retoB.plan = !!d.v; repintaHoja(verPreparar); },
+  empezarReto: () => {
+    const c = leerCuerpo(); if (!c) return; const edad = Math.round(parseFloat($('#edad').value));
+    if (!(edad >= 14 && edad <= 90)) { $('#edad').focus(); return aviso('Escribe tu edad en años. El reto es a partir de los 14.'); }
+    const p = S.perfil, pide = retoB.meta, ok = I.metasPara({ ...p, ...c, edad });
+    if (!ok.includes(pide)) { Object.assign(retoB, c, { edad, txt: null }); repintaHoja(verPreparar); return aviso('Con esos datos esa meta no te conviene. Te marqué la más sana para ti.'); }
+    const empezar = () => {
+      const u = p.reto?.medidas?.at(-1), antes = p.reto?.antes || { objetivo: p.objetivo, dias: p.dias, minutos: p.minutos };
+      if (retoB.plan) { p.dias = recomendados(p); p.minutos = Math.max(60, p.minutos); }
+      Object.assign(p, { altura: c.altura, edad, objetivo: 'musculo', reto: { inicio: new Date().setHours(0, 0, 0, 0), meta: pide, ajuste: 0, dias: {}, medidas: u && Date.now() - u.t < 14 * 864e5 ? [u] : [], antes } });
+      if (Math.abs(c.kg - (p.kg || 0)) > 0.15 || !S.pesos.length) anotarPeso(c.kg);
+      guardar(); vista = 'hoy'; pintar(true); I.tocaMedirse(p) ? verMedirme() : cerrarHoja(); aviso('Reto empezado. Primero, tus medidas de hoy.');
+    };
+    empezar();
+  },
+  habDia: d => { habAyer = !!d.v; pintar(); },
+  habito: d => {
+    const r = S.perfil.reto, k = diaHab(), l = r.dias[k] || []; r.dias[k] = l.includes(d.v) ? l.filter(x => x !== d.v) : [...l, d.v]; vibra(15); guardar(); pintar(); $(`[data-a="habito"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
+  },
+  ajustarComida: d => { const r = S.perfil.reto; r.ajuste = (r.ajuste || 0) + +d.v; r.ajustado = Date.now(); guardar(); pintar(); verReto(); aviso('Listo. Dale dos semanas antes de volver a cambiar.'); },
+  repetirSemana: () => confirmar('¿Repetir esta semana?', `La semana ${I.semanaReto(S.perfil)} empieza de nuevo hoy. Úsalo si te enfermaste, viajaste o no pudiste entrenar.`, 'Repetir', () => { const r = S.perfil.reto, f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() - (I.semanaReto(S.perfil) - 1) * 7); r.desde ||= r.inicio; r.inicio = f.getTime(); guardar(); pintar(); aviso('Listo. Retomas la misma semana.'); }),
+  dejarReto: () => confirmar('¿Dejar el reto?', 'Se borran las medidas y los hábitos del reto. Tus entrenamientos y tu peso se quedan, y vuelves a tu plan de antes.', 'Dejar el reto', () => { const p = S.perfil; Object.assign(p, p.reto.antes || {}); delete p.reto; guardar(); pintar(true); aviso('Volviste a tu plan de antes.'); }, true),
+  cerrarReto: () => confirmar('¿Terminar el reto?', 'Se borran sus medidas y hábitos. Sigues con tus días y tu objetivo actuales, sin etapas.', 'Terminar', () => { delete S.perfil.reto; S.ajustes.sinReto = true; guardar(); pintar(true); }, true),
   sinMedidas: () => { delete borrador.altura; delete borrador.kg; paso++; pintar(true); },
   despuesCuerpo: () => { S.ajustes.sinCuerpo = true; guardar(); pintar(); aviso('Puedes ponerlo cuando quieras en Perfil.'); },
   alerta: () => { borrador.alerta = !borrador.alerta; pintar(); },
@@ -919,6 +1044,13 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('submit', ev => {
   const f = ev.target.dataset.f; if (!f) return; ev.preventDefault();
+  if (f === 'medidas') {
+    const n = k => parseFloat($(`#m-${k}`).value.replace(',', '.')), m = { t: Date.now() }, kg = aKg(n('kg'));
+    if (!(kg >= 30 && kg <= 300)) { $('#m-kg').focus(); return aviso(`Escribe tu peso en ${esLb() ? 'libras' : 'kilos'}, solo el número.`); }
+    m.kg = kg;
+    for (const k in CAMPOS) if ($(`#m-${k}`).value.trim()) { const v = n(k); if (!(v >= 15 && v <= 220)) { $(`#m-${k}`).focus(); return aviso(`Revisa ${CAMPOS[k].toLowerCase()}: va en centímetros.`); } m[k] = v; }
+    const r = S.perfil.reto; r.medidas = [...(r.medidas || []).filter(x => !mismoDia(x.t, m.t)), m]; anotarPeso(kg); guardar(); cerrarHoja(); pintar(); return aviso('Medidas guardadas.');
+  }
   if (f === 'cuerpo') { const c = leerCuerpo(); if (!c) return; S.perfil.altura = c.altura; if (Math.abs(c.kg - (S.perfil.kg || 0)) > 0.15) anotarPeso(c.kg); guardar(); document.activeElement?.blur(); pintar(); return aviso(vista === 'hoy' ? 'Listo. El peso sugerido sale al lado de cada ejercicio.' : 'Listo. Actualicé tus pesos para empezar.'); }
   const v = parseFloat($('#pesoCorp').value.replace(',', '.')), kg = aKg(v);
   if (!(kg >= 25 && kg <= 350)) return aviso(`Escribe tu peso en ${esLb() ? 'libras' : 'kilos'}, solo el número.`);
