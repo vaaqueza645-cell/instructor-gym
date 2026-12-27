@@ -28,14 +28,31 @@ const POSES3 = {
   biceps: t => ({ D: { u: [0.10, 0.10, 1], w: [0.12, 1, -0.10 - 0.42 * t], p: 1 }, I: { u: [0.10, 0.10, 1], w: [0.12, 1, -0.10 - 0.42 * t], p: 1 }, ab: 7 }),
   baile: t => ({ D: { u: [0.5, -0.75 + 1.1 * t, 0.7], w: [0.8, 0.25 + 0.9 * t, 0.1], p: 0.9 }, I: { u: [0.5, 0.35 - 1.1 * t, 0.7], w: [0.8, 1.15 - 0.9 * t, 0.1], p: 0.9 }, ab: 7, lado: (t - 0.5) * 7, sube: 1.5, cu: [0, (0.5 - t) * 0.5, (0.5 - t) * 0.2] }),
 };
+// Pelea y juramento: poses de caballero
+POSES3.combate = t => ({ D: { u: [-0.10, -0.9, 0.42], w: [0.78, 0.62 + 0.10 * t, -0.30], p: 1, t: [-0.5, 0.75, 0.35] }, I: { u: [0.50, -0.75, 0.34], w: [0.62, 0.78 - 0.12 * t, -0.22], p: 1, t: [-0.6, 0.6, 0.35] }, ab: 6, paso: 13, baja: 0.945, sube: 2 });
+POSES3.caballero = () => ({ D: { u: [0.34, -0.86, 0.46], w: [0.62, 0.42, -0.86], p: 1, t: [0.3, 0.9, 0.2] }, I: ab, ab: 6, cu: [-0.08, 0] });
 export const POSES = Object.keys(POSES3);
-for (const k of POSES) ANIM3['avatar-' + k] = { p: [{}, {}], v: { baile: 520, saludo: 480, biceps: 1100, victoria: 700 }[k] || 1900, cam: [62, 5], sigue: 'nada', ve: [[0, 148, 0, 1]], hace(t, L) {
-  const q = POSES3[k](t), la = q.lado || 0, alto = L.tob + (L.muslo + L.pierna) * (q.lado !== undefined ? 0.965 : 0.99) - (q.sube || 0.35) * (1 - t);
+// Con un arma en la mano derecha o un escudo en el brazo izquierdo cada pose cambia, para que nunca atraviesen el cuerpo
+const ESC = { u: [0.42, -0.85, 0.55], w: [0.34, 0.10, -0.9], p: 1, t: [0, 1, 0] }, FIRME = { u: [0.02, -1, 0.42], w: [1, 0.02, 0.30], p: 1, t: [0.02, 1, 0.24] };
+const CON_ARMA = {
+  normal: () => FIRME, jarra: () => FIRME, baile: t => ({ ...POSES3.baile(t).D, p: 1, t: [-0.3, 1, 0.3] }),
+  saludo: t => ({ u: [0.42, 0.35, 0.72], w: [0.45, 0.9, 0.18], p: 1, d: [0.78, 0.60, 0.15], t: [-0.55, 0.85, 0.30 - 0.45 * t] }),
+  victoria: t => ({ u: [0.10, 0.75 + 0.15 * t, 0.55], w: [0.12, 1, 0.12], p: 1, d: [0.78, 0.62, 0.05], t: [-0.55, 0.85, 0.22] }),
+  biceps: t => ({ ...POSES3.biceps(t).D, d: [0.75, 0.62, -0.1], t: [-0.5, 0.85, 0.35] }),
+  combate: t => ({ u: [0.05, -0.75, 0.55], w: [0.92, 0.25, 0.08], p: 1, t: [0.30 - 0.12 * t, 0.95, -0.12 + 0.10 * t] }),
+  caballero: () => ({ a: true, p: 1 }),
+};
+const CON_ESCUDO = { baile: t => ({ ...ESC, u: [0.45, -0.9 + 0.35 * t, 0.42] }), victoria: () => ({ u: [0.35, -0.5, 0.75], w: [0.50, 0.50, -0.70], p: 1, t: [0, 1, 0] }), combate: t => ({ ...ESC, u: [0.62, -0.62, 0.34], w: [0.40, 0.22 + 0.10 * t, -0.85] }), caballero: () => ({ u: [-0.05, -1, 0.52], w: [0.35, -1, 0.16], p: 1 }) };
+for (const k of POSES) for (const con of ['', '-a', '-e', '-ae']) ANIM3['avatar-' + k + con] = { p: [{}, {}], v: { baile: 520, saludo: 480, biceps: 1100, victoria: 700, combate: 460 }[k] || 1900, cam: [62, 5], sigue: 'nada', ve: [[0, 148, 0, 1]], arma: con.includes('a') ? (k === 'caballero' ? -1 : 1) : 0, hace(t, L) {
+  const q = { ...POSES3[k](t) }, la = q.lado || 0, alto = L.tob + (L.muslo + L.pierna) * (q.baja || (q.lado !== undefined ? 0.965 : 0.99)) - (q.sube || 0.35) * (1 - t), KB = (L.brazo + L.ante) / 40;
+  if (con.includes('a')) q.D = CON_ARMA[k](t); if (con.includes('e')) q.I = (CON_ESCUDO[k] || (() => ESC))(t);
+  if (k === 'caballero' && con === '-a') q.I = { dos: true, p: 1 };
   const e = { H: [0, alto, la], Rp: [X, Y, Z], Rt: apl2(gira(X, -la * 0.014), [X, Y, Z]), cuello: [(q.cu?.[0] || 0) - 0.02 * t, q.cu?.[1] || 0, q.cu?.[2] || 0], brazos: {}, piernas: {} };
   for (const [l, s] of LADOS) {
     const b = q[l], v = x => uni([x[0], x[1], x[2] * s]);
-    e.brazos[l] = { u: v([b.u[0], b.u[1], b.u[2] + 0.02 * t]), w: v(b.w), mano: { t: b.t ? v(b.t) : b.w[1] > 0.5 ? [1, 0, 0] : uni([1, 0, -s * 0.35]), puno: b.p, ...(b.d ? { d: v(b.d) } : {}) } };
-    e.piernas[l] = { a: [0, L.tob, s * (L.cadera + (q.ab || 5))], polo: [1, 0, s * 0.2], d: uni([1, 0, s * 0.3]), lat: uni([-s * 0.3, 0, 1]) };
+    if (b.a || b.dos) e.brazos[l] = { a: [25 * KB, alto + (b.dos ? 15.5 : 7) * KB, 0.5 * s], polo: [-0.2, -0.6, s], mano: { d: uni([0.75, 0, -0.65 * s]), t: [0, 1, 0], puno: 1 } }; // las dos manos en la empuñadura
+    else e.brazos[l] = { u: v([b.u[0], b.u[1], b.u[2] + 0.02 * t]), w: v(b.w), mano: { t: b.t ? v(b.t) : b.w[1] > 0.5 ? [1, 0, 0] : uni([1, 0, -s * 0.35]), puno: b.p, ...(b.d ? { d: v(b.d) } : {}) } };
+    e.piernas[l] = { a: [-s * (q.paso || 0), L.tob, s * (L.cadera + (q.ab || 5))], polo: [1, 0, s * 0.2], d: uni([1, 0, s * 0.3]), lat: uni([-s * 0.3, 0, 1]) };
   }
   return e;
 } };
@@ -281,6 +298,7 @@ export function contorno(nombre, sexo) {
     const { X: P } = escena(nombre, i, t, sexo); l.push([...P.cabeza, 11.5], [...P.cadera, 11]);
     for (const [s] of LADOS) l.push([...P['mano' + s], 7], [...P['codo' + s], 4.5], [...P['pie' + s], 6.5], [...P['punta' + s], 4], [...P['rodilla' + s], 6.5], [...P['hombro' + s], 6.5]);
     for (const o of an.o || []) { const z = { barra: 15, barraF: 15, barraCh: 10 }[o[0]]; if (z) { const q = o[1] === 'm' ? mezcla(P.manoD, P.manoI, 0.5) : o[1] === 's' ? P.torax : P.cadera; l.push([q[0], q[1], 30, z], [q[0], q[1], -30, z]); } }
+    if (an.arma) l.push([...mas(P.manoD, P.ejeD, an.arma > 0 ? 64 : 20), 8]);
     c = mas(c, P.cadera); k++;
   }
   for (const p of an.ve || []) l.push(p);

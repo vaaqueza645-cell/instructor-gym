@@ -11,7 +11,10 @@ export const BARBAS = [['', 'Sin barba'], ['corta', 'Barba'], ['candado', 'Canda
 /* ---------- tienda ----------
    s: dónde va. p: precio (0 = ya la tienes). col: colores de fábrica [prenda, detalle]. premio: no se vende, se gana */
 const BLA = 0, GRI = 1, NEG = 2, ROJ = 3, NAR = 4, AMA = 5, VER = 6, MEN = 7, CEL = 8, AZU = 9, MOR = 10, ROS = 11, MAR = 12;
-export const RUBROS = [['arriba', 'Polos', ['arriba']], ['abajo', 'Shorts y pantalones', ['abajo']], ['pies', 'Zapatillas', ['pies', 'medias']], ['cabeza', 'Cabeza', ['cabeza', 'cara']], ['extras', 'Accesorios', ['cuello', 'manos', 'cintura', 'espalda']], ['pose', 'Poses', ['pose']]];
+// Armaduras: cada pieza se vende sola; las que falten para completar una cuestan 15 % menos si se compran juntas
+export const CONJUNTOS = [['acero', 'Caballero de acero', 'de acero', [GRI, AZU], [450, 600, 400, 250, 200]], ['oscuro', 'Caballero oscuro', 'de caballero oscuro', [NEG, ROJ], [600, 800, 550, 350, 300]], ['real', 'Rey dorado', 'de rey', [AMA, BLA], [800, 1000, 700, 450, 400]], ['dragon', 'Guerrero dragón', 'de dragón', [ROJ, AMA], [1000, 1300, 850, 550, 500]]]
+  .map(([id, n, de, col, precios]) => ({ id, n, col, piezas: [['casco', 'cabeza', 'Casco'], ['peto', 'arriba', 'Peto'], ['piernas', 'abajo', 'Piernas'], ['botas', 'pies', 'Botas'], ['guantes', 'manos', 'Guantes']].map(([z, s, t], i) => ({ id: `${z}-${id}`, s, n: `${t} ${de}`, p: precios[i], col })) }));
+export const RUBROS = [['armaduras', 'Armaduras', ['arma', 'escudo']], ['arriba', 'Polos', ['arriba']], ['abajo', 'Shorts y pantalones', ['abajo']], ['pies', 'Zapatillas', ['pies', 'medias']], ['cabeza', 'Cabeza', ['cabeza', 'cara']], ['extras', 'Accesorios', ['cuello', 'manos', 'cintura', 'espalda']], ['pose', 'Poses', ['pose']]];
 export const FIJOS = ['arriba', 'abajo', 'pies', 'pose']; // siempre hay algo puesto
 export const TIENDA = [
   ['polo', 'arriba', 'Polo básico', 0, [AZU, BLA]], ['bividi', 'arriba', 'Bividí', 150, [NEG, BLA]], ['larga', 'arriba', 'Polo manga larga', 200, [GRI, BLA]], ['top', 'arriba', 'Top deportivo', 200, [MOR, ROS]], ['rayas', 'arriba', 'Polo a rayas', 240, [BLA, AZU]], ['franja', 'arriba', 'Polo con franja', 280, [ROJ, NEG]], ['rayo', 'arriba', 'Polo rayo', 350, [NEG, AMA]], ['compresion', 'arriba', 'Camiseta de compresión', 400, [NEG, ROJ]], ['degradado', 'arriba', 'Polo degradado', 420, [NAR, MOR]], ['equipo', 'arriba', 'Camiseta de equipo', 480, [ROJ, BLA]], ['camu', 'arriba', 'Polo camuflado', 520, [VER, MAR]], ['polera', 'arriba', 'Polera con capucha', 700, [GRI, BLA]], ['galaxia', 'arriba', 'Polo galaxia', 950, [MOR, ROS]], ['oro', 'arriba', 'Polo de oro', 1600, [AMA, NAR]],
@@ -24,8 +27,12 @@ export const TIENDA = [
   ['munequeras', 'manos', 'Muñequeras', 120, [ROJ, BLA]], ['guantes', 'manos', 'Guantes de gym', 250, [NEG, BLA]], ['vendas', 'manos', 'Vendas', 280, [BLA, BLA]], ['reloj', 'manos', 'Reloj', 350, [NEG, CEL]], ['box', 'manos', 'Guantes de box', 650, [ROJ, BLA]],
   ['cinturon', 'cintura', 'Cinturón de pesas', 500, [MAR, AMA]],
   ['mochila', 'espalda', 'Mochila', 450, [VER, NEG]], ['capa', 'espalda', 'Capa', 900, [ROJ, AMA]], ['alas', 'espalda', 'Alas', 2200, [BLA, CEL]],
+  ['espartano', 'cabeza', 'Casco espartano', 400, [NAR, ROJ]],
+  ['espada', 'arma', 'Espada', 350, [GRI, AMA]], ['hacha', 'arma', 'Hacha de guerra', 450, [GRI, NEG]], ['martillo', 'arma', 'Martillo de guerra', 500, [GRI, AMA]], ['fuego', 'arma', 'Espada de fuego', 1000, [NAR, NEG]],
+  ['escudo', 'escudo', 'Escudo de caballero', 400, [AZU, AMA]], ['redondo', 'escudo', 'Escudo espartano', 350, [AMA, ROJ]],
+  ['combate', 'pose', 'En guardia', 250], ['caballero', 'pose', 'Juramento de caballero', 300],
   ['normal', 'pose', 'Natural', 0], ['saludo', 'pose', 'Saludo', 150], ['jarra', 'pose', 'Manos en la cintura', 150], ['victoria', 'pose', 'Victoria', 250], ['biceps', 'pose', 'Doble bíceps', 400], ['baile', 'pose', 'Baile', 600],
-].map(([id, s, n, p, col, premio]) => ({ id, s, n, p, col, premio }));
+].map(([id, s, n, p, col, premio]) => ({ id, s, n, p, col, premio })).concat(CONJUNTOS.flatMap(c => c.piezas));
 export const PRENDA = Object.fromEntries(TIENDA.map(x => [x.id, x]));
 // Solo se elige el segundo color si la prenda lo usa
 export const UN_COLOR = new Set(['polo', 'bividi', 'larga', 'short', 'licra', 'jogger', 'mediasaltas', 'aureola', 'sol', 'antifaz', 'plata', 'cadena', 'munequeras', 'vendas', 'guantes', 'box']);
@@ -40,6 +47,13 @@ export const tiene = (a, id) => !!PRENDA[id] && (!PRENDA[id].p && !PRENDA[id].pr
 export function comprar(a, id) { // devuelve false si no alcanza
   const x = PRENDA[id]; if (!x || x.premio || tiene(a, id) || a.monedas < x.p) return false;
   a.monedas -= x.p; a.tengo.push(id); poner(a, id); return true;
+}
+export const conjunto = id => CONJUNTOS.find(c => c.id === id);
+export const faltanDe = (a, id) => conjunto(id).piezas.filter(x => !tiene(a, x.id));
+export function precioDe(a, id) { const f = faltanDe(a, id), s = f.reduce((n, x) => n + x.p, 0); return f.length > 1 ? Math.floor(s * 0.085) * 10 : s; }
+export function comprarConjunto(a, id) {
+  const f = faltanDe(a, id), p = precioDe(a, id); if (!f.length || a.monedas < p) return false;
+  a.monedas -= p; a.tengo.push(...f.map(x => x.id)); for (const x of conjunto(id).piezas) poner(a, x.id); return true;
 }
 export function poner(a, id) { const x = PRENDA[id]; if (x && tiene(a, id)) a.puesto[x.s] = id; }
 export function quitar(a, zona) { if (!FIJOS.includes(zona)) delete a.puesto[zona]; }

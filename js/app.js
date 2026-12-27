@@ -771,8 +771,8 @@ function tarjetaAvatar() {
   const txt = nuevos.length ? `Ganaste un premio: ${AV.PRENDA[nuevos[0]].n.toLowerCase()}.` : !a.visto ? 'Vístelo como quieras. Las monedas se ganan entrenando.' : faltan[0]?.p <= a.monedas ? 'Ya te alcanza para algo nuevo.' : prox ? `Te faltan ${prox.p - a.monedas} para: ${prox.n.toLowerCase()}.` : 'Ya tienes toda la tienda.';
   return `<button class="cuerpo-hoy tu-avatar" data-a="irAvatar">${avatar(miLook({}), { nivel: miNivel(), asp: 0.78 })}<span class="txt"><b>Tu avatar</b>${monedas(a.monedas)}<small>${esc(txt)}</small><span class="mas">Vestirlo e ir a la tienda</span></span></button>`;
 }
-const FOCO = { arriba: 'torso', abajo: 'piernas', pies: 'pies', medias: 'pies', cabeza: 'cabeza', cara: 'cabeza', cuello: 'torso', manos: 'manos', cintura: 'cintura', espalda: 'espalda', pose: '' };
-const ZONA_AV = { cabeza: 'Gorras y más', cara: 'Lentes y antifaz', pies: 'Zapatillas', medias: 'Medias', cuello: 'Cuello', manos: 'Manos', cintura: 'Cintura', espalda: 'Espalda' };
+const FOCO = { arriba: 'torso', abajo: 'piernas', pies: 'pies', medias: 'pies', cabeza: 'cabeza', cara: 'cabeza', cuello: 'torso', manos: 'manos', cintura: 'cintura', espalda: 'espalda', arma: 'arma', escudo: 'escudo', pose: '' };
+const ZONA_AV = { cabeza: 'Gorras y más', cara: 'Lentes y antifaz', pies: 'Zapatillas', medias: 'Medias', cuello: 'Cuello', manos: 'Manos', cintura: 'Cintura', espalda: 'Espalda', arma: 'Armas', escudo: 'Escudos' };
 // En las fotos de la tienda el resto va con ropa neutra, para que se vea solo la prenda
 function mini(id) {
   const a = S.avatar, x = AV.PRENDA[id], base = { polo: [1, 0], short: [2, 0], zapatilla: [0, 1] }; for (const k in base) if (k === id && a.col[k]) base[k] = a.col[k]; else if (k === id) base[k] = x.col;
@@ -783,11 +783,17 @@ function htmlPrenda({ id, n, p, premio }) {
   const mia = AV.tiene(S.avatar, id), va = puesta(id);
   return `<button class="prenda ${mia ? '' : 'falta'}" data-a="prenda" data-v="${id}" aria-pressed="${va}">${mini(id)}<b>${n}</b>${mia ? `<small>${va ? 'Puesto' : 'Lo tienes'}</small>` : premio ? '<small>Premio</small>' : monedas(p)}</button>`;
 }
+// Armaduras completas: se prueban, se compran y se pintan como una sola prenda
+const piezasDe = id => AV.conjunto(id).piezas.map(x => x.id), conjSel = () => sel.startsWith('set-') ? sel.slice(4) : '', setPuesto = id => piezasDe(id).every(puesta);
+function htmlConjunto({ id, n }) {
+  const a = S.avatar, f = AV.faltanDe(a, id).length, va = setPuesto(id), look = AV.aspecto({ ...a, puesto: AV.nuevo().puesto }, S.perfil.genero, Object.fromEntries(piezasDe(id).map(i => [AV.PRENDA[i].s, i])));
+  return `<button class="prenda ${f ? 'falta' : ''}" data-a="conjunto" data-v="${id}" aria-pressed="${va}">${avatar(look, { nivel: miNivel(), asp: 0.72 })}<b>${n}</b>${f ? `${monedas(AV.precioDe(a, id))}${f < 5 ? `<small>Te faltan ${f} de 5 piezas</small>` : ''}` : `<small>${va ? 'Puesta' : 'La tienes'}</small>`}</button>`;
+}
 const muestras = (l, v, a, extra, nombre) => `<div class="muestras" role="group" aria-label="${nombre}"><span>${nombre}</span><div>${l.map(([n, c], i) => `<button data-a="${a}" data-v="${i}" ${extra} aria-pressed="${i === v}" aria-label="${n}" style="--c:${c}"></button>`).join('')}</div></div>`;
 function htmlColores() { // siempre a la vista, abajo: cambia el color de la prenda elegida
-  if (!AV.PRENDA[sel]?.col || AV.SIN_COLOR.has(sel) || !puesta(sel)) return '';
-  const dos = !AV.UN_COLOR.has(sel), k = dos ? tono : 0, c = AV.coloresDe(S.avatar, sel);
-  return `<div class="tonos">${dos ? `<div class="segmento" role="group" aria-label="Qué color cambiar">${[0, 1].map(i => `<button data-a="tonoAv" data-v="${i}" aria-pressed="${i === k}" aria-label="Color ${i + 1}"><i style="--c:${AV.COLORES[c[i]][1]}"></i></button>`).join('')}</div>` : ''}${muestras(AV.COLORES, c[k], 'colorAv', '', `Color de ${AV.PRENDA[sel].n.toLowerCase()}`)}</div>`;
+  const cj = conjSel(), id = cj ? piezasDe(cj)[1] : sel; if (!AV.PRENDA[id]?.col || AV.SIN_COLOR.has(id) || !puesta(id)) return '';
+  const dos = !AV.UN_COLOR.has(id), k = dos ? tono : 0, c = AV.coloresDe(S.avatar, id);
+  return `<div class="tonos">${dos ? `<div class="segmento" role="group" aria-label="Qué color cambiar">${[0, 1].map(i => `<button data-a="tonoAv" data-v="${i}" aria-pressed="${i === k}" aria-label="Color ${i + 1}"><i style="--c:${AV.COLORES[c[i]][1]}"></i></button>`).join('')}</div>` : ''}${muestras(AV.COLORES, c[k], 'colorAv', '', `Color de ${(cj ? AV.conjunto(cj) : AV.PRENDA[id]).n.toLowerCase()}`)}</div>`;
 }
 function htmlCuerpoAv() {
   const a = S.avatar, l = miLook(), seg = (c, op, v) => `<div class="segmento">${op.map(([k, n]) => `<button data-a="rasgo" data-c="${c}" data-v="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
@@ -799,14 +805,14 @@ function htmlCuerpoAv() {
 function htmlTienda() {
   if (avCat === 'cuerpo') return htmlCuerpoAv();
   const zonas = AV.RUBROS.find(x => x[0] === avCat)[2];
-  return `${zonas.map(z => `${zonas.length > 1 ? `<h3>${ZONA_AV[z]}</h3>` : ''}<div class="prendas">${AV.TIENDA.filter(x => x.s === z).map(htmlPrenda).join('')}</div>`).join('')}`;
+  return `${avCat === 'armaduras' ? `<h3>Armaduras completas</h3><div class="prendas pares">${AV.CONJUNTOS.map(htmlConjunto).join('')}</div><p class="nota">Completa cuesta 15 % menos. Si prefieres ir de a pocos, cada pieza se vende suelta en Polos, Shorts y pantalones, Zapatillas, Cabeza y Accesorios.</p>` : ''}${zonas.map(z => `${zonas.length > 1 ? `<h3>${ZONA_AV[z]}</h3>` : ''}<div class="prendas">${AV.TIENDA.filter(x => x.s === z).map(htmlPrenda).join('')}</div>`).join('')}`;
 }
 function htmlBarraAv() { // lo que se está probando y todavía no es suyo
   if (avCat === 'cuerpo') return '';
-  const x = AV.PRENDA[sel], colores = htmlColores(); let b = '';
-  if (x && prueba[x.s] === sel) {
+  const cj = conjSel(), p = cj && AV.precioDe(S.avatar, cj), x = cj ? { p } : AV.PRENDA[sel], colores = htmlColores(); let b = '';
+  if (cj ? p && setPuesto(cj) : x && prueba[x.s] === sel) {
     const f = x.p - S.avatar.monedas;
-    b = `<div class="compra"><button class="btn suave" data-a="quitarPrueba">Quitar</button>${x.premio ? `<button class="btn suave" data-a="comoGanar"><small>Se gana, no se vende</small>${AV.PREMIOS[x.premio]}</button>` : f > 0 ? `<button class="btn suave" data-a="comoGanar">Te ${f === 1 ? 'falta' : 'faltan'} ${plural(f, 'moneda', 'monedas')}</button>` : `<button class="btn" data-a="comprarAv">Comprar por ${plural(x.p, 'moneda', 'monedas')}</button>`}</div>`;
+    b = `<div class="compra"><button class="btn suave" data-a="quitarPrueba">Quitar</button>${x.premio ? `<button class="btn suave" data-a="comoGanar"><small>Se gana, no se vende</small>${AV.PREMIOS[x.premio]}</button>` : f > 0 ? `<button class="btn suave" data-a="comoGanar">Te ${f === 1 ? 'falta 1 moneda' : `faltan ${f.toLocaleString('es-PE')} monedas`}</button>` : `<button class="btn" data-a="comprarAv">Comprar por ${x.p.toLocaleString('es-PE')} monedas</button>`}</div>`;
   }
   return colores || b ? `<div class="barra-av"><div>${colores}${b}</div></div>` : '';
 }
@@ -977,11 +983,16 @@ const ACC = {
     else if (mia) { delete prueba[x.s]; AV.poner(a, d.v); } else prueba[x.s] = d.v;
     if (sel !== d.v) tono = 0; sel = puesta(d.v) ? d.v : a.puesto[x.s] || ''; vibra(10); guardar(); refrescaAvatar(giro); enfocaAv(`[data-a=prenda][data-v=${d.v}]`);
   },
-  colorAv: d => { const c = [...AV.coloresDe(S.avatar, sel)]; c[AV.UN_COLOR.has(sel) ? 0 : tono] = +d.v; S.avatar.col[sel] = c; guardar(); refrescaAvatar(); enfocaAv(`[data-a=colorAv][data-v="${d.v}"]`); },
+  conjunto: d => { // probar la armadura entera, o quitársela si ya la tiene puesta
+    const a = S.avatar, va = setPuesto(d.v) && sel === 'set-' + d.v, base = AV.nuevo().puesto; // si ya la lleva, el primer toque solo la elige para cambiarle el color
+    vibra(10); tono = 0; for (const i of piezasDe(d.v)) { const z = AV.PRENDA[i].s; if (va) { if (prueba[z] === i) delete prueba[z]; else if (base[z]) AV.poner(a, base[z]); else AV.quitar(a, z); } else if (AV.tiene(a, i)) { AV.poner(a, i); delete prueba[z]; } else prueba[z] = i; }
+    sel = va ? '' : 'set-' + d.v; guardar(); refrescaAvatar(va ? undefined : 66); enfocaAv(`[data-a=conjunto][data-v=${d.v}]`);
+  },
+  colorAv: d => { for (const id of conjSel() ? piezasDe(conjSel()) : [sel]) { const c = [...AV.coloresDe(S.avatar, id)]; c[AV.UN_COLOR.has(id) ? 0 : tono] = +d.v; S.avatar.col[id] = c; } guardar(); refrescaAvatar(); enfocaAv(`[data-a=colorAv][data-v="${d.v}"]`); },
   tonoAv: d => { tono = +d.v; refrescaAvatar(); enfocaAv(`[data-a=tonoAv][data-v="${d.v}"]`); },
   rasgo: d => { S.avatar[d.c] = ['piel', 'pcol'].includes(d.c) ? +d.v : d.v; guardar(); refrescaAvatar(); enfocaAv(`[data-a=rasgo][data-c="${d.c}"][data-v="${d.v}"]`); },
-  quitarPrueba: () => { delete prueba[AV.PRENDA[sel].s]; sel = Object.values(prueba).at(-1) || ''; refrescaAvatar(); },
-  comprarAv: () => { const x = AV.PRENDA[sel]; if (!AV.comprar(S.avatar, sel)) return; delete prueba[x.s]; guardar(); vibra([40, 40, 80]); activarAudio(); pip(1175, 0.12); setTimeout(() => pip(1568, 0.25), 110); refrescaAvatar(); aviso(`Listo, ya es tuyo: ${x.n.toLowerCase()}.`); enfocaAv(`[data-a=prenda][data-v=${x.id}]`); },
+  quitarPrueba: () => { for (const i of conjSel() ? piezasDe(conjSel()) : [sel]) if (prueba[AV.PRENDA[i].s] === i) delete prueba[AV.PRENDA[i].s]; sel = Object.values(prueba).at(-1) || ''; refrescaAvatar(); },
+  comprarAv: () => { const cj = conjSel(), x = cj ? AV.conjunto(cj) : AV.PRENDA[sel]; if (!(cj ? AV.comprarConjunto(S.avatar, cj) : AV.comprar(S.avatar, sel))) return; for (const i of cj ? piezasDe(cj) : [sel]) delete prueba[AV.PRENDA[i].s]; guardar(); vibra([40, 40, 80]); activarAudio(); pip(1175, 0.12); setTimeout(() => pip(1568, 0.25), 110); refrescaAvatar(); aviso(cj ? `Armadura completa: ${x.n.toLowerCase()}.` : `Listo, ya es tuyo: ${x.n.toLowerCase()}.`); enfocaAv(`[data-a=${cj ? 'conjunto' : 'prenda'}][data-v=${x.id}]`); },
   finTienda: () => { S.activa = null; salirEntreno(); irAvatar(); },
   ir: d => { if (vista === 'avatar') { ignorarPop++; history.back(); } vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
   cerrar: () => cerrarHoja(),

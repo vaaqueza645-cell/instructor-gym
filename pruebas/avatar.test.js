@@ -51,6 +51,14 @@ test('comprar, ponerse y quitarse ropa', () => {
   assert.equal(AV.aspecto(a, 'mujer', { espalda: 'capa' }).puesto.espalda, 'capa'); assert.equal(a.puesto.espalda, undefined, 'probar no es comprar');
   assert.equal(AV.aspecto(a, 'mujer').cuerpo, 'M'); assert.equal(AV.aspecto(a, 'hombre').cuerpo, 'H');
 });
+test('una armadura completa sale más barata y no cobra lo que ya tienes', () => {
+  for (const c of AV.CONJUNTOS) {
+    const a = AV.nuevo(), todo = c.piezas.reduce((n, x) => n + x.p, 0), p = AV.precioDe(a, c.id); assert.ok(p < todo && p >= todo * 0.84 && p % 10 === 0, c.id); assert.equal(new Set(c.piezas.map(x => x.s)).size, 5);
+    a.monedas = p - 1; assert.equal(AV.comprarConjunto(a, c.id), false); assert.deepEqual(a.tengo, []);
+    a.monedas = p; assert.equal(AV.comprarConjunto(a, c.id), true); assert.equal(a.monedas, 0); assert.ok(c.piezas.every(x => a.puesto[x.s] === x.id)); assert.equal(AV.comprarConjunto(a, c.id), false); assert.equal(AV.precioDe(a, c.id), 0);
+    const b = AV.nuevo(); b.tengo = c.piezas.slice(1).map(x => x.id); assert.equal(AV.precioDe(b, c.id), c.piezas[0].p); assert.deepEqual(AV.validar(a).puesto, a.puesto);
+  }
+});
 test('quien ya entrenaba empieza con sus monedas', () => {
   const h = [ses(16), ses(4, { rapida: true })], a = AV.estrenar(h); assert.equal(a.monedas, AV.REGALO + 95); assert.deepEqual(h.map(x => x.monedas), [80, 15]);
 });
