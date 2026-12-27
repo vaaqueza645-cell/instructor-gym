@@ -44,3 +44,11 @@ Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activad
 - Comida (`comida`): Mifflin-St Jeor por actividad. Déficit de hasta 500 kcal ([Murphy 2022](https://pubmed.ncbi.nlm.nih.gov/34623696/)), que solo se corrige con la balanza y nunca baja del gasto en reposo. Ritmo de bajada cercano al 0.7 % semanal ([Garthe 2011](https://pubmed.ncbi.nlm.nih.gov/21558571/)).
 - Menores de 18: sin calorías ni meta de bajar grasa. Con condición médica el reto no se ofrece.
 - Lo que se promete sale de [Benito 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7068252/): unos 1.5 kg de músculo de media.
+
+## Avatar y tienda
+
+- `js/avatar.js` tiene la lista de prendas (`TIENDA`: zona, precio y colores de fábrica), los colores, los premios y las cuentas de monedas (`monedasDe`). No dibuja nada. `js/ropa3d.js` convierte lo que lleva puesto en telas y piezas. Las telas se pintan en el mismo cuerpo 3D (`FS_A` en `cuerpo3d.js`); gorras, lentes, capa y demás son piezas pegadas a los huesos. Las poses están al final de `escena3d.js` (`POSES3`).
+- Para agregar una prenda: una línea en `TIENDA` y, si es polo o pantalón, su medida en `ARRIBA` o `ABAJO` de `ropa3d.js`; si es un accesorio, su pieza en `piezas()`. Revísala en `pruebas/avatar.html` (`?s=arriba`, `?solo=gorra&z=cabeza&g=M&yaw=62,-120`).
+- Monedas por sesión: 60 según las series hechas, 40 según las que llegan a lo pedido, 20 por terminar todo, 15 por récord (hasta 3), 100 por completar la semana y 10 por cada semana de racha (hasta 50). La sesión corta da 15, una al día. Los 3 hábitos del reto dan 15 por día. Una segunda sesión en el día, o más de un día extra por semana, da 10: no se premia entrenar de más. Cada sesión guarda sus `monedas` y al borrarla se descuentan.
+- Las sesiones de antes de la tienda valen 80 (15 las cortas). Medalla, laurel y corona no se venden: se ganan (`premiosGanados`).
+- Si el celular no puede dibujar en 3D, el avatar no se muestra. Las figuras de los ejercicios siempre llevan la ropa de siempre, para que se distingan los músculos.

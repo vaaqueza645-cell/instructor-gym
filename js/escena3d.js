@@ -19,6 +19,28 @@ ANIM3.cuerpo = { p: [{}], cam: [65, 6], hace(t, L, sexo) {
   return e;
 } };
 
+// Poses del avatar: [brazo derecho, brazo izquierdo, piernas]. Cada una respira o se mueve un poco
+const ab = { u: [-0.04, -1, 0.40], w: [0.16, -1, 0.30], p: 0.35 }, cad = { u: [-0.42, -0.72, 0.62], w: [0.52, -0.62, -0.60], p: 0.55, d: [0.45, -0.75, -0.45], t: [0.75, 0.55, 0.1] };
+const POSES3 = {
+  normal: () => ({ D: ab, I: ab }), jarra: () => ({ D: cad, I: cad, ab: 7 }),
+  saludo: t => ({ D: { u: [0.12, 0.10, 1], w: [0.15, 1, 0.55 - 0.75 * t], p: 0, t: [0, 0.2, 1] }, I: ab, cu: [0, 0.12] }),
+  victoria: t => ({ D: { u: [0.05, 0.75 + 0.15 * t, 0.62], w: [0.05, 1, 0.22], p: 1 }, I: { u: [0.05, 0.75 + 0.15 * t, 0.62], w: [0.05, 1, 0.22], p: 1 }, ab: 8, cu: [-0.12, 0], sube: 1.2 }),
+  biceps: t => ({ D: { u: [0.10, 0.10, 1], w: [0.12, 1, -0.10 - 0.42 * t], p: 1 }, I: { u: [0.10, 0.10, 1], w: [0.12, 1, -0.10 - 0.42 * t], p: 1 }, ab: 7 }),
+  baile: t => ({ D: { u: [0.5, -0.75 + 1.1 * t, 0.7], w: [0.8, 0.25 + 0.9 * t, 0.1], p: 0.9 }, I: { u: [0.5, 0.35 - 1.1 * t, 0.7], w: [0.8, 1.15 - 0.9 * t, 0.1], p: 0.9 }, ab: 7, lado: (t - 0.5) * 7, sube: 1.5, cu: [0, (0.5 - t) * 0.5, (0.5 - t) * 0.2] }),
+};
+export const POSES = Object.keys(POSES3);
+for (const k of POSES) ANIM3['avatar-' + k] = { p: [{}, {}], v: { baile: 520, saludo: 480, biceps: 1100, victoria: 700 }[k] || 1900, cam: [62, 5], sigue: 'nada', ve: [[0, 148, 0, 1]], hace(t, L) {
+  const q = POSES3[k](t), la = q.lado || 0, alto = L.tob + (L.muslo + L.pierna) * (q.lado !== undefined ? 0.965 : 0.99) - (q.sube || 0.35) * (1 - t);
+  const e = { H: [0, alto, la], Rp: [X, Y, Z], Rt: apl2(gira(X, -la * 0.014), [X, Y, Z]), cuello: [(q.cu?.[0] || 0) - 0.02 * t, q.cu?.[1] || 0, q.cu?.[2] || 0], brazos: {}, piernas: {} };
+  for (const [l, s] of LADOS) {
+    const b = q[l], v = x => uni([x[0], x[1], x[2] * s]);
+    e.brazos[l] = { u: v([b.u[0], b.u[1], b.u[2] + 0.02 * t]), w: v(b.w), mano: { t: b.t ? v(b.t) : b.w[1] > 0.5 ? [1, 0, 0] : uni([1, 0, -s * 0.35]), puno: b.p, ...(b.d ? { d: v(b.d) } : {}) } };
+    e.piernas[l] = { a: [0, L.tob, s * (L.cadera + (q.ab || 5))], polo: [1, 0, s * 0.2], d: uni([1, 0, s * 0.3]), lat: uni([-s * 0.3, 0, 1]) };
+  }
+  return e;
+} };
+function apl2(M, R) { return R.map(c => apl(M, c)); }
+
 const PUNO = new Set(['manc', 'mancU', 'mancV', 'kettle', 'barra', 'barraCh', 'barraF', 'barraL', 'palanca', 'botella', 'mochila', 'cable', 'cable2', 'cableD', 'banda', 'bandaF', 'bandaM', 'toalla', 'toallaM', 'rueda', 'cuerda']);
 const hayPuno = an => an.puno ?? (an.o || []).some(o => PUNO.has(o[0]) && o[1] === 'm');
 

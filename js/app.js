@@ -1,20 +1,23 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas, asistida } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona } from './vista3d.js';
+import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona, avatar, cambiaAvatar } from './vista3d.js';
+import * as AV from './avatar.js';
 import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS, CONSEJOS_MASA, CONSEJOS_SERIE } from './guia.js';
 
 /* ========== datos guardados en el celular ========== */
 const CLAVE = 'instructor-gym';
 const NUEVO = {
-  v: 1, perfil: null, historial: [], pesos: [], indice: 0, activa: null, hoy: null, rapidas: 0,
+  v: 1, perfil: null, historial: [], pesos: [], indice: 0, activa: null, hoy: null, rapidas: 0, avatar: null,
   ajustes: { unidad: 'kg', voz: 'casa', sonido: true },
 };
 let S = cargar();
 function cargar() {
-  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conKg({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } }); } catch { /* datos dañados: empieza de cero */ }
-  return structuredClone(NUEVO);
+  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conAvatar(conKg({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } })); } catch { /* datos dañados: empieza de cero */ }
+  return conAvatar(structuredClone(NUEVO));
 }
+// Quien ya entrenaba antes de que hubiera avatar recibe las monedas de esas sesiones
+function conAvatar(d) { d.avatar ||= AV.estrenar(d.historial); return d; }
 // El plan calcula los pesos con el último peso corporal registrado
 function conKg(d) { if (d.perfil && d.pesos?.length) d.perfil.kg = d.pesos.at(-1).kg; return d; }
 function guardar() {
@@ -100,7 +103,7 @@ function pintar(arriba = false) {
   if (!S.perfil) return verBienvenida();
   if (enEntreno) return verEntreno();
   alinearPlan();
-  $('#app').innerHTML = VISTAS[vista]();
+  $('#app').innerHTML = (VISTAS[vista] || verAvatar)();
   $('#nav').innerHTML = Object.keys(VISTAS).map(v => `<button data-a="ir" data-v="${v}" ${v === vista ? 'aria-current="page"' : ''}>${ico(v)}<span>${TITULOS[v]}</span></button>`).join('');
   if (arriba) scrollTo(0, 0);
   animar($('#app'));
@@ -353,6 +356,7 @@ function verHoy() {
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
   ${cuerpoHoy()}
+  ${tarjetaAvatar()}
   ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
   ${bloqueReto()}
   ${faltaCuerpo() && !S.ajustes.sinCuerpo && p.genero ? `<section class="caja"><h2>¿Cuánto debes cargar?</h2><p>Dime tu altura y tu peso, y calculo con cuánto empezar en cada ejercicio. Los que ya registraste no cambian.</p>${formCuerpo('Calcular mis pesos')}<button class="enlace" data-a="despuesCuerpo">Ahora no</button></section>` : ''}
@@ -735,8 +739,9 @@ function finalizar() {
     const prev = S.historial.flatMap(h => h.items.filter(x => x.id === it.id).flatMap(x => x.logs)); if (!prev.length) return false;
     const v = l => asistida(POR_ID[it.id]) ? 1e4 - (l.w || 0) + l.r / 1000 : l.s || (l.w ? I.rm1(l.w, l.r) : l.r / 1000); return Math.max(...it.logs.map(v)) > Math.max(...prev.map(v)) + 0.0001;
   }).map(x => x.id);
-  S.historial.push(reg);
   const hechas = items.reduce((s, x) => s + x.logs.length, 0), plan = a.items.filter(x => x.tipo === 'fuerza').reduce((s, x) => s + x.sets, 0);
+  const gana = AV.monedasDe(reg, { previas: S.historial, plan, records: records.length, perfil: S.perfil }); reg.monedas = gana.total; if (gana.sem) reg.sem = true;
+  S.historial.push(reg); S.avatar.monedas += gana.total; a.gana = gana.l; a.premios = darPremios();
   if (!a.rapida) { if (hechas >= plan / 2) S.indice++; S.indice = I.alinear(S.perfil, S.indice, S.historial); } // aunque quede a medias, mañana no toca lo mismo
   if (a.rapida) S.rapidas++;
   S.perfil.lugarHoy = lugarHoy();
@@ -749,9 +754,86 @@ function verFin() {
   const prox = a.items.filter(x => x.tipo === 'fuerza' && x.logs.length && !x.seg).map(x => ({ x, s: I.sugerir(x, S.historial, S.perfil) })).filter(q => q.s.sube).slice(0, 4);
   return `<div class="entreno fin">${barra(a.items, { progreso: true })}<h1>Barra cargada. Buen trabajo${S.perfil.nombre ? `, ${esc(S.perfil.nombre)}` : ''}.</h1>
     <p class="msg">${esc(a.nombre)} en ${r.min} min${series ? `, ${plural(series, 'serie', 'series')}` : ''}${v ? ` y ${Math.round(aVer(v)).toLocaleString('es-PE')} ${S.ajustes.unidad} movidos en total` : ''}.</p>
+    ${finAvatar(a, r)}
     ${a.records.length ? `<h2>Récords de hoy</h2><ul class="simple">${a.records.map(id => `<li>${esc(POR_ID[id].n)}</li>`).join('')}</ul>` : ''}
     ${prox.length ? `<h2>La próxima vez</h2><ul class="simple">${prox.map(q => `<li>${esc(POR_ID[q.x.id].n)}: <b>${q.s.w ? textoCarga(POR_ID[q.x.id], pesoSel(POR_ID[q.x.id], q.s.w)) : `${q.s.r} repeticiones`}</b></li>`).join('')}</ul>` : ''}
-    <div class="centro"></div><div class="pie"><button class="btn grande" data-a="cerrarFin">Listo</button></div></div>`;
+    <div class="centro"></div><div class="pie"><button class="btn grande" data-a="cerrarFin">Listo</button>${puedeGirar() ? '<button class="enlace" data-a="finTienda">Vestir a mi avatar</button>' : ''}</div></div>`;
+}
+
+/* ========== avatar y tienda ========== */
+let avCat = 'arriba', prueba = {}, sel = '', tono = 0, vistaAntes = 'hoy';
+const monedas = n => `<span class="monedas"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9.500" fill="#d98f0b"/><circle cx="10" cy="10" r="8" fill="#ffc933"/><circle cx="10" cy="10" r="5" fill="none" stroke="#d98f0b" stroke-width="1.300"/><circle cx="10" cy="10" r="1.800" fill="#d98f0b"/></svg>${n.toLocaleString('es-PE')}<span class="solo-voz"> monedas</span></span>`;
+const miLook = (pr = prueba) => AV.aspecto(S.avatar, S.perfil.genero, pr), miNivel = () => datosCuerpo().nivel;
+function darPremios() { const g = AV.premiosGanados(S); S.avatar.tengo.push(...g); return g; }
+function tarjetaAvatar() {
+  if (!puedeGirar()) return '';
+  const a = S.avatar, faltan = AV.TIENDA.filter(x => x.p && !AV.tiene(a, x.id)).sort((x, y) => x.p - y.p), prox = faltan.find(x => x.p > a.monedas), nuevos = darPremios(); if (nuevos.length) guardar();
+  const txt = nuevos.length ? `Ganaste un premio: ${AV.PRENDA[nuevos[0]].n.toLowerCase()}.` : !a.visto ? 'Vístelo como quieras. Las monedas se ganan entrenando.' : faltan[0]?.p <= a.monedas ? 'Ya te alcanza para algo nuevo.' : prox ? `Te faltan ${prox.p - a.monedas} para: ${prox.n.toLowerCase()}.` : 'Ya tienes toda la tienda.';
+  return `<button class="cuerpo-hoy tu-avatar" data-a="irAvatar">${avatar(miLook({}), { nivel: miNivel(), asp: 0.78 })}<span class="txt"><b>Tu avatar</b>${monedas(a.monedas)}<small>${esc(txt)}</small><span class="mas">Vestirlo e ir a la tienda</span></span></button>`;
+}
+const FOCO = { arriba: 'torso', abajo: 'piernas', pies: 'pies', medias: 'pies', cabeza: 'cabeza', cara: 'cabeza', cuello: 'torso', manos: 'manos', cintura: 'cintura', espalda: 'espalda', pose: '' };
+const ZONA_AV = { cabeza: 'Gorras y más', cara: 'Lentes y antifaz', pies: 'Zapatillas', medias: 'Medias', cuello: 'Cuello', manos: 'Manos', cintura: 'Cintura', espalda: 'Espalda' };
+// En las fotos de la tienda el resto va con ropa neutra, para que se vea solo la prenda
+function mini(id) {
+  const a = S.avatar, x = AV.PRENDA[id], base = { polo: [1, 0], short: [2, 0], zapatilla: [0, 1] }; for (const k in base) if (k === id && a.col[k]) base[k] = a.col[k]; else if (k === id) base[k] = x.col;
+  return avatar(AV.aspecto({ ...a, puesto: AV.nuevo().puesto, col: { ...a.col, ...base } }, S.perfil.genero, { [x.s]: id }), { nivel: miNivel(), foco: FOCO[x.s], asp: 0.9 });
+}
+const puesta = id => (prueba[AV.PRENDA[id].s] || S.avatar.puesto[AV.PRENDA[id].s]) === id;
+function htmlPrenda({ id, n, p, premio }) {
+  const mia = AV.tiene(S.avatar, id), va = puesta(id);
+  return `<button class="prenda ${mia ? '' : 'falta'}" data-a="prenda" data-v="${id}" aria-pressed="${va}">${mini(id)}<b>${n}</b>${mia ? `<small>${va ? 'Puesto' : 'Lo tienes'}</small>` : premio ? '<small>Premio</small>' : monedas(p)}</button>`;
+}
+const muestras = (l, v, a, extra, nombre) => `<div class="muestras" role="group" aria-label="${nombre}"><span>${nombre}</span><div>${l.map(([n, c], i) => `<button data-a="${a}" data-v="${i}" ${extra} aria-pressed="${i === v}" aria-label="${n}" style="--c:${c}"></button>`).join('')}</div></div>`;
+function htmlColores() { // siempre a la vista, abajo: cambia el color de la prenda elegida
+  if (!AV.PRENDA[sel]?.col || AV.SIN_COLOR.has(sel) || !puesta(sel)) return '';
+  const dos = !AV.UN_COLOR.has(sel), k = dos ? tono : 0, c = AV.coloresDe(S.avatar, sel);
+  return `<div class="tonos">${dos ? `<div class="segmento" role="group" aria-label="Qué color cambiar">${[0, 1].map(i => `<button data-a="tonoAv" data-v="${i}" aria-pressed="${i === k}" aria-label="Color ${i + 1}"><i style="--c:${AV.COLORES[c[i]][1]}"></i></button>`).join('')}</div>` : ''}${muestras(AV.COLORES, c[k], 'colorAv', '', `Color de ${AV.PRENDA[sel].n.toLowerCase()}`)}</div>`;
+}
+function htmlCuerpoAv() {
+  const a = S.avatar, l = miLook(), seg = (c, op, v) => `<div class="segmento">${op.map(([k, n]) => `<button data-a="rasgo" data-c="${c}" data-v="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
+  const pelo = k => avatar(AV.aspecto({ ...a, pelo: k, puesto: AV.nuevo().puesto, col: { polo: [1, 0] } }, S.perfil.genero), { nivel: miNivel(), foco: 'cabeza', asp: 0.9 });
+  return `<h3>Cuerpo</h3>${seg('cuerpo', [['H', 'Hombre'], ['M', 'Mujer']], l.cuerpo)}<div class="colores">${muestras(AV.PIELES, a.piel, 'rasgo', 'data-c="piel"', 'Piel')}${muestras(AV.PELOS_COL, a.pcol, 'rasgo', 'data-c="pcol"', 'Pelo')}</div>
+    <h3>Barba</h3>${seg('barba', AV.BARBAS, a.barba)}
+    <h3>Peinado</h3><div class="prendas">${AV.PELOS.map(([k, n]) => `<button class="prenda" data-a="rasgo" data-c="pelo" data-v="${k}" aria-pressed="${l.pelo === k}">${pelo(k)}<b>${n}</b></button>`).join('')}</div>`;
+}
+function htmlTienda() {
+  if (avCat === 'cuerpo') return htmlCuerpoAv();
+  const zonas = AV.RUBROS.find(x => x[0] === avCat)[2];
+  return `${zonas.map(z => `${zonas.length > 1 ? `<h3>${ZONA_AV[z]}</h3>` : ''}<div class="prendas">${AV.TIENDA.filter(x => x.s === z).map(htmlPrenda).join('')}</div>`).join('')}`;
+}
+function htmlBarraAv() { // lo que se está probando y todavía no es suyo
+  if (avCat === 'cuerpo') return '';
+  const x = AV.PRENDA[sel], colores = htmlColores(); let b = '';
+  if (x && prueba[x.s] === sel) {
+    const f = x.p - S.avatar.monedas;
+    b = `<div class="compra"><button class="btn suave" data-a="quitarPrueba">Quitar</button>${x.premio ? `<button class="btn suave" data-a="comoGanar"><small>Se gana, no se vende</small>${AV.PREMIOS[x.premio]}</button>` : f > 0 ? `<button class="btn suave" data-a="comoGanar">Te ${f === 1 ? 'falta' : 'faltan'} ${plural(f, 'moneda', 'monedas')}</button>` : `<button class="btn" data-a="comprarAv">Comprar por ${plural(x.p, 'moneda', 'monedas')}</button>`}</div>`;
+  }
+  return colores || b ? `<div class="barra-av"><div>${colores}${b}</div></div>` : '';
+}
+function verAvatar() {
+  const alto = Math.min(innerHeight * 0.4, 380), ancho = Math.min(innerWidth, 560);
+  return `<div class="av-tapa"><header class="av-cab"><button class="redondo" data-a="salirAvatar" aria-label="Volver">${ico('izq')}</button><h1 class="solo-voz">Mi avatar</h1><button class="saldo" data-a="comoGanar" aria-label="Tienes ${S.avatar.monedas} monedas. Ver cómo ganar más">${monedas(S.avatar.monedas)}</button></header>
+    <div class="av-escena" style="height:${Math.round(alto)}px">${avatar(miLook(), { nivel: miNivel(), viva: true, asp: Math.round(ancho / alto * 100) / 100, yaw: 72 }) || '<p>Este celular no puede mostrar el avatar en 3D.</p>'}</div>
+    <div class="chips" role="group" aria-label="Secciones">${[...AV.RUBROS, ['cuerpo', 'Cuerpo y pelo']].map(([k, n]) => `<button data-a="catAv" data-v="${k}" aria-pressed="${k === avCat}">${n}</button>`).join('')}</div></div>
+    <div id="avTienda">${htmlTienda()}</div><div id="avBarra">${htmlBarraAv()}</div>`;
+}
+function refrescaAvatar(yaw) { // cambia la ropa sin volver a crear la figura grande
+  const el = $('.av-escena canvas'); if (el) cambiaAvatar(el, miLook(), yaw);
+  const y = $('.tonos .muestras > div')?.scrollLeft; $('#avTienda').innerHTML = htmlTienda(); $('#avBarra').innerHTML = htmlBarraAv(); if (y) { const q = $('.tonos .muestras > div'); if (q) q.scrollLeft = y; } $('.saldo').innerHTML = monedas(S.avatar.monedas); $('.saldo').setAttribute('aria-label', `Tienes ${S.avatar.monedas} monedas. Ver cómo ganar más`);
+}
+const enfocaAv = q => $(q)?.focus({ preventScroll: true }), GIRO = { espalda: -110 };
+function irAvatar() { vistaAntes = vista; vista = 'avatar'; prueba = {}; avCat = 'arriba'; sel = S.avatar.puesto.arriba; S.avatar.visto = true; guardar(); history.pushState({ avatar: 1 }, ''); pintar(true); }
+function comoGanar() {
+  const n = S.historial.filter(h => !h.rapida).length, fila = (t, d, m) => `<li><span class="txt"><b>${t}</b><small>${d}</small></span>${monedas(m)}</li>`;
+  hoja(`<h2>Cómo ganar monedas</h2><p>Tienes ${monedas(S.avatar.monedas)}. Mientras mejor te vaya en tu rutina, más ganas.</p><ul class="simple gana">
+    ${fila('Hacer tus series', 'Si haces la mitad, ganas la mitad', 60)}${fila('Series bien hechas', 'Las que llegan a las repeticiones o al tiempo pedido', 40)}${fila('Rutina completa', 'Sin dejar ninguna serie', 20)}${fila('Cada récord', 'Más peso o más repeticiones que antes. Hasta 3 por día', 15)}${fila('Semana completa', 'Entrenar todos los días que elegiste', 100)}${fila('Racha', 'Por cada semana seguida que ya traías. Hasta 50', 10)}${S.perfil.alerta ? '' : fila('Hábitos del reto', 'Marcar los 3 del día', AV.MONEDAS_HABITOS)}${fila('Sesión corta', 'Una al día', 15)}</ul>
+    <h3>Premios que no se venden</h3><ul class="simple">${AV.TIENDA.filter(x => x.premio).map(x => `<li><b>${x.n}.</b> ${AV.tiene(S.avatar, x.id) ? 'Ya es tuya.' : `${AV.PREMIOS[x.premio]}${x.premio === 'sesiones' ? `. Llevas ${n}` : ''}.`}</li>`).join('')}</ul>
+    <p class="nota">Entrenar dos veces el mismo día, o más de un día extra por semana, casi no da monedas. El músculo crece cuando descansas.</p>`);
+}
+const monedasDeSesion = id => S.historial.find(h => h.id === +id)?.monedas || 0;
+function finAvatar(a, r) {
+  if (!puedeGirar()) return '';
+  return `<section class="fin-av">${avatar({ ...miLook({}), puesto: { ...S.avatar.puesto, pose: 'victoria' } }, { nivel: miNivel(), viva: true, asp: 0.8, yaw: 75 })}<div><p>Ganaste</p><strong>${monedas(r.monedas)}</strong><ul>${(a.gana || []).map(([t, n]) => `<li><span>${t}</span><b>+${n}</b></li>`).join('')}</ul></div></section>${a.premios?.length ? `<h2>Premio nuevo</h2><ul class="simple">${a.premios.map(id => `<li>${AV.PRENDA[id].n}. Ya está en tu tienda.</li>`).join('')}</ul>` : ''}`;
 }
 
 /* ========== progreso ========== */
@@ -830,6 +912,7 @@ function verPerfil() {
   const p = S.perfil, a = S.ajustes, sec = (t, c, abierto) => `<details class="caja" ${abierto ? 'open' : ''}><summary><h2>${t}</h2></summary>${c}</details>`;
   return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${plural(p.dias.length, 'día', 'días')} por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
   <section class="caja"><label class="campo">Nombre<input id="nombrePerfil" maxlength="24" value="${esc(p.nombre)}"></label></section>
+  ${tarjetaAvatar()}
   ${p.alerta ? '' : `<section class="caja"><h2>Reto de 3 meses</h2><p>${p.reto ? (I.retoTerminado(p) ? 'Terminado.' : `Vas en la semana ${I.semanaReto(p)} de 12.`) : 'Entrenamiento por etapas, comida, hábitos y medidas durante 12 semanas.'}</p><button class="btn suave" data-a="verReto">${p.reto ? 'Ver mi reto' : 'Ver el reto'}</button></section>`}
   ${sec('Altura y peso', `<p>Con esto calculo el peso para empezar cada ejercicio nuevo. En los que ya registraste, mandan tus repeticiones.</p>${formCuerpo('Guardar')}`)}
   ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.ENFOQUES)}`)}
@@ -875,16 +958,32 @@ function validar(d) {
   const lista = (a, ok) => Array.isArray(a) ? a.filter(ok) : [];
   return { ...structuredClone(NUEVO),
     perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.ENFOQUES, p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.edad) && p.edad >= 14 && p.edad <= 90 ? { edad: p.edad } : {}), ...(retoValido(p.reto) ? { reto: retoValido(p.reto) } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
-    historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0,
+    historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0, ...(n(h.monedas) ? { monedas: Math.max(0, Math.round(h.monedas)) } : {}), ...(h.sem ? { sem: true } : {}),
       items: h.items.filter(i => POR_ID[i?.id] && Array.isArray(i.logs)).map(i => ({ id: i.id, sets: n(i.sets) ? i.sets : 1, seg: n(i.seg) ? i.seg : 0, esfuerzo: ['facil', 'bien', 'duro'].includes(i.esfuerzo) ? i.esfuerzo : undefined, logs: i.logs.filter(l => n(l?.r) || n(l?.s)).map(l => n(l.s) ? { s: l.s } : { w: n(l.w) ? l.w : 0, r: l.r }) })).filter(i => i.logs.length) })),
-    pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0,
+    pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0, avatar: AV.validar(d.avatar),
     ajustes: { unidad: d.ajustes?.unidad === 'lb' ? 'lb' : 'kg', voz: ['casa', 'siempre', 'nunca'].includes(d.ajustes?.voz) ? d.ajustes.voz : 'casa', sonido: d.ajustes?.sonido !== false },
   };
 }
 
 /* ========== acciones ========== */
 const ACC = {
-  ir: d => { vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
+  irAvatar, comoGanar, salirAvatar: () => history.back(),
+  catAv: d => { avCat = d.v; sel = AV.RUBROS.find(x => x[0] === d.v)?.[2].map(z => prueba[z] || S.avatar.puesto[z]).find(Boolean) || ''; refrescaAvatar(); $$('[data-a=catAv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); const c = $(`[data-a=catAv][data-v=${d.v}]`), q = c.parentElement; q.scrollLeft = c.offsetLeft - (q.clientWidth - c.offsetWidth) / 2; scrollTo(0, 0); },
+  prenda: d => {
+    const x = AV.PRENDA[d.v], a = S.avatar, va = puesta(d.v), mia = AV.tiene(a, d.v); let giro = va ? undefined : GIRO[x.s] ?? 72;
+    if (va && sel !== d.v) giro = undefined; // tocar lo que ya lleva: primero se elige, para cambiarle el color
+    else if (va && prueba[x.s]) delete prueba[x.s];
+    else if (va) AV.quitar(a, x.s);
+    else if (mia) { delete prueba[x.s]; AV.poner(a, d.v); } else prueba[x.s] = d.v;
+    if (sel !== d.v) tono = 0; sel = puesta(d.v) ? d.v : a.puesto[x.s] || ''; vibra(10); guardar(); refrescaAvatar(giro); enfocaAv(`[data-a=prenda][data-v=${d.v}]`);
+  },
+  colorAv: d => { const c = [...AV.coloresDe(S.avatar, sel)]; c[AV.UN_COLOR.has(sel) ? 0 : tono] = +d.v; S.avatar.col[sel] = c; guardar(); refrescaAvatar(); enfocaAv(`[data-a=colorAv][data-v="${d.v}"]`); },
+  tonoAv: d => { tono = +d.v; refrescaAvatar(); enfocaAv(`[data-a=tonoAv][data-v="${d.v}"]`); },
+  rasgo: d => { S.avatar[d.c] = ['piel', 'pcol'].includes(d.c) ? +d.v : d.v; guardar(); refrescaAvatar(); enfocaAv(`[data-a=rasgo][data-c="${d.c}"][data-v="${d.v}"]`); },
+  quitarPrueba: () => { delete prueba[AV.PRENDA[sel].s]; sel = Object.values(prueba).at(-1) || ''; refrescaAvatar(); },
+  comprarAv: () => { const x = AV.PRENDA[sel]; if (!AV.comprar(S.avatar, sel)) return; delete prueba[x.s]; guardar(); vibra([40, 40, 80]); activarAudio(); pip(1175, 0.12); setTimeout(() => pip(1568, 0.25), 110); refrescaAvatar(); aviso(`Listo, ya es tuyo: ${x.n.toLowerCase()}.`); enfocaAv(`[data-a=prenda][data-v=${x.id}]`); },
+  finTienda: () => { S.activa = null; salirEntreno(); irAvatar(); },
+  ir: d => { if (vista === 'avatar') { ignorarPop++; history.back(); } vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
   cerrar: () => cerrarHoja(),
   lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
   verDe: (d, b) => verDe(b),
@@ -920,7 +1019,9 @@ const ACC = {
   },
   habDia: d => { habAyer = !!d.v; pintar(); },
   habito: d => {
-    const r = S.perfil.reto, k = diaHab(), l = r.dias[k] || []; r.dias[k] = l.includes(d.v) ? l.filter(x => x !== d.v) : [...l, d.v]; vibra(15); guardar(); pintar(); $(`[data-a="habito"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
+    const r = S.perfil.reto, k = diaHab(), l = r.dias[k] || []; r.dias[k] = l.includes(d.v) ? l.filter(x => x !== d.v) : [...l, d.v]; vibra(15);
+    if (r.dias[k].length >= Object.keys(I.HABITOS).length && !S.avatar.pagos[k]) { S.avatar.pagos[k] = 1; S.avatar.monedas += AV.MONEDAS_HABITOS; aviso(`Tres hábitos cumplidos: +${AV.MONEDAS_HABITOS} monedas.`); }
+    guardar(); pintar(); $(`[data-a="habito"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
   },
   ajustarComida: d => { const r = S.perfil.reto; r.ajuste = (r.ajuste || 0) + +d.v; r.ajustado = Date.now(); guardar(); pintar(); verReto(); aviso('Listo. Dale dos semanas antes de volver a cambiar.'); },
   repetirSemana: () => confirmar('¿Repetir esta semana?', `La semana ${I.semanaReto(S.perfil)} empieza de nuevo hoy. Úsalo si te enfermaste, viajaste o no pudiste entrenar.`, 'Repetir', () => { const r = S.perfil.reto, f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() - (I.semanaReto(S.perfil) - 1) * 7); r.desde ||= r.inicio; r.inicio = f.getTime(); guardar(); pintar(); aviso('Listo. Retomas la misma semana.'); }),
@@ -1003,7 +1104,7 @@ const ACC = {
   zona: d => { zonaVer = zonaVer === d.v ? '' : d.v; refrescaCuerpo(true); const n = $('.nav-sem'); if (zonaVer && n.getBoundingClientRect().top < 0) n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $(`[data-a="zona"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   semCuerpo: d => { semCuerpo = Math.max(0, semCuerpo + +d.v); refrescaCuerpo(false); },
   verSesion: d => verSesion(d.v),
-  borrarSesion: d => confirmar('¿Borrar esta sesión?', 'Desaparece de tu historial y de tus gráficos. No se puede deshacer.', 'Borrar', () => { S.historial = S.historial.filter(h => h.id !== +d.v); guardar(); pintar(); aviso('Sesión borrada.'); }, true),
+  borrarSesion: d => confirmar('¿Borrar esta sesión?', `Desaparece de tu historial y de tus gráficos${monedasDeSesion(d.v) ? `, y se descuentan las ${monedasDeSesion(d.v)} monedas que te dio` : ''}. No se puede deshacer.`, 'Borrar', () => { S.avatar.monedas = Math.max(0, S.avatar.monedas - monedasDeSesion(d.v)); S.historial = S.historial.filter(h => h.id !== +d.v); guardar(); pintar(); aviso('Sesión borrada.'); }, true),
   unidad: d => {
     if (!S.perfil) { const a = $('#altura').value, k = parseFloat($('#kgCuerpo').value.replace(',', '.')); if (k > 0 && !(Math.abs(k - aVer(borrador.kg || 0)) < 0.01)) borrador.kg = aKg(k); S.ajustes.unidad = d.v; borrador.pesoBarra = d.v === 'lb' ? 45 / LB : 20; pintar(); $('#altura').value = a; return; }
     S.ajustes.unidad = d.v; if ([undefined, 20, 45 / LB].some(x => x === S.perfil.pesoBarra)) S.perfil.pesoBarra = d.v === 'lb' ? 45 / LB : 20; guardar(); ACC.repintar(); },
@@ -1013,7 +1114,7 @@ const ACC = {
   ocultarInstalar: () => { S.ajustes.ocultarInstalar = true; guardar(); pintar(); aviso('Encuentras las instrucciones en Perfil.'); },
   exportar, importar: () => $('#archivo').click(),
   resumen: async () => { try { await navigator.clipboard.writeText(resumen()); aviso('Resumen copiado. Pégalo en tu chat conmigo.'); } catch { hoja(`<h2>Resumen</h2><p>Mantén presionado el texto para copiarlo.</p><textarea readonly rows="12">${esc(resumen())}</textarea>`); } },
-  borrarTodo: () => confirmar('¿Borrar todo?', 'Se eliminan tu perfil, tu historial y tus registros de peso de este celular. No se puede deshacer. Guarda una copia antes si la quieres conservar.', 'Borrar todo', () => { S = structuredClone(NUEVO); borrador = { ...borrador, nombre: '', dias: [1, 3, 5], equipo: [], molestias: [], vetados: [], cambios: {}, alerta: false, pesoBarra: undefined, altura: undefined, kg: undefined }; paso = 0; vista = 'hoy'; guardar(); pintar(true); }, true),
+  borrarTodo: () => confirmar('¿Borrar todo?', 'Se eliminan tu perfil, tu historial, tus registros de peso, tu avatar y sus monedas de este celular. No se puede deshacer. Guarda una copia antes si la quieres conservar.', 'Borrar todo', () => { S = conAvatar(structuredClone(NUEVO)); borrador = { ...borrador, nombre: '', dias: [1, 3, 5], equipo: [], molestias: [], vetados: [], cambios: {}, alerta: false, pesoBarra: undefined, altura: undefined, kg: undefined }; paso = 0; vista = 'hoy'; guardar(); pintar(true); }, true),
   actualizar: () => location.reload(),
 };
 
@@ -1038,7 +1139,7 @@ document.addEventListener('change', async ev => {
     let d = null; try { d = validar(JSON.parse(await t.files[0].text())); } catch { /* se avisa abajo */ }
     t.value = '';
     if (!d) return aviso('Ese archivo no es una copia de esta app. Busca uno que empiece con "entrenamientos".');
-    const usar = () => { S = conKg(d); vista = 'hoy'; if (guardar()) aviso(`Copia recuperada: ${plural(d.historial.length, 'sesión', 'sesiones')}.`); pintar(true); };
+    const usar = () => { S = conAvatar(conKg(d)); vista = 'hoy'; if (guardar()) aviso(`Copia recuperada: ${plural(d.historial.length, 'sesión', 'sesiones')}.`); pintar(true); };
     S.perfil ? confirmar('¿Reemplazar tus datos?', `La copia tiene ${plural(d.historial.length, 'sesión', 'sesiones')}. Lo que hay ahora en este celular se reemplaza.`, 'Reemplazar', usar, true) : usar();
   }
 });
@@ -1059,6 +1160,7 @@ document.addEventListener('submit', ev => {
 addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
   if (hojaAbierta) return cerrarHoja(true);
+  if (vista === 'avatar' && !enEntreno) { vista = vistaAntes; prueba = {}; return pintar(true); }
   if (enEntreno) { if (A()?.fase === 'fin') S.activa = null; else if (A()?.fase === 'serie') leerCampos(); salirEntreno(true); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (enEntreno && A()?.fase !== 'fin') pantallaEncendida(true); latido(); if (!enEntreno && !hojaAbierta && S.perfil && vista === 'hoy') pintar(); } else if (enEntreno) { if (A()?.fase === 'serie') leerCampos(); guardar(); } });
