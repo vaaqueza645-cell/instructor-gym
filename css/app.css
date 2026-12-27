@@ -131,7 +131,8 @@ summary::-webkit-details-marker { display: none; }
 .rapidas button { text-align: left; padding: 12px; background: var(--hoja); border-radius: 8px; display: grid; gap: 2px; align-content: start; } .rapidas b { line-height: 1.2; }
 .accion { position: fixed; inset: auto 0 calc(59px + env(safe-area-inset-bottom)); z-index: 4; padding: 22px 16px 10px; background: linear-gradient(transparent, var(--fondo) 34%); pointer-events: none; }
 .accion .btn { max-width: 528px; margin: 0 auto; pointer-events: auto; }
-.continuar { display: grid; width: 100%; text-align: left; background: var(--amarillo); color: #14203a; padding: 14px 16px; border-radius: 10px; margin-bottom: 14px; }
+.continuar { background: var(--amarillo); color: #14203a; padding: 14px 16px 16px; border-radius: 10px; margin-bottom: 14px; } .continuar h2 { margin: 0; font-size: 21px; } .continuar p { margin: 2px 0 12px; color: inherit; } .continuar > div { display: flex; gap: 8px; }
+.continuar button { flex: 1; min-height: 48px; border-radius: 10px; font-weight: 700; background: #14203a; color: #fff; } .continuar button + button { flex: none; padding: 0 20px; background: none; color: inherit; box-shadow: inset 0 0 0 2px #14203a; } .continuar :focus-visible { outline-color: #14203a; outline-offset: 3px; }
 
 .buscar { width: 100%; min-height: 50px; border: 2px solid var(--linea); border-radius: 10px; background: var(--hoja); padding: 0 14px; margin-bottom: 10px; appearance: none; }
 .chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 8px; padding: 2px 16px; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
@@ -216,7 +217,7 @@ details.caja { padding: 0 16px; } details.caja summary { display: flex; align-it
 .centro { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 4px; padding: 8px 0; } #estado { font: 700 22px var(--cond); }
 .enorme { font-size: clamp(96px, 23dvh, 190px); line-height: .9; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .reloj .enorme { font-size: clamp(76px, 17dvh, 140px); }
 .pista { width: 100%; height: 8px; border-radius: 4px; background: var(--suave); overflow: hidden; margin-top: 10px; } .pista i { display: block; height: 100%; background: var(--sobre); transform-origin: left; transform: scaleX(0); transition: transform .2s linear; }
-.dos { display: flex; gap: 8px; justify-content: center; margin-top: 10px; } .dos button { min-height: 46px; min-width: 104px; border-radius: 10px; font-weight: 600; } .dos.ligero button { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.dos { display: flex; gap: 8px; justify-content: center; margin-top: 10px; } .dos button { min-height: 46px; min-width: 104px; border-radius: 10px; font-weight: 600; } .dos.ligero button { flex: 1; min-width: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 .esfuerzo { margin-top: 10px; text-align: center; } .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; } .tres button { min-height: 52px; border-radius: 10px; font-weight: 600; } .entreno .tres [aria-pressed=true] { background: var(--boton); color: var(--boton-t); }
 .sigue { display: flex; gap: 12px; align-items: center; } .entreno .mini { background: var(--suave); } .sigue small { color: inherit; } .sigue b { font-size: 19px; }
 .fin h2 { margin: 22px 0 4px; } .fin .simple li { border-top: 1px solid rgba(255, 255, 255, .3); padding: 9px 0; }

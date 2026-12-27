@@ -353,11 +353,11 @@ function verHoy() {
   const f = ses.items.map((it, i) => ({ it, i })), bloque = t => f.filter(x => x.it.tipo === t);
   const titulo = ya ? 'Por hoy ya cumpliste' : toca ? `Hoy toca ${ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase())}` : 'Hoy te toca descansar';
   return `<header class="cab"><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></header>
+  ${S.activa ? `<section class="continuar"><h2>Tienes un entrenamiento en curso</h2><p>${esc(S.activa.nombre)}. ${seriesHechas() ? `Llevas ${plural(seriesHechas(), 'serie', 'series')}.` : 'Todavía no registras series.'}</p><div><button data-a="continuar">Continuar</button><button data-a="anular">Anular</button></div></section>` : ''}
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
   ${cuerpoHoy()}
   ${tarjetaAvatar()}
-  ${S.activa ? `<button class="continuar" data-a="continuar"><b>Tienes un entrenamiento en curso</b><span>${esc(S.activa.nombre)}. Toca para continuar.</span></button>` : ''}
   ${bloqueReto()}
   ${faltaCuerpo() && !S.ajustes.sinCuerpo && p.genero ? `<section class="caja"><h2>¿Cuánto debes cargar?</h2><p>Dime tu altura y tu peso, y calculo con cuánto empezar en cada ejercicio. Los que ya registraste no cambian.</p>${formCuerpo('Calcular mis pesos')}<button class="enlace" data-a="despuesCuerpo">Ahora no</button></section>` : ''}
   ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
@@ -581,7 +581,7 @@ const itemDe = (e, base = {}) => ({ id: e.id, tipo: 'fuerza', slot: base.slot ||
 
 /* ========== entrenamiento ========== */
 let enEntreno = false, bucle = 0, ultimoSeg = null, mitad = false, vela = null, guardado = null;
-const A = () => S.activa, actual = () => A().items[A().i];
+const A = () => S.activa, actual = () => A().items[A().i], seriesHechas = () => A().items.reduce((s, x) => s + (x.tipo === 'fuerza' ? x.logs.length : 0), 0);
 
 /* sonido, voz, vibración y pantalla encendida */
 let ac;
@@ -726,9 +726,9 @@ function verEntreno() {
       <p class="msg">${esc(it.msg)}</p>
       ${it.seg ? '<div class="centro"></div>' : `<div class="contadores">${carga !== 'corporal' ? ctl('peso', asistida(e) ? 'Ayuda' : 'Peso', num(aVer(a.w)), S.ajustes.unidad + (asistida(e) ? ' de ayuda' : pesas(e) === 2 ? ' cada mancuerna' : ''), 'decimal') : ''}${ctl('reps', 'Repeticiones', a.r, e.uni ? 'por lado' : 'hechas', 'numeric')}</div><p class="discos" id="discos">${textoDiscos(e)}</p>`}
       <div class="pie"><button class="btn grande" data-a="${it.seg ? 'iniciarReloj' : 'serieLista'}">${it.seg ? `Empezar ${dur(it.seg * lados(it))}` : 'Serie lista'}</button></div>
-      <div class="dos ligero"><button data-a="cambiarEntreno">Cambiar</button><button data-a="saltar">Saltar</button></div>`;
+      <div class="dos ligero"><button data-a="cambiarEntreno">Cambiar</button><button data-a="saltar">Saltar</button><button data-a="anular" aria-label="Anular entrenamiento">Anular</button></div>`;
   }
-  app.innerHTML = `<div class="entreno ${a.fase} ${a.fase === 'reloj' && Date.now() < a.prep && !a.pausa ? 'prep' : ''}">${cabEntreno()}${cuerpo}</div>`;
+  app.innerHTML = `<div class="entreno ${a.fase} ${a.fase === 'reloj' && Date.now() < a.prep && !a.pausa ? 'prep' : ''}">${cabEntreno()}${cuerpo}${a.fase === 'serie' ? '' : '<button class="enlace" data-a="anular">Anular entrenamiento</button>'}</div>`;
   animar(app);
 }
 function finalizar() {
@@ -1104,11 +1104,16 @@ const ACC = {
   minimizar: () => { if (A().fase === 'serie') leerCampos(); salirEntreno(); },
   listaSesion: () => {
     if (A().fase === 'serie') leerCampos();
-    hoja(`<h2>${esc(A().nombre)}</h2><p>Toca un ejercicio para ir directo a él.</p><ul class="lista">${A().items.map((it, i) => { const e = POR_ID[it.id]; return `<li><button class="fila ${i === A().i ? 'aqui' : ''}" data-a="saltarA" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${it.logs.length ? `${it.logs.length} de ${it.sets} series` : meta(it)}</small></span>${it.logs.length >= it.sets ? ico('ok') : ''}</button></li>`; }).join('')}</ul><div class="pila"><button class="btn" data-a="terminarYa">Terminar aquí y guardar</button><button class="btn texto peligro-txt" data-a="descartar">Descartar este entrenamiento</button></div>`);
+    hoja(`<h2>${esc(A().nombre)}</h2><p>Toca un ejercicio para ir directo a él.</p><ul class="lista">${A().items.map((it, i) => { const e = POR_ID[it.id]; return `<li><button class="fila ${i === A().i ? 'aqui' : ''}" data-a="saltarA" data-i="${i}"><span class="mini">${figura(e.anim, { sec: e.sec })}</span><span class="txt"><b>${esc(e.n)}</b><small>${it.logs.length ? `${it.logs.length} de ${it.sets} series` : meta(it)}</small></span>${it.logs.length >= it.sets ? ico('ok') : ''}</button></li>`; }).join('')}</ul><div class="pila"><button class="btn" data-a="terminarYa">Terminar aquí y guardar</button><button class="btn texto peligro-txt" data-a="anular">Anular entrenamiento</button></div>`);
   },
   saltarA: d => { const i = +d.i, it = A().items[i]; cerrarHoja(); if (it.tipo === 'fuerza' && it.logs.length >= it.sets) return aviso('Ese ejercicio ya está completo.'); irA(i); },
   terminarYa: () => { cerrarHoja(); finalizar(); },
-  descartar: () => confirmar('¿Descartar este entrenamiento?', 'Se borran las series que registraste en esta sesión.', 'Descartar', () => { S.activa = null; salirEntreno(); }, true),
+  anular: () => {
+    if (enEntreno && A().fase === 'serie') leerCampos();
+    const n = seriesHechas(); pendiente = () => { S.activa = null; if (enEntreno) salirEntreno(); else { guardar(); pintar(true); } aviso('Entrenamiento anulado.'); };
+    hoja(`<h2>¿Anular este entrenamiento?</h2><p>${n ? `Se ${n === 1 ? 'borra la serie que registraste' : `borran las ${n} series que registraste`} en ${esc(A().nombre)} y no ganas monedas por ${n === 1 ? 'ella' : 'ellas'}.` : 'No registraste series, así que no pierdes nada.'} Tu historial no cambia y esta rutina te sigue tocando.</p>
+      <div class="pila"><button class="btn peligro" data-a="confirmado">Sí, anular</button>${n && enEntreno ? '<button class="btn suave" data-a="terminarYa">Terminar y guardar lo que hice</button>' : ''}<button class="btn suave" data-a="cerrar">${enEntreno ? 'Seguir entrenando' : 'No anular'}</button></div>`);
+  },
   cerrarFin: () => { S.activa = null; salirEntreno(); },
   // progreso y perfil
   verCuerpo: () => { vista = 'progreso'; semCuerpo = 0; zonaVer = ''; pintar(true); },
