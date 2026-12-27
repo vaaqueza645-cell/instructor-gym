@@ -139,7 +139,7 @@ const faltaCuerpo = () => !S.perfil.altura || !S.perfil.kg;
 const formCuerpo = boton => `<form data-f="cuerpo">${camposCuerpo(S.perfil)}<div class="pila"><button class="btn">${boton}</button></div></form>`;
 
 const PASOS = [
-  p => `<div class="portada">${figura('pesoMuerto', { sec: ['Glúteos', 'Isquiotibiales', 'Espalda'], clase: 'viva' })}</div><h1>Tu instructor, en casa y en el gym</h1>
+  p => `<img class="logo portada" src="iconos/logo.webp" alt="Instructor Gym" width="360" height="360"><h1>Tu instructor, en casa y en el gym</h1>
     <p>Responde unas preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
     <label class="campo">¿Cómo te llamas?<input id="nombre" maxlength="24" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>`,
   p => `<h1>Tu plan, a tu medida</h1><p>Tu género ajusta los pesos para empezar y te propone una zona. Puedes cambiarla.</p>${opciones(p, 'genero', I.GENEROS)}
@@ -352,7 +352,7 @@ function verHoy() {
   const ya = S.historial.some(h => !h.rapida && new Date(h.fecha).toDateString() === hoy.toDateString());
   const f = ses.items.map((it, i) => ({ it, i })), bloque = t => f.filter(x => x.it.tipo === t);
   const titulo = ya ? 'Por hoy ya cumpliste' : toca ? `Hoy toca ${ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase())}` : 'Hoy te toca descansar';
-  return `<header class="cab"><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></header>
+  return `<header class="cab con-logo"><div><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></div><img class="logo" src="iconos/logo.webp" alt="" width="60" height="60"></header>
   ${S.activa ? `<section class="continuar"><h2>Tienes un entrenamiento en curso</h2><p>${esc(S.activa.nombre)}. ${seriesHechas() ? `Llevas ${plural(seriesHechas(), 'serie', 'series')}.` : 'Todavía no registras series.'}</p><div><button data-a="continuar">Continuar</button><button data-a="anular">Anular</button></div></section>` : ''}
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>

@@ -71,6 +71,7 @@ small { font-size: 14.5px; color: var(--tinta2); }
 #nav [aria-current] .ico { stroke-width: 2.6; }
 
 .cab { margin-bottom: 14px; } .cab p { color: var(--tinta2); } .cab h1 + p { margin-top: 4px; }
+.logo { display: block; flex: none; border-radius: 50%; } .con-logo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .con-logo > div { min-width: 0; }
 .sub { margin: 28px 0 10px; }
 .titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 6px; } .titulo span { color: var(--tinta2); }
 
@@ -193,7 +194,7 @@ details.caja { padding: 0 16px; } details.caja summary { display: flex; align-it
 /* ---------- bienvenida ---------- */
 [data-modo=bienvenida] #app { padding-bottom: 0; }
 .bienvenida { min-height: calc(100dvh - env(safe-area-inset-top) - 14px); display: flex; flex-direction: column; } .bienvenida .cuerpo { flex: 1; padding: 22px 0; } .bienvenida .cuerpo > p { margin: 8px 0 18px; color: var(--tinta2); } .bienvenida .cuerpo > p.nota { color: var(--tinta); } .bienvenida h1 + .opciones { margin-top: 18px; }
-.portada { --foco: var(--rojo); max-width: 340px; margin: 0 auto 10px; }
+.portada { width: min(72vw, 38dvh, 300px); height: auto; margin: 0 auto 18px; }
 .avance { height: 6px; background: var(--linea); border-radius: 3px; overflow: hidden; } .avance i { display: block; height: 100%; background: var(--acento); transition: width .25s; }
 .bienvenida .pie { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 10px 0 calc(env(safe-area-inset-bottom) + 14px); background: var(--fondo); } .bienvenida .pie .suave { width: 40%; background: var(--hoja); } .bienvenida > .enlace { padding-bottom: 14px; }
 

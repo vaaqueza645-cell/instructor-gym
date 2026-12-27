@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Íconos de Instructor Gym</title>
+<style>body{font:16px system-ui;background:#8aa;display:flex;flex-wrap:wrap;gap:16px;padding:16px}figure{margin:0}canvas{display:block;max-width:300px}</style>
+<!-- Saca todos los íconos de logo-original.webp. Ábrela con "npm start" en /herramientas/iconos.html y guarda cada imagen en iconos/ -->
+<body><script type="module">
+// El aro de la imagen original: centro y radio en píxeles, y hasta dónde llega la imagen (después hay un borde blanco de la captura)
+const CX = 307, CY = 306, R = 309, UTIL = 620;
+// nombre: [tamaño, radio del aro (0.5 = llena el cuadro), fondo negro]. El de Android con máscara deja el aro dentro de la zona que nunca se recorta (0.4)
+const SALIDAS = { 'logo-180.png': [180, .485, true], 'logo-192.png': [192, .495, false], 'logo-512.png': [512, .495, false], 'logo-mascara-512.png': [512, .4, true], 'logo.webp': [360, .497, false] };
+const img = new Image(); img.src = 'logo-original.webp'; await img.decode();
+function logo([n, r, fondo]) {
+  const v = Object.assign(document.createElement('canvas'), { width: n, height: n }), x = v.getContext('2d'); x.imageSmoothingQuality = 'high';
+  if (fondo) { x.fillStyle = '#000'; x.fillRect(0, 0, n, n); }
+  const k = n * r / R; x.translate(n / 2, n / 2); x.scale(k, k);
+  x.beginPath(); x.arc(0, 0, R, 0, 7); x.save(); x.clip(); x.fillStyle = '#000'; x.fill();
+  x.lineWidth = 6; x.strokeStyle = '#fb0a08'; x.beginPath(); x.arc(0, 0, R - 3.5, 0, 7); x.stroke(); // completa el aro donde la captura lo cortó
+  x.drawImage(img, 0, 0, UTIL, UTIL, -CX, -CY, UTIL, UTIL); x.restore();
+  return v;
+}
+window.salidas = {};
+for (const [nombre, d] of Object.entries(SALIDAS)) {
+  const v = logo(d), url = v.toDataURL(nombre.endsWith('webp') ? 'image/webp' : 'image/png', .86); salidas[nombre] = url;
+  const f = document.createElement('figure'); f.append(v); f.insertAdjacentHTML('beforeend', `<a download="${nombre}" href="${url}">${nombre}</a>`); document.body.append(f);
+}
+window.listo = true;
+</script></body></html>
