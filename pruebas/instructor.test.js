@@ -240,7 +240,7 @@ test('el plan de hombre para ganar músculo reparte bien las series', () => {
 });
 test('el cuerpo atlético es solo de hombres y entrena lo que da esa forma', () => {
   assert.equal(I.GENEROS.hombre.enfoque, 'atleta');
-  assert.ok('atleta' in I.enfoquesPara('hombre')); for (const g of ['mujer', 'nodecir', undefined]) assert.ok(!('atleta' in I.enfoquesPara(g)));
+  assert.deepEqual(Object.keys(I.enfoquesPara('hombre')), ['atleta']); for (const g of ['mujer', 'nodecir', undefined]) assert.ok(!('atleta' in I.enfoquesPara(g)));
   const nuevos = ['curl-inclinado', 'triceps-polea-alta', 'pullover-polea'], de = (p, o) => Array.from({ length: I.repartoDe(p).length * 2 }, (_, indice) => I.armarSesion(p, { ...o, indice, ahora: LUN })).flatMap(s => s.items.filter(i => i.tipo === 'fuerza'));
   for (const genero of ['mujer', 'nodecir', 'hombre']) for (const enfoque of Object.keys(I.enfoquesPara('mujer'))) for (const dias of [[1, 4], [1, 2, 4, 5], [1, 2, 3, 4, 5, 6]]) for (const nivel of [1, 3])
     assert.ok(!de(perfilDe({ genero, enfoque, dias, nivel }), { lugar: 'gym', minutos: 60 }).some(i => nuevos.includes(i.id)), 'los demás planes no cambian');

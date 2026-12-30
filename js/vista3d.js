@@ -2,7 +2,6 @@
 import * as F2 from './figura.js';
 import { cargar, listo, hayGL, pintar, camara, V } from './cuerpo3d.js';
 import { ANIM3, escena, contorno } from './escena3d.js';
-import { vestir, alto } from './ropa3d.js';
 
 const { ritmo, suave, pintados, ANIM_FASES } = F2, G = Math.PI / 180, ASP = 200 / 184, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const enNavegador = typeof document !== 'undefined';
@@ -33,39 +32,15 @@ export function cambiaPersona(el, { mus, nivel, yaw }) { // la misma figura, con
   el.dataset.mus = texto(mus); el.dataset.nivel = texto(nivel); v.M = puntos(el); v.nivel = deTexto(el.dataset.nivel); v.gira = true; if (yaw !== undefined) hacia(v, yaw); pide();
 }
 
-// El avatar vestido. look: lo que da aspecto() de avatar.js. foco: acercarse a una parte (cabeza, torso, piernas, pies, manos, arma, escudo, cintura, espalda)
-const mas3 = (a, b, k) => a.map((x, i) => x + b[i] * k);
-const FOCOS = { cabeza: [50, X => [[X.cabeza[0], X.cabeza[1] + 1.5, X.cabeza[2], 15]]], torso: [62, X => [[...X.torax, 23], [...X.cadera, 12]]], piernas: [55, X => [[...X.cadera, 13], [...X.pieD, 7], [...X.pieI, 7]]], pies: [25, X => [[...X.pieD, 9], [...X.pieI, 9], [X.pieD[0], 26, X.pieD[2], 7]]], manos: [30, X => [[...X.manoD, 14]]], arma: [66, X => [[...X.cabeza, 11], [...X.manoD, 9], [...X.manoI, 9], [...mas3(X.manoD, X.ejeD, 62), 3], [...X.cadera, 12]]], escudo: [58, X => [[...X.cabeza, 9], [...mas3(X.codoI, X.dirI, 13), 25], [...X.cadera, 8]]], cintura: [62, X => [[X.cadera[0], X.cadera[1] + 9, 0, 19]]], espalda: [-122, X => [[...X.torax, 34], [...X.cadera, 18]]] };
-const animDe = ({ puesto: p }, foco) => `avatar-${foco && foco !== 'arma' ? 'normal' : p.pose}${p.arma || p.escudo ? '-' + (p.arma ? 'a' : '') + (p.escudo ? 'e' : '') : ''}`; // con arma o escudo los brazos cambian
-const dato = look => encodeURIComponent(JSON.stringify(look)).replace(/'/g, '%27'), looks = new Map();
-export function avatar(look, { nivel = {}, foco = '', viva = false, asp = 0.72, yaw } = {}) {
-  return en3d ? `<canvas class="figura avatar ${viva ? 'viva' : ''}" width="${Math.round(200 * asp)}" height="200" data-anim="${animDe(look, foco)}" data-look="${dato(look)}" data-nivel="${texto(nivel)}" data-foco="${foco}" data-yaw="${yaw ?? FOCOS[foco]?.[0] ?? 62}" data-asp="${asp}"${viva ? ' data-gira' : ''} aria-hidden="true"></canvas>` : '';
-}
-export function cambiaAvatar(el, look, yaw) { // el mismo avatar con otra ropa, peinado o pose
-  const v = vivas.find(q => q.el === el); if (!v) return; const n = animDe(look);
-  el.dataset.look = dato(look); if (n !== v.n) { v.n = el.dataset.anim = n; v.an = ANIM3[n]; v.tramos = ritmo(v.an); v.total = v.tramos.reduce((s, x) => s + x[0] + x[1], 0); v.ms = 0; }
-  v.gira = true; if (yaw !== undefined) hacia(v, yaw); pide();
-}
-function vestido(el, nivel) { // la ropa ya calculada: solo cambia cuando cambia el aspecto
-  const k = el.dataset.look + el.dataset.nivel; let q = looks.get(k);
-  if (!q) { const look = JSON.parse(decodeURIComponent(el.dataset.look)); if (looks.size > 80) looks.clear(); looks.set(k, q = { look, sexo: look.cuerpo, ...vestir(look, look.cuerpo, nivel) }); }
-  return q;
-}
-
 /* ---------- dibujo de un cuadro ---------- */
 const marcos = new Map(), copias = new Map();
-const marco = (n, sx = sexo) => { const k = n + sx; if (!marcos.has(k)) marcos.set(k, contorno(n, sx)); return marcos.get(k); };
+const marco = n => { const k = n + sexo; if (!marcos.has(k)) marcos.set(k, contorno(n, sexo)); return marcos.get(k); };
 const puntos = el => el.dataset.mus !== undefined ? deTexto(el.dataset.mus) : pintados(el.dataset.sec ? el.dataset.sec.split('|') : []);
 function medir(el) { // tamaño real en pantalla, nítido pero sin pasarse
   const a = el.clientWidth || 200, w = Math.round(lim(a * Math.min(devicePixelRatio || 1, 2), 80, 800)), h = Math.round(w / (+el.dataset.asp || ASP));
   if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
 }
-function dibujaAvatar(el, n, i, t, v, yaw, nivel) {
-  const r = vestido(el, nivel), { l, cen } = marco(n, r.sexo), s = escena(n, i, t, r.sexo, v), w = el.width, h = el.height, f = FOCOS[el.dataset.foco], al = !f || el.dataset.foco === 'cabeza' ? alto(r.look, s.X, el.dataset.foco) : null, cam = camara(yaw * G, 5 * G, f ? (al || f[1](s.X)) : al ? [...l, ...al] : l, w / h, f ? 1.03 : 1.04, f ? 8 : 50);
-  return pintar(el.getContext('2d'), w, h, { sexo: r.sexo, nivel, ropa: r, E: s.E, M: {}, piezas: r.piezas(s.X), cam, cen, piso: oscuro() ? [0.68, 0.74, 0.82] : undefined });
-}
 function dibuja(el, n, i, t, v, M, yaw, flecha, nivel) {
-  if (el.dataset.look) return dibujaAvatar(el, n, i, t, v, yaw, nivel);
   const { l, cen } = marco(n), an = ANIM3[n], [y, p] = an.cam || [35, 10], w = el.width, h = el.height, cam = camara((yaw ?? y) * G, p * G, l, w / h), s = escena(n, i, t, sexo, v);
   for (const x of s.piezas) if (x.tapa) { // una pared o puerta que quedó entre la cámara y la persona se vuelve transparente
     x.alfa = V.pt(cam.d, V.uni(V.menos([x.M[12], 0, x.M[14]], [s.X.torax[0], 0, s.X.torax[2]]))) > 0.64 ? 0.16 : undefined;
@@ -107,7 +82,7 @@ function traza(ctx, l, cam, w, h) {
 /* ---------- figuras quietas: se dibujan al aparecer en pantalla y se guarda una copia ---------- */
 const vistas = new WeakSet(), alVer = enNavegador && en3d && typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(x => { const v = vivas.find(q => q.el === x.target); if (v) { v.ve = x.isIntersecting; if (v.ve) pide(); } else if (x.isIntersecting) { alVer.unobserve(x.target); cola.push(x.target); pide(); } }), { rootMargin: '160px' }) : null;
 let cola = [], vivas = [], reloj = 0, ultimo = 0;
-const clave = el => [el.dataset.anim, el.dataset.sec, el.dataset.cual, 'guia' in el.dataset, sexo, el.width, el.dataset.mus, el.dataset.nivel, el.dataset.yaw, el.dataset.look, el.dataset.foco].join();
+const clave = el => [el.dataset.anim, el.dataset.sec, el.dataset.cual, 'guia' in el.dataset, sexo, el.width, el.dataset.mus, el.dataset.nivel, el.dataset.yaw].join();
 function copia(el) { const c = copias.get(clave(el)); if (!c || !c.width || c === el) return false; el.getContext('2d').drawImage(c, 0, 0, el.width, el.height); return true; }
 function quieta(el) {
   medir(el); if (copia(el)) return;
@@ -173,7 +148,7 @@ export function verDe(b) { // botones: diagonal, de lado, de frente o por detrá
 function todo() { marcos.clear(); copias.clear(); document.querySelectorAll('canvas.figura').forEach(el => { if (!el.classList.contains('viva')) cola.push(el); }); vivas.forEach(v => { v.gira = true; }); pide(); }
 function sin3d() { // algo falló: vuelve al dibujo plano
   en3d = false; vivas = []; cola = [];
-  document.querySelectorAll('canvas.persona, canvas.avatar').forEach(el => (el.closest('figure, .escena') || el).remove());
+  document.querySelectorAll('canvas.persona').forEach(el => (el.closest('figure, .escena') || el).remove());
   document.querySelectorAll('canvas.figura').forEach(el => { const d = el.dataset, c = document.createElement('div'); c.innerHTML = F2.figura(d.anim, { sec: d.sec ? d.sec.split('|') : [], cual: d.cual === undefined ? undefined : +d.cual, clase: el.classList.contains('viva') ? 'viva' : '', guia: 'guia' in d }); if (el.nextElementSibling?.matches('.fase')) el.nextElementSibling.remove(); el.replaceWith(c.firstElementChild); });
   document.querySelectorAll('.girar').forEach(x => x.remove()); F2.animar(document.body);
 }

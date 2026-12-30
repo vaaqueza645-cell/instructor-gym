@@ -41,7 +41,7 @@ export const ENFOQUES = {
   abdomen: { n: 'Abdomen', d: 'Más fuerza en el centro del cuerpo' },
 };
 // El cuerpo atlético solo se ofrece a los hombres
-export const enfoquesPara = genero => Object.fromEntries(Object.entries(ENFOQUES).filter(([, x]) => !x.solo || x.solo === genero));
+export const enfoquesPara = genero => Object.fromEntries(Object.entries(ENFOQUES).filter(([, x]) => genero === 'hombre' ? x.solo === genero : !x.solo));
 export const esAtleta = p => p.enfoque === 'atleta' && p.genero === 'hombre';
 // Los ejercicios que más ayudan a ese físico y cuánto se prefieren. Pecho alto: press inclinado (el pecho superior crece más que con el plano).
 // Espalda en V: jalones y dominadas. Bíceps y tríceps: los que los trabajan estirados. Abdomen: con carga, para que se marque.

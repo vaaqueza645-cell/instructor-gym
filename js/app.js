@@ -1,29 +1,19 @@
 import { EJERCICIOS, POR_ID, GRUPOS, EQUIPO, EQUIPO_CASA, tipoCarga, pesas, asistida } from './ejercicios.js';
 import * as I from './instructor.js';
-import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona, avatar, cambiaAvatar } from './vista3d.js';
-import * as AV from './avatar.js';
+import { figura, animar, posturas, notaFigura, ponerGenero, ponerLento, puedeGirar, verDe, persona, cambiaPersona } from './vista3d.js';
 import { explicar } from './explica.js';
 import { TEMAS, ARTICULOS, CONSEJOS, CONSEJOS_MASA, CONSEJOS_SERIE } from './guia.js';
 
 /* ========== datos guardados en el celular ========== */
 const CLAVE = 'instructor-gym';
 const NUEVO = {
-  v: 1, perfil: null, historial: [], pesos: [], indice: 0, activa: null, hoy: null, rapidas: 0, avatar: null,
+  v: 1, perfil: null, historial: [], pesos: [], indice: 0, activa: null, hoy: null, rapidas: 0,
   ajustes: { unidad: 'kg', voz: 'casa', sonido: true },
 };
 let S = cargar();
 function cargar() {
-  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conAvatar(conKg(conAtleta({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } }))); } catch { /* datos dañados: empieza de cero */ }
-  return conAvatar(structuredClone(NUEVO));
-}
-// Quien ya entrenaba antes de que hubiera avatar recibe las monedas de esas sesiones
-function conAvatar(d) { d.avatar ||= AV.estrenar(d.historial); return d; }
-// Los hombres que nunca eligieron zona pasan al enfoque atlético. A quien eligió una, o va a mitad del reto, se le pregunta en Hoy
-function conAtleta(d) {
-  const p = d.perfil; if (!p) return d;
-  if (p.enfoque === 'atleta' && p.genero !== 'hombre') p.enfoque = 'equilibrado';
-  if (p.genero === 'hombre' && p.enfoque !== 'atleta' && !p.enfoqueElegido && !p.reto && !d.activa) { p.enfoque = 'atleta'; d.ajustes.atleta = 'nuevo'; }
-  return d;
+  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conKg({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } }); } catch { /* datos dañados: empieza de cero */ }
+  return structuredClone(NUEVO);
 }
 // El plan calcula los pesos con el último peso corporal registrado
 function conKg(d) { if (d.perfil && d.pesos?.length) d.perfil.kg = d.pesos.at(-1).kg; return d; }
@@ -110,7 +100,7 @@ function pintar(arriba = false) {
   if (!S.perfil) return verBienvenida();
   if (enEntreno) return verEntreno();
   alinearPlan();
-  $('#app').innerHTML = (VISTAS[vista] || verAvatar)();
+  $('#app').innerHTML = VISTAS[vista]();
   $('#nav').innerHTML = Object.keys(VISTAS).map(v => `<button data-a="ir" data-v="${v}" ${v === vista ? 'aria-current="page"' : ''}>${ico(v)}<span>${TITULOS[v]}</span></button>`).join('');
   if (arriba) scrollTo(0, 0);
   animar($('#app'));
@@ -149,8 +139,8 @@ const PASOS = [
   p => `<img class="logo portada" src="iconos/logo.webp" alt="Instructor Gym" width="360" height="360"><h1>Tu instructor, en casa y en el gym</h1>
     <p>Responde unas preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
     <label class="campo">¿Cómo te llamas?<input id="nombre" maxlength="24" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>`,
-  p => `<h1>Tu plan, a tu medida</h1><p>Tu género ajusta los pesos para empezar y te propone una zona. Puedes cambiarla.</p>${opciones(p, 'genero', I.GENEROS)}
-    <h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.enfoquesPara(p.genero))}`,
+  p => `<h1>Tu plan, a tu medida</h1><p>El género ajusta tu rutina y los pesos para empezar.</p>${opciones(p, 'genero', I.GENEROS)}
+    ${p.genero === 'hombre' ? `<p class="nota"><b>Tu meta: ${META}.</b> ${I.ENFOQUES.atleta.d}. Tu plan se arma para eso.</p>` : p.genero ? `<h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.enfoquesPara(p.genero))}` : ''}`,
   p => `<h1>¿Cuánto mides y cuánto pesas?</h1><p>Con esto calculo cuánto peso cargar en cada ejercicio para empezar. Se guarda solo en tu celular.</p>${selUnidad()}${camposCuerpo(p)}
     <p class="nota">El cálculo es prudente a propósito. Si tienes más de 60 años o vuelves después de mucho tiempo, empieza con la mitad.</p><button class="enlace" data-a="sinMedidas">No lo sé ahora</button>`,
   p => `<h1>¿Qué buscas?</h1><p>Define las repeticiones, los descansos y el cardio.</p>${opciones(p, 'objetivo', I.OBJETIVOS)}`,
@@ -163,7 +153,7 @@ const PASOS = [
     <button class="opcion ancha" data-a="alerta" aria-pressed="${p.alerta}"><b>Tengo una condición médica</b><small>Corazón, dolor en el pecho, mareos, presión alta sin control, embarazo o cirugía reciente</small></button>
     ${p.alerta ? '<p class="nota">Habla con tu médico antes de empezar. Mientras tanto, tu plan será suave: nivel inicial y enfocado en salud.</p>' : ''}`,
 ];
-const saltaEquipo = () => paso === 7 && borrador.lugar === 'gym';
+const seSalta = () => paso === 3 && borrador.genero === 'hombre' || paso === 7 && borrador.lugar === 'gym'; // qué busca y qué tiene en casa
 function verBienvenida() {
   $('#nav').innerHTML = '';
   $('#app').innerHTML = `<div class="bienvenida"><div class="avance" role="progressbar" aria-label="Paso" aria-valuemin="1" aria-valuemax="${PASOS.length}" aria-valuenow="${paso + 1}"><i style="width:${(paso + 1) / PASOS.length * 100}%"></i></div>
@@ -173,11 +163,24 @@ function verBienvenida() {
   animar($('#app'));
 }
 
+/* ========== hombre: una sola meta, el cuerpo atlético ========== */
+const META = 'cuerpo atlético en V';
+const conMeta = p => p.genero === 'hombre' && !p.alerta;
+function ponerMeta(p) { // true si cambió algo. No se le pregunta zona ni objetivo
+  if (p.genero !== 'hombre') return false;
+  const cambia = p.enfoque !== 'atleta' || !p.alerta && p.objetivo !== 'musculo';
+  p.enfoque = 'atleta'; p.enfoqueElegido = false;
+  if (!p.alerta) { p.objetivo = 'musculo'; if (p.reto?.antes) p.reto.antes.objetivo = 'musculo'; }
+  return cambia;
+}
+
 /* ========== hoy ========== */
 const lugarHoy = () => S.perfil.lugarHoy || (S.perfil.lugar === 'gym' ? 'gym' : S.perfil.lugar === 'casa' ? 'casa' : 'gym');
 // Si cambió el plan (otros días, otra zona o una versión nueva), la fila empieza en una rutina que no repita lo último que entrenó
 function alinearPlan() {
-  const r = I.repartoDe(S.perfil).join(); if (S.activa || S.reparto === r) return;
+  if (S.activa) return;
+  if (ponerMeta(S.perfil)) { guardar(); aviso('Tu plan ahora apunta a un cuerpo atlético en V. Tus registros siguen igual.'); }
+  const r = I.repartoDe(S.perfil).join(); if (S.reparto === r) return;
   S.indice = I.alinear(S.perfil, S.indice, S.historial); S.reparto = r; guardar();
 }
 function sesionHoy() {
@@ -358,57 +361,45 @@ function verHoy() {
   const ses = sesionHoy(), p = S.perfil, hoy = new Date(), toca = p.dias.includes(hoy.getDay());
   const ya = S.historial.some(h => !h.rapida && new Date(h.fecha).toDateString() === hoy.toDateString());
   const f = ses.items.map((it, i) => ({ it, i })), bloque = t => f.filter(x => x.it.tipo === t);
+  const una = conMeta(p); // hombres: menos cosas y la rutina más arriba
+  const cortas = `<div class="rapidas">${Object.entries(I.RAPIDAS).map(([k, r]) => `<button data-a="rapida" data-v="${k}"><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>`;
   const titulo = ya ? 'Por hoy ya cumpliste' : toca ? `Hoy toca ${ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase())}` : 'Hoy te toca descansar';
   return `<header class="cab con-logo"><div><p>${mayus(fecha(hoy, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.nombre ? `, ${esc(p.nombre)}` : ''}</p><h1>${titulo}</h1></div><img class="logo" src="iconos/logo.webp" alt="" width="60" height="60"></header>
   ${S.activa ? `<section class="continuar"><h2>Tienes un entrenamiento en curso</h2><p>${esc(S.activa.nombre)}. ${seriesHechas() ? `Llevas ${plural(seriesHechas(), 'serie', 'series')}.` : 'Todavía no registras series.'}</p><div><button data-a="continuar">Continuar</button><button data-a="anular">Anular</button></div></section>` : ''}
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
-  ${cuerpoHoy()}
-  ${bloqueAtleta()}
-  ${tarjetaAvatar()}
-  ${bloqueReto()}
+  ${una ? (p.reto ? '' : bloqueMeta()) : cuerpoHoy() + bloqueReto()}
   ${faltaCuerpo() && !S.ajustes.sinCuerpo && p.genero ? `<section class="caja"><h2>¿Cuánto debes cargar?</h2><p>Dime tu altura y tu peso, y calculo con cuánto empezar en cada ejercicio. Los que ya registraste no cambian.</p>${formCuerpo('Calcular mis pesos')}<button class="enlace" data-a="despuesCuerpo">Ahora no</button></section>` : ''}
   ${p.genero ? '' : `<section class="caja"><h2>Personaliza tus ejercicios</h2><p>Elige tu género y ajusto la rutina y los pesos para empezar. Tus registros no cambian.</p>${opciones(p, 'genero', I.GENEROS)}</section>`}
   <section class="sesion">
     <div class="plataforma">${barra(ses.items)}<p>${!toca || ya ? `La siguiente es <b>${esc(ses.nombre.toLowerCase().replace(/ ([abc])$/, (_, l) => ' ' + l.toUpperCase()))}</b>. ` : ''}${esc(mensajeCoach(ses))}</p></div>
     <div class="controles">
       <div class="segmento" role="group" aria-label="Lugar">${[['casa', 'En casa'], ['gym', 'En el gym']].map(([k, n]) => `<button data-a="lugarHoy" data-v="${k}" aria-pressed="${lugarHoy() === k}">${n}</button>`).join('')}</div>
-      ${selMin(p.minutos, 'minutosHoy')}
+      ${una ? '' : selMin(p.minutos, 'minutosHoy')}
     </div>
     <div class="titulo"><h2>${ses.nombre}</h2><span>unos ${I.minutosDe(ses.items)} min</span></div>${ses.todo || ses.suave ? `<p class="que-dia">${queDia(ses)}</p>` : ''}
     <details class="plegable"><summary>Calentamiento, ${plural(bloque('calentar').length, 'movimiento', 'movimientos')}</summary><ul class="lista">${bloque('calentar').map(x => filaEj(x.it, x.i)).join('')}</ul></details>
     <ul class="lista">${bloque('fuerza').map(x => filaEj(x.it, x.i, pesoSugerido(x.it, ses.descarga))).join('')}</ul>
     <details class="plegable"><summary>Estiramiento, ${plural(bloque('estirar').length, 'movimiento', 'movimientos')}</summary><ul class="lista">${bloque('estirar').map(x => filaEj(x.it, x.i)).join('')}</ul></details>
   </section>
-  ${bloqueMasa()}
-  <h2 class="sub">Algo más corto</h2>
-  <div class="rapidas">${Object.entries(I.RAPIDAS).map(([k, r]) => `<button data-a="rapida" data-v="${k}"><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>
+  ${una ? `${p.reto ? bloqueMeta() : ''}${cuerpoHoy()}<details class="plegable"><summary>¿Poco tiempo? Sesiones cortas</summary>${cortas}</details>` : `${bloqueMasa()}<h2 class="sub">Algo más corto</h2>${cortas}`}
   ${bloqueInstalar()}
   ${S.activa ? '' : `<div class="accion"><button class="btn grande" data-a="empezar">${toca && !ya ? 'Empezar entrenamiento' : 'Entrenar de todos modos'}</button></div>`}`;
 }
 
-/* ---------- cuerpo atlético en V (solo hombres) ---------- */
-function bloqueAtleta() {
-  const p = S.perfil; if (p.genero !== 'hombre' || p.alerta) return '';
-  if (!I.esAtleta(p)) return S.ajustes.atleta === 'no' ? '' : `<section class="caja"><h2>Nuevo: cuerpo atlético en V</h2><p>Hombros anchos, espalda en V, pecho alto, brazos y abdomen marcado. Cambia los ejercicios de tu plan; tus registros${p.reto ? ', tu reto' : ''} y tus monedas siguen igual.</p><div class="pila"><button class="btn" data-a="usarAtleta">Usar este enfoque</button><button class="btn texto" data-a="sinAtleta">Seguir con ${esc(I.ENFOQUES[p.enfoque || 'equilibrado'].n.toLowerCase())}</button></div></section>`;
-  const w = datosCuerpo().w, plan = I.planAtleta(p, lugarHoy(), S.indice);
-  return `<section class="caja atleta"><h2>Tu meta: cuerpo atlético en V</h2>${S.ajustes.atleta === 'nuevo' ? '<p>Tu plan ahora apunta a esta meta. Tus registros siguen igual.</p>' : ''}
-    <ul>${Object.entries(I.PARTES_ATLETA).map(([k, x]) => { const s = Math.round(x.z.reduce((a, z) => a + w[z].series, 0)), m = plan[k].series; return `<li><b>${x.n}</b><i><u style="width:${Math.min(100, s / m * 100)}%"></u></i><span>${s} de ${m}</span></li>`; }).join('')}</ul>
-    <p>Series de esta semana. Si un músculo solo ayuda, la serie cuenta la mitad.</p><button class="btn suave" data-a="verAtleta">Cómo se logra</button></section>`;
-}
-function verAtleta() {
+/* ---------- la meta de los hombres ---------- */
+const bloqueMeta = () => S.perfil.reto ? bloqueReto() : `<section class="caja"><h2>Tu meta: ${META}</h2><p>Haz la rutina de cada día. Está armada para llegar a ese cuerpo.</p><button class="btn suave" data-a="verMeta">Ver cómo lograrlo</button></section>`;
+function verMeta() {
   const p = S.perfil, plan = I.planAtleta(p, lugarHoy(), S.indice), kg = p.kg, menor = p.edad > 0 && p.edad < 18, meta = p.altura && kg && !menor ? I.metaSugerida(p) : '';
-  const forma = { nivel: { del: 1, dor: 0.95, tra: 0.6, pec: 0.85, bic: 0.9, tri: 0.9, ant: 0.6, abd: 1, obl: 0.8, cua: 0.5, isq: 0.5, glu: 0.4, gem: 0.5 }, mus: { del: 1, dor: 1, pec: 1, bic: 2, tri: 2, abd: 2, obl: 2 } };
-  hoja(`<h2>Cómo se logra un cuerpo atlético en V</h2><p>Se construye con tres cosas: más músculo arriba, abdomen fuerte y poca grasa.</p>
-    ${puedeGirar() ? `<div class="cuadros">${[['Por delante', 80], ['Por detrás', -95]].map(([t, yaw]) => `<figure>${persona({ ...forma, yaw, asp: 0.72 })}<figcaption>${t}</figcaption></figure>`).join('')}</div><ul class="leyenda"><li class="pri">Lo que da la forma</li><li class="ayu">Lo que la completa</li></ul>` : ''}
-    <h3>Tus ejercicios para lograrlo</h3><p>Salen de tu plan ${lugarHoy() === 'gym' ? 'del gym' : 'de casa'}. Toca una parte para verlos.</p>
-    ${Object.entries(I.PARTES_ATLETA).map(([k, x]) => `<details class="plegable"><summary>${x.n}, ${plan[k].series} series por semana</summary><p>${x.d}</p><ul class="lista">${plan[k].ids.map(id => `<li><button class="fila" data-a="detalle" data-v="${id}"><span class="mini">${figura(POR_ID[id].anim, { sec: POR_ID[id].sec })}</span><span class="txt"><b>${esc(POR_ID[id].n)}</b></span></button></li>`).join('')}</ul></details>`).join('')}
-    <h3>Las piernas también</h3><p>Siguen en tu plan. Sin ellas el cuerpo se ve disparejo y pierdes fuerza.</p>
-    <h3>Que se marque</h3><p>${menor ? 'A tu edad no hagas dietas para bajar de peso. Come variado, con proteína en cada comida, y deja que el entrenamiento haga su trabajo.'
-    : { subir: 'Por tu altura y tu peso, primero te conviene ganar músculo: come un poco más de lo que gastas. Bajar grasa ahora te dejaría delgado, sin forma.', ambas: 'Por tu altura y tu peso, te conviene ganar músculo y bajar cintura a la vez: come casi lo mismo que gastas, con más proteína.', marcar: 'Por tu altura y tu peso, primero te conviene bajar grasa comiendo un poco menos, sin dejar las pesas ni la proteína.' }[meta] || 'Los abdominales aparecen cuando baja la grasa de todo el cuerpo. Pon tu altura y tu peso en Perfil y te digo qué te conviene primero.'}</p>
-    ${kg && !menor ? `<p>Tu proteína: de ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g al día. ` : '<p>'}Hacer muchos abdominales no quita la grasa de la barriga. Eso lo hace la comida.</p>
-    <h3>Cuánto demora</h3><p>En 3 meses constantes ya se nota: más fuerza y, si recién empiezas, cerca de 1 o 2 kilos de músculo. Un cuerpo muy marcado suele tomar años, y tu forma de huesos también influye. Compárate contigo, no con una foto.</p>
-    <div class="pila">${menor ? '' : `<button class="btn" data-a="verReto">${p.reto ? 'Ver mi reto de 3 meses' : 'Ver el reto de 3 meses'}</button>`}<button class="btn suave" data-a="verSemana">Ver qué toca cada día</button></div>
+  const forma = { nivel: { del: 1, dor: 0.95, tra: 0.6, pec: 0.85, bic: 0.9, tri: 0.9, ant: 0.6, abd: 1, obl: 0.8, cua: 0.5, isq: 0.5, glu: 0.4, gem: 0.5 }, mus: { del: 1, dor: 1, pec: 1, bic: 1, tri: 1, abd: 1 } };
+  hoja(`<h2>Cómo lograr este cuerpo</h2><p>En rojo, lo que más vas a trabajar.</p>
+    ${puedeGirar() ? `<div class="cuadros">${[['Por delante', 80], ['Por detrás', -95]].map(([n, yaw]) => `<figure>${persona({ ...forma, yaw, asp: 0.72 })}<figcaption>${n}</figcaption></figure>`).join('')}</div>` : ''}
+    <h3>Entrena</h3><p>Sigue la rutina que te toca cada día y sube el peso cuando la app te lo pida.${p.dias.length < 3 ? ' Con 3 o 4 días por semana avanzas más rápido.' : ''}</p>
+    ${Object.entries(I.PARTES_ATLETA).map(([k, x]) => `<details class="plegable"><summary>Ejercicios para ${x.n.toLowerCase()}</summary><ul class="lista">${plan[k].ids.map(id => `<li><button class="fila" data-a="detalle" data-v="${id}"><span class="mini">${figura(POR_ID[id].anim, { sec: POR_ID[id].sec })}</span><span class="txt"><b>${esc(POR_ID[id].n)}</b></span></button></li>`).join('')}</ul></details>`).join('')}
+    <h3>Come bien</h3><p>${menor ? 'Come variado, con proteína en cada comida. A tu edad no hagas dietas para bajar de peso.' : `${{ subir: 'Come un poco más de lo que gastas: primero te conviene ganar músculo.', ambas: 'Come casi lo mismo que gastas, con más proteína, para ganar músculo y bajar cintura.', marcar: 'Come un poco menos de lo que gastas, para que baje la grasa y se marque el músculo.' }[meta] || 'Pon tu altura y tu peso en Perfil y te digo cuánto comer.'}${kg ? ` Tu proteína: de ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g al día.` : ''}`}</p>
+    <h3>Descansa</h3><p>Duerme de 7 a 9 horas. El músculo crece mientras descansas.</p>
+    <h3>Cuánto demora</h3><p>En 3 meses constantes ya se nota. Un cuerpo muy marcado suele tomar años.</p>
+    <div class="pila">${menor ? '' : `<button class="btn" data-a="verReto">${p.reto ? 'Ver mi reto de 3 meses' : 'Empezar el reto de 3 meses'}</button>`}<button class="btn suave" data-a="verSemana">Ver qué toca cada día</button></div>
     <p class="nota">Es una guía para adultos sanos. Si tienes una condición médica, habla antes con tu médico.</p>`);
 }
 
@@ -468,16 +459,16 @@ function bloqueReto() {
   if (!p.reto) return S.ajustes.sinReto ? '' : `<section class="caja reto"><h2>Reto de 3 meses</h2><p>12 semanas con entrenamiento por etapas, tu comida calculada, hábitos diarios y medidas para ver tu cambio.</p><button class="btn" data-a="prepararReto">Ver el reto</button><button class="enlace" data-a="luegoReto">Ahora no</button></section>`;
   if (I.retoTerminado(p)) return `<section class="caja reto"><h2>Terminaste tu reto de 3 meses</h2><p>${I.tocaMedirse(p) ? 'Mídete por última vez y mira cuánto cambiaste.' : 'Mira cuánto cambiaste.'}</p>${doce(0)}<div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Tomar mis medidas</button>' : ''}<button class="btn suave" data-a="verReto">Ver mis resultados</button></div></section>`;
   const s = I.semanaReto(p), et = I.ETAPAS[I.etapaDe(p) - 1], c = I.comida(p), q = I.cumplimiento(p, S.historial);
-  return `<section class="caja reto"><div class="titulo"><h2>Semana ${s} de 12</h2><span>Etapa ${et.n}</span></div>${doce(s)}
+  return `<section class="caja reto"><div class="titulo"><h2>Semana ${s} de 12</h2><span>Etapa ${et.n}</span></div>${conMeta(p) ? `<p>Tu meta: ${META}.</p>` : ''}${doce(s)}
     ${c ? `<p><b>Tu comida de hoy:</b> ${textoComida(c)}.</p>` : ''}${botonesHabitos()}
     ${q.pct !== null && (I.diaReto(p) - 1) % 7 ? `<p>Esta semana vas cumpliendo el <b>${q.pct} %</b>.</p>` : ''}
-    <div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Hoy toca medirte</button>' : ''}<button class="btn suave" data-a="verReto">Ver mi reto</button></div></section>`;
+    <div class="pila">${I.tocaMedirse(p) ? '<button class="btn" data-a="medirme">Hoy toca medirte</button>' : ''}<button class="btn suave" data-a="verReto">Ver mi reto</button>${conMeta(p) ? '<button class="btn texto" data-a="verMeta">Ver cómo lograrlo</button>' : ''}</div></section>`;
 }
 function verPreparar() {
   const p = S.perfil, b = retoB, metas = I.metasPara({ ...p, ...b }), rec = recomendados(p), cambia = rec.length !== p.dias.length || p.minutos < 60;
   if (!metas.includes(b.meta)) b.meta = I.metaSugerida({ ...p, ...b });
-  hoja(`<h2>Tu reto de 3 meses</h2><p>Con constancia, 12 semanas alcanzan para un cambio que se nota. Dime cuál quieres.</p>
-    <div class="opciones">${metas.map(k => `<button class="opcion" data-a="retoMeta" data-v="${k}" aria-pressed="${b.meta === k}"><b>${I.METAS[k].n}</b><small>${I.METAS[k].d}</small></button>`).join('')}</div>
+  hoja(`<h2>Tu reto de 3 meses</h2><p>Con constancia, 12 semanas alcanzan para un cambio que se nota. ${conMeta(p) ? 'Con tus datos calculo cuánto comer.' : 'Dime cuál quieres.'}</p>
+    ${conMeta(p) ? '' : `<div class="opciones">${metas.map(k => `<button class="opcion" data-a="retoMeta" data-v="${k}" aria-pressed="${b.meta === k}"><b>${I.METAS[k].n}</b><small>${I.METAS[k].d}</small></button>`).join('')}</div>`}
     <h3>Tus datos</h3><p>Sirven para calcular tu comida. Se quedan en tu celular.</p>
     <div class="par"><label class="campo">Altura (cm)<input id="altura" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(b.txt?.[0] ?? (b.altura ? num(b.altura) : ''))}" placeholder="170"></label><label class="campo">Peso (${S.ajustes.unidad})<input id="kgCuerpo" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(b.txt?.[1] ?? (b.kg ? num(aVer(b.kg)) : ''))}" placeholder="${esLb() ? 155 : 70}"></label></div>
     <label class="campo edad">Edad<input id="edad" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(b.txt?.[2] ?? (b.edad || ''))}" placeholder="30"></label>
@@ -773,8 +764,7 @@ function finalizar() {
     const v = l => asistida(POR_ID[it.id]) ? 1e4 - (l.w || 0) + l.r / 1000 : l.s || (l.w ? I.rm1(l.w, l.r) : l.r / 1000); return Math.max(...it.logs.map(v)) > Math.max(...prev.map(v)) + 0.0001;
   }).map(x => x.id);
   const hechas = items.reduce((s, x) => s + x.logs.length, 0), plan = a.items.filter(x => x.tipo === 'fuerza').reduce((s, x) => s + x.sets, 0);
-  const gana = AV.monedasDe(reg, { previas: S.historial, plan, records: records.length, perfil: S.perfil }); reg.monedas = gana.total; if (gana.sem) reg.sem = true;
-  S.historial.push(reg); S.avatar.monedas += gana.total; a.gana = gana.l; a.premios = darPremios();
+  S.historial.push(reg);
   if (!a.rapida) { if (hechas >= plan / 2) S.indice++; S.indice = I.alinear(S.perfil, S.indice, S.historial); } // aunque quede a medias, mañana no toca lo mismo
   if (a.rapida) S.rapidas++;
   S.perfil.lugarHoy = lugarHoy();
@@ -787,92 +777,9 @@ function verFin() {
   const prox = a.items.filter(x => x.tipo === 'fuerza' && x.logs.length && !x.seg).map(x => ({ x, s: I.sugerir(x, S.historial, S.perfil) })).filter(q => q.s.sube).slice(0, 4);
   return `<div class="entreno fin">${barra(a.items, { progreso: true })}<h1>Barra cargada. Buen trabajo${S.perfil.nombre ? `, ${esc(S.perfil.nombre)}` : ''}.</h1>
     <p class="msg">${esc(a.nombre)} en ${r.min} min${series ? `, ${plural(series, 'serie', 'series')}` : ''}${v ? ` y ${Math.round(aVer(v)).toLocaleString('es-PE')} ${S.ajustes.unidad} movidos en total` : ''}.</p>
-    ${finAvatar(a, r)}
     ${a.records.length ? `<h2>Récords de hoy</h2><ul class="simple">${a.records.map(id => `<li>${esc(POR_ID[id].n)}</li>`).join('')}</ul>` : ''}
     ${prox.length ? `<h2>La próxima vez</h2><ul class="simple">${prox.map(q => `<li>${esc(POR_ID[q.x.id].n)}: <b>${q.s.w ? textoCarga(POR_ID[q.x.id], pesoSel(POR_ID[q.x.id], q.s.w)) : `${q.s.r} repeticiones`}</b></li>`).join('')}</ul>` : ''}
-    <div class="centro"></div><div class="pie"><button class="btn grande" data-a="cerrarFin">Listo</button>${puedeGirar() ? '<button class="enlace" data-a="finTienda">Vestir a mi avatar</button>' : ''}</div></div>`;
-}
-
-/* ========== avatar y tienda ========== */
-let avCat = 'arriba', prueba = {}, sel = '', tono = 0, vistaAntes = 'hoy';
-const monedas = n => `<span class="monedas"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9.500" fill="#d98f0b"/><circle cx="10" cy="10" r="8" fill="#ffc933"/><circle cx="10" cy="10" r="5" fill="none" stroke="#d98f0b" stroke-width="1.300"/><circle cx="10" cy="10" r="1.800" fill="#d98f0b"/></svg>${n.toLocaleString('es-PE')}<span class="solo-voz"> monedas</span></span>`;
-const miLook = (pr = prueba) => AV.aspecto(S.avatar, S.perfil.genero, pr), miNivel = () => datosCuerpo().nivel;
-function darPremios() { const g = AV.premiosGanados(S); S.avatar.tengo.push(...g); return g; }
-function tarjetaAvatar() {
-  if (!puedeGirar()) return '';
-  const a = S.avatar, faltan = AV.TIENDA.filter(x => x.p && !AV.tiene(a, x.id)).sort((x, y) => x.p - y.p), prox = faltan.find(x => x.p > a.monedas), nuevos = darPremios(); if (nuevos.length) guardar();
-  const txt = nuevos.length ? `Ganaste un premio: ${AV.PRENDA[nuevos[0]].n.toLowerCase()}.` : !a.visto ? 'Vístelo como quieras. Las monedas se ganan entrenando.' : faltan[0]?.p <= a.monedas ? 'Ya te alcanza para algo nuevo.' : prox ? `Te faltan ${prox.p - a.monedas} para: ${prox.n.toLowerCase()}.` : 'Ya tienes toda la tienda.';
-  return `<button class="cuerpo-hoy tu-avatar" data-a="irAvatar">${avatar(miLook({}), { nivel: miNivel(), asp: 0.78 })}<span class="txt"><b>Tu avatar</b>${monedas(a.monedas)}<small>${esc(txt)}</small><span class="mas">Vestirlo e ir a la tienda</span></span></button>`;
-}
-const FOCO = { arriba: 'torso', abajo: 'piernas', pies: 'pies', medias: 'pies', cabeza: 'cabeza', cara: 'cabeza', cuello: 'torso', manos: 'manos', cintura: 'cintura', espalda: 'espalda', arma: 'arma', escudo: 'escudo', pose: '' };
-const ZONA_AV = { cabeza: 'Gorras y más', cara: 'Lentes y antifaz', pies: 'Zapatillas', medias: 'Medias', cuello: 'Cuello', manos: 'Manos', cintura: 'Cintura', espalda: 'Espalda', arma: 'Armas', escudo: 'Escudos' };
-// En las fotos de la tienda el resto va con ropa neutra, para que se vea solo la prenda
-function mini(id) {
-  const a = S.avatar, x = AV.PRENDA[id], base = { polo: [1, 0], short: [2, 0], zapatilla: [0, 1] }; for (const k in base) if (k === id && a.col[k]) base[k] = a.col[k]; else if (k === id) base[k] = x.col;
-  return avatar(AV.aspecto({ ...a, puesto: AV.nuevo().puesto, col: { ...a.col, ...base } }, S.perfil.genero, { [x.s]: id }), { nivel: miNivel(), foco: FOCO[x.s], asp: 0.9 });
-}
-const puesta = id => (prueba[AV.PRENDA[id].s] || S.avatar.puesto[AV.PRENDA[id].s]) === id;
-function htmlPrenda({ id, n, p, premio }) {
-  const mia = AV.tiene(S.avatar, id), va = puesta(id);
-  return `<button class="prenda ${mia ? '' : 'falta'}" data-a="prenda" data-v="${id}" aria-pressed="${va}">${mini(id)}<b>${n}</b>${mia ? `<small>${va ? 'Puesto' : 'Lo tienes'}</small>` : premio ? '<small>Premio</small>' : monedas(p)}</button>`;
-}
-// Armaduras completas: se prueban, se compran y se pintan como una sola prenda
-const piezasDe = id => AV.conjunto(id).piezas.map(x => x.id), conjSel = () => sel.startsWith('set-') ? sel.slice(4) : '', setPuesto = id => piezasDe(id).every(puesta);
-function htmlConjunto({ id, n }) {
-  const a = S.avatar, f = AV.faltanDe(a, id).length, va = setPuesto(id), look = AV.aspecto({ ...a, puesto: AV.nuevo().puesto }, S.perfil.genero, Object.fromEntries(piezasDe(id).map(i => [AV.PRENDA[i].s, i])));
-  return `<button class="prenda ${f ? 'falta' : ''}" data-a="conjunto" data-v="${id}" aria-pressed="${va}">${avatar(look, { nivel: miNivel(), asp: 0.72 })}<b>${n}</b>${f ? `${monedas(AV.precioDe(a, id))}${f < 5 ? `<small>Te faltan ${f} de 5 piezas</small>` : ''}` : `<small>${va ? 'Puesta' : 'La tienes'}</small>`}</button>`;
-}
-const muestras = (l, v, a, extra, nombre) => `<div class="muestras" role="group" aria-label="${nombre}"><span>${nombre}</span><div>${l.map(([n, c], i) => `<button data-a="${a}" data-v="${i}" ${extra} aria-pressed="${i === v}" aria-label="${n}" style="--c:${c}"></button>`).join('')}</div></div>`;
-function htmlColores() { // siempre a la vista, abajo: cambia el color de la prenda elegida
-  const cj = conjSel(), id = cj ? piezasDe(cj)[1] : sel; if (!AV.PRENDA[id]?.col || AV.SIN_COLOR.has(id) || !puesta(id)) return '';
-  const dos = !AV.UN_COLOR.has(id), k = dos ? tono : 0, c = AV.coloresDe(S.avatar, id);
-  return `<div class="tonos">${dos ? `<div class="segmento" role="group" aria-label="Qué color cambiar">${[0, 1].map(i => `<button data-a="tonoAv" data-v="${i}" aria-pressed="${i === k}" aria-label="Color ${i + 1}"><i style="--c:${AV.COLORES[c[i]][1]}"></i></button>`).join('')}</div>` : ''}${muestras(AV.COLORES, c[k], 'colorAv', '', `Color de ${(cj ? AV.conjunto(cj) : AV.PRENDA[id]).n.toLowerCase()}`)}</div>`;
-}
-function htmlCuerpoAv() {
-  const a = S.avatar, l = miLook(), seg = (c, op, v) => `<div class="segmento">${op.map(([k, n]) => `<button data-a="rasgo" data-c="${c}" data-v="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
-  const pelo = k => avatar(AV.aspecto({ ...a, pelo: k, puesto: AV.nuevo().puesto, col: { polo: [1, 0] } }, S.perfil.genero), { nivel: miNivel(), foco: 'cabeza', asp: 0.9 });
-  return `<h3>Cuerpo</h3>${seg('cuerpo', [['H', 'Hombre'], ['M', 'Mujer']], l.cuerpo)}<div class="colores">${muestras(AV.PIELES, a.piel, 'rasgo', 'data-c="piel"', 'Piel')}${muestras(AV.PELOS_COL, a.pcol, 'rasgo', 'data-c="pcol"', 'Pelo')}</div>
-    <h3>Barba</h3>${seg('barba', AV.BARBAS, a.barba)}
-    <h3>Peinado</h3><div class="prendas">${AV.PELOS.map(([k, n]) => `<button class="prenda" data-a="rasgo" data-c="pelo" data-v="${k}" aria-pressed="${l.pelo === k}">${pelo(k)}<b>${n}</b></button>`).join('')}</div>`;
-}
-function htmlTienda() {
-  if (avCat === 'cuerpo') return htmlCuerpoAv();
-  const zonas = AV.RUBROS.find(x => x[0] === avCat)[2];
-  return `${avCat === 'armaduras' ? `<h3>Armaduras completas</h3><div class="prendas pares">${AV.CONJUNTOS.map(htmlConjunto).join('')}</div><p class="nota">Completa cuesta 15 % menos. Si prefieres ir de a pocos, cada pieza se vende suelta en Polos, Shorts y pantalones, Zapatillas, Cabeza y Accesorios.</p>` : ''}${zonas.map(z => `${zonas.length > 1 ? `<h3>${ZONA_AV[z]}</h3>` : ''}<div class="prendas">${AV.TIENDA.filter(x => x.s === z).map(htmlPrenda).join('')}</div>`).join('')}`;
-}
-function htmlBarraAv() { // lo que se está probando y todavía no es suyo
-  if (avCat === 'cuerpo') return '';
-  const cj = conjSel(), p = cj && AV.precioDe(S.avatar, cj), x = cj ? { p } : AV.PRENDA[sel], colores = htmlColores(); let b = '';
-  if (cj ? p && setPuesto(cj) : x && prueba[x.s] === sel) {
-    const f = x.p - S.avatar.monedas;
-    b = `<div class="compra"><button class="btn suave" data-a="quitarPrueba">Quitar</button>${x.premio ? `<button class="btn suave" data-a="comoGanar"><small>Se gana, no se vende</small>${AV.PREMIOS[x.premio]}</button>` : f > 0 ? `<button class="btn suave" data-a="comoGanar">Te ${f === 1 ? 'falta 1 moneda' : `faltan ${f.toLocaleString('es-PE')} monedas`}</button>` : `<button class="btn" data-a="comprarAv">Comprar por ${x.p.toLocaleString('es-PE')} monedas</button>`}</div>`;
-  }
-  return colores || b ? `<div class="barra-av"><div>${colores}${b}</div></div>` : '';
-}
-function verAvatar() {
-  const alto = Math.min(innerHeight * 0.4, 380), ancho = Math.min(innerWidth, 560);
-  return `<div class="av-tapa"><header class="av-cab"><button class="redondo" data-a="salirAvatar" aria-label="Volver">${ico('izq')}</button><h1 class="solo-voz">Mi avatar</h1><button class="saldo" data-a="comoGanar" aria-label="Tienes ${S.avatar.monedas} monedas. Ver cómo ganar más">${monedas(S.avatar.monedas)}</button></header>
-    <div class="av-escena" style="height:${Math.round(alto)}px">${avatar(miLook(), { nivel: miNivel(), viva: true, asp: Math.round(ancho / alto * 100) / 100, yaw: 72 }) || '<p>Este celular no puede mostrar el avatar en 3D.</p>'}</div>
-    <div class="chips" role="group" aria-label="Secciones">${[...AV.RUBROS, ['cuerpo', 'Cuerpo y pelo']].map(([k, n]) => `<button data-a="catAv" data-v="${k}" aria-pressed="${k === avCat}">${n}</button>`).join('')}</div></div>
-    <div id="avTienda">${htmlTienda()}</div><div id="avBarra">${htmlBarraAv()}</div>`;
-}
-function refrescaAvatar(yaw) { // cambia la ropa sin volver a crear la figura grande
-  const el = $('.av-escena canvas'); if (el) cambiaAvatar(el, miLook(), yaw);
-  const y = $('.tonos .muestras > div')?.scrollLeft; $('#avTienda').innerHTML = htmlTienda(); $('#avBarra').innerHTML = htmlBarraAv(); if (y) { const q = $('.tonos .muestras > div'); if (q) q.scrollLeft = y; } $('.saldo').innerHTML = monedas(S.avatar.monedas); $('.saldo').setAttribute('aria-label', `Tienes ${S.avatar.monedas} monedas. Ver cómo ganar más`);
-}
-const enfocaAv = q => $(q)?.focus({ preventScroll: true }), GIRO = { espalda: -110 };
-function irAvatar() { vistaAntes = vista; vista = 'avatar'; prueba = {}; avCat = 'arriba'; sel = S.avatar.puesto.arriba; S.avatar.visto = true; guardar(); history.pushState({ avatar: 1 }, ''); pintar(true); }
-function comoGanar() {
-  const n = S.historial.filter(h => !h.rapida).length, fila = (t, d, m) => `<li><span class="txt"><b>${t}</b><small>${d}</small></span>${monedas(m)}</li>`;
-  hoja(`<h2>Cómo ganar monedas</h2><p>Tienes ${monedas(S.avatar.monedas)}. Mientras mejor te vaya en tu rutina, más ganas.</p><ul class="simple gana">
-    ${fila('Hacer tus series', 'Si haces la mitad, ganas la mitad', 60)}${fila('Series bien hechas', 'Las que llegan a las repeticiones o al tiempo pedido', 40)}${fila('Rutina completa', 'Sin dejar ninguna serie', 20)}${fila('Cada récord', 'Más peso o más repeticiones que antes. Hasta 3 por día', 15)}${fila('Semana completa', 'Entrenar todos los días que elegiste', 100)}${fila('Racha', 'Por cada semana seguida que ya traías. Hasta 50', 10)}${S.perfil.alerta ? '' : fila('Hábitos del reto', 'Marcar los 3 del día', AV.MONEDAS_HABITOS)}${fila('Sesión corta', 'Una al día', 15)}</ul>
-    <h3>Premios que no se venden</h3><ul class="simple">${AV.TIENDA.filter(x => x.premio).map(x => `<li><b>${x.n}.</b> ${AV.tiene(S.avatar, x.id) ? 'Ya es tuya.' : `${AV.PREMIOS[x.premio]}${x.premio === 'sesiones' ? `. Llevas ${n}` : ''}.`}</li>`).join('')}</ul>
-    <p class="nota">Entrenar dos veces el mismo día, o más de un día extra por semana, casi no da monedas. El músculo crece cuando descansas.</p>`);
-}
-const monedasDeSesion = id => S.historial.find(h => h.id === +id)?.monedas || 0;
-function finAvatar(a, r) {
-  if (!puedeGirar()) return '';
-  return `<section class="fin-av">${avatar({ ...miLook({}), puesto: { ...S.avatar.puesto, pose: 'victoria' } }, { nivel: miNivel(), viva: true, asp: 0.8, yaw: 75 })}<div><p>Ganaste</p><strong>${monedas(r.monedas)}</strong><ul>${(a.gana || []).map(([t, n]) => `<li><span>${t}</span><b>+${n}</b></li>`).join('')}</ul></div></section>${a.premios?.length ? `<h2>Premio nuevo</h2><ul class="simple">${a.premios.map(id => `<li>${AV.PRENDA[id].n}. Ya está en tu tienda.</li>`).join('')}</ul>` : ''}`;
+    <div class="centro"></div><div class="pie"><button class="btn grande" data-a="cerrarFin">Listo</button></div></div>`;
 }
 
 /* ========== progreso ========== */
@@ -949,13 +856,12 @@ function bloqueInstalar() {
 }
 function verPerfil() {
   const p = S.perfil, a = S.ajustes, sec = (t, c, abierto) => `<details class="caja" ${abierto ? 'open' : ''}><summary><h2>${t}</h2></summary>${c}</details>`;
-  return `<header class="cab"><h1>Perfil</h1><p>${I.OBJETIVOS[p.objetivo].n}, ${plural(p.dias.length, 'día', 'días')} por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
+  return `<header class="cab"><h1>Perfil</h1><p>${conMeta(p) ? I.ENFOQUES.atleta.n : I.OBJETIVOS[p.objetivo].n}, ${plural(p.dias.length, 'día', 'días')} por semana, ${p.minutos} min. Semana ${I.semanaDelPlan(p) + 1} del plan.</p></header>
   <section class="caja"><label class="campo">Nombre<input id="nombrePerfil" maxlength="24" value="${esc(p.nombre)}"></label></section>
-  ${tarjetaAvatar()}
   ${p.alerta ? '' : `<section class="caja"><h2>Reto de 3 meses</h2><p>${p.reto ? (I.retoTerminado(p) ? 'Terminado.' : `Vas en la semana ${I.semanaReto(p)} de 12.`) : 'Entrenamiento por etapas, comida, hábitos y medidas durante 12 semanas.'}</p><button class="btn suave" data-a="verReto">${p.reto ? 'Ver mi reto' : 'Ver el reto'}</button></section>`}
   ${sec('Altura y peso', `<p>Con esto calculo el peso para empezar cada ejercicio nuevo. En los que ya registraste, mandan tus repeticiones.</p>${formCuerpo('Guardar')}`)}
-  ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.enfoquesPara(p.genero))}`)}
-  ${sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
+  ${p.genero === 'hombre' ? sec('Género', `<p>Tu plan apunta a un cuerpo atlético en V.</p>${opciones(p, 'genero', I.GENEROS)}`) : sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.enfoquesPara(p.genero))}`)}
+  ${conMeta(p) ? '' : sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
   ${sec('Días y tiempo', `<p>${textoDias(p.dias.length, p)}</p>${selDias(p)}<h3>Minutos por sesión</h3>${selMin(p.minutos)}<h3>Lo que harás cada día</h3><p>Toca un día para ver sus ejercicios.</p>${htmlAgenda(p)}`)}
   ${sec('Equipo en casa', opciones(p, 'equipo', equipoCasa(), true))}${sec('Zonas que cuidar', opciones(p, 'molestias', I.MOLESTIAS, true))}
   ${p.vetados.length ? sec('Ejercicios que no propongo', `<ul class="simple">${p.vetados.filter(id => POR_ID[id]).map(id => `<li>${esc(POR_ID[id].n)} <button class="enlace" data-a="vetar" data-v="${id}">Volver a proponer</button></li>`).join('')}</ul>`) : ''}
@@ -997,43 +903,20 @@ function validar(d) {
   const lista = (a, ok) => Array.isArray(a) ? a.filter(ok) : [];
   return { ...structuredClone(NUEVO),
     perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.enfoquesPara(p.genero), p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.edad) && p.edad >= 14 && p.edad <= 90 ? { edad: p.edad } : {}), ...(retoValido(p.reto) ? { reto: retoValido(p.reto) } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
-    historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0, ...(n(h.monedas) ? { monedas: Math.max(0, Math.round(h.monedas)) } : {}), ...(h.sem ? { sem: true } : {}),
+    historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0, 
       items: h.items.filter(i => POR_ID[i?.id] && Array.isArray(i.logs)).map(i => ({ id: i.id, sets: n(i.sets) ? i.sets : 1, seg: n(i.seg) ? i.seg : 0, esfuerzo: ['facil', 'bien', 'duro'].includes(i.esfuerzo) ? i.esfuerzo : undefined, logs: i.logs.filter(l => n(l?.r) || n(l?.s)).map(l => n(l.s) ? { s: l.s } : { w: n(l.w) ? l.w : 0, r: l.r }) })).filter(i => i.logs.length) })),
-    pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0, avatar: AV.validar(d.avatar),
+    pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0,
     ajustes: { unidad: d.ajustes?.unidad === 'lb' ? 'lb' : 'kg', voz: ['casa', 'siempre', 'nunca'].includes(d.ajustes?.voz) ? d.ajustes.voz : 'casa', sonido: d.ajustes?.sonido !== false },
   };
 }
 
 /* ========== acciones ========== */
 const ACC = {
-  irAvatar, comoGanar, salirAvatar: () => history.back(),
-  catAv: d => { avCat = d.v; sel = AV.RUBROS.find(x => x[0] === d.v)?.[2].map(z => prueba[z] || S.avatar.puesto[z]).find(Boolean) || ''; refrescaAvatar(); $$('[data-a=catAv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); const c = $(`[data-a=catAv][data-v=${d.v}]`), q = c.parentElement; q.scrollLeft = c.offsetLeft - (q.clientWidth - c.offsetWidth) / 2; scrollTo(0, 0); },
-  prenda: d => {
-    const x = AV.PRENDA[d.v], a = S.avatar, va = puesta(d.v), mia = AV.tiene(a, d.v); let giro = va ? undefined : GIRO[x.s] ?? 72;
-    if (va && sel !== d.v) giro = undefined; // tocar lo que ya lleva: primero se elige, para cambiarle el color
-    else if (va && prueba[x.s]) delete prueba[x.s];
-    else if (va) AV.quitar(a, x.s);
-    else if (mia) { delete prueba[x.s]; AV.poner(a, d.v); } else prueba[x.s] = d.v;
-    if (sel !== d.v) tono = 0; sel = puesta(d.v) ? d.v : a.puesto[x.s] || ''; vibra(10); guardar(); refrescaAvatar(giro); enfocaAv(`[data-a=prenda][data-v=${d.v}]`);
-  },
-  conjunto: d => { // probar la armadura entera, o quitársela si ya la tiene puesta
-    const a = S.avatar, va = setPuesto(d.v) && sel === 'set-' + d.v, base = AV.nuevo().puesto; // si ya la lleva, el primer toque solo la elige para cambiarle el color
-    vibra(10); tono = 0; for (const i of piezasDe(d.v)) { const z = AV.PRENDA[i].s; if (va) { if (prueba[z] === i) delete prueba[z]; else if (base[z]) AV.poner(a, base[z]); else AV.quitar(a, z); } else if (AV.tiene(a, i)) { AV.poner(a, i); delete prueba[z]; } else prueba[z] = i; }
-    sel = va ? '' : 'set-' + d.v; guardar(); refrescaAvatar(va ? undefined : 66); enfocaAv(`[data-a=conjunto][data-v=${d.v}]`);
-  },
-  colorAv: d => { for (const id of conjSel() ? piezasDe(conjSel()) : [sel]) { const c = [...AV.coloresDe(S.avatar, id)]; c[AV.UN_COLOR.has(id) ? 0 : tono] = +d.v; S.avatar.col[id] = c; } guardar(); refrescaAvatar(); enfocaAv(`[data-a=colorAv][data-v="${d.v}"]`); },
-  tonoAv: d => { tono = +d.v; refrescaAvatar(); enfocaAv(`[data-a=tonoAv][data-v="${d.v}"]`); },
-  rasgo: d => { S.avatar[d.c] = ['piel', 'pcol'].includes(d.c) ? +d.v : d.v; guardar(); refrescaAvatar(); enfocaAv(`[data-a=rasgo][data-c="${d.c}"][data-v="${d.v}"]`); },
-  quitarPrueba: () => { for (const i of conjSel() ? piezasDe(conjSel()) : [sel]) if (prueba[AV.PRENDA[i].s] === i) delete prueba[AV.PRENDA[i].s]; sel = Object.values(prueba).at(-1) || ''; refrescaAvatar(); },
-  comprarAv: () => { const cj = conjSel(), x = cj ? AV.conjunto(cj) : AV.PRENDA[sel]; if (!(cj ? AV.comprarConjunto(S.avatar, cj) : AV.comprar(S.avatar, sel))) return; for (const i of cj ? piezasDe(cj) : [sel]) delete prueba[AV.PRENDA[i].s]; guardar(); vibra([40, 40, 80]); activarAudio(); pip(1175, 0.12); setTimeout(() => pip(1568, 0.25), 110); refrescaAvatar(); aviso(cj ? `Armadura completa: ${x.n.toLowerCase()}.` : `Listo, ya es tuyo: ${x.n.toLowerCase()}.`); enfocaAv(`[data-a=${cj ? 'conjunto' : 'prenda'}][data-v=${x.id}]`); },
-  finTienda: () => { S.activa = null; salirEntreno(); irAvatar(); },
-  ir: d => { if (vista === 'avatar') { ignorarPop++; history.back(); } vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
+  ir: d => { vista = d.v; semCuerpo = 0; zonaVer = ''; pintar(true); },
   cerrar: () => cerrarHoja(),
   lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
   verDe: (d, b) => verDe(b),
-  verAtleta: () => { if (S.ajustes.atleta === 'nuevo') { delete S.ajustes.atleta; guardar(); } verAtleta(); },
-  usarAtleta: () => { Object.assign(S.perfil, { enfoque: 'atleta', enfoqueElegido: true }); delete S.ajustes.atleta; guardar(); pintar(true); aviso('Listo. Tu plan ya apunta a un cuerpo atlético en V.'); },
-  sinAtleta: () => { S.ajustes.atleta = 'no'; guardar(); pintar(); aviso('Puedes elegirlo cuando quieras en Perfil.'); },
+  verMeta: () => verMeta(),
   confirmado: () => { const f = pendiente; pendiente = null; cerrarHoja(); f?.(); },
   // bienvenida
   sigue: () => {
@@ -1041,11 +924,11 @@ const ACC = {
     if (paso === 1 && !borrador.genero) return aviso('Elige una opción. También puedes marcar Prefiero no decirlo.');
     if (paso === 2) { const c = leerCuerpo(); if (!c) return; Object.assign(borrador, c); }
     if (paso === 5 && !borrador.dias.length) return aviso('Elige al menos un día.');
-    paso++; if (saltaEquipo()) paso++;
-    if (paso >= PASOS.length) { const b = borrador; S.perfil = { ...b, ...(b.alerta ? { nivel: 1, objetivo: 'salud' } : {}), inicio: Date.now() }; if (b.kg) anotarPeso(b.kg); guardar(); navigator.storage?.persist?.(); }
+    paso++; if (seSalta()) paso++;
+    if (paso >= PASOS.length) { const b = borrador; ponerMeta(b); S.perfil = { ...b, ...(b.alerta ? { nivel: 1, objetivo: 'salud' } : {}), inicio: Date.now() }; if (b.kg) anotarPeso(b.kg); guardar(); navigator.storage?.persist?.(); }
     pintar(true);
   },
-  atras: () => { paso--; if (saltaEquipo()) paso--; pintar(true); },
+  atras: () => { paso--; if (seSalta()) paso--; pintar(true); },
   // reto
   prepararReto, verReto, medirme: verMedirme,
   luegoReto: () => { S.ajustes.sinReto = true; guardar(); pintar(); aviso('Lo encuentras cuando quieras en Perfil.'); },
@@ -1053,7 +936,7 @@ const ACC = {
   empezarReto: () => {
     const c = leerCuerpo(); if (!c) return; const edad = Math.round(parseFloat($('#edad').value));
     if (!(edad >= 14 && edad <= 90)) { $('#edad').focus(); return aviso('Escribe tu edad en años. El reto es a partir de los 14.'); }
-    const p = S.perfil, pide = retoB.meta, ok = I.metasPara({ ...p, ...c, edad });
+    const p = S.perfil, pide = conMeta(p) ? I.metaSugerida({ ...p, ...c, edad }) : retoB.meta, ok = I.metasPara({ ...p, ...c, edad });
     if (!ok.includes(pide)) { Object.assign(retoB, c, { edad, txt: null }); repintaHoja(verPreparar); return aviso('Con esos datos esa meta no te conviene. Te marqué la más sana para ti.'); }
     const empezar = () => {
       const u = p.reto?.medidas?.at(-1), antes = p.reto?.antes || { objetivo: p.objetivo, dias: p.dias, minutos: p.minutos };
@@ -1067,14 +950,13 @@ const ACC = {
   habDia: d => { habAyer = !!d.v; pintar(); },
   habito: d => {
     const r = S.perfil.reto, k = diaHab(), l = r.dias[k] || []; r.dias[k] = l.includes(d.v) ? l.filter(x => x !== d.v) : [...l, d.v]; vibra(15);
-    if (r.dias[k].length >= Object.keys(I.HABITOS).length && !S.avatar.pagos[k]) { S.avatar.pagos[k] = 1; S.avatar.monedas += AV.MONEDAS_HABITOS; aviso(`Tres hábitos cumplidos: +${AV.MONEDAS_HABITOS} monedas.`); }
     guardar(); pintar(); $(`[data-a="habito"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
   },
   ajustarComida: d => { const r = S.perfil.reto; r.ajuste = (r.ajuste || 0) + +d.v; r.ajustado = Date.now(); guardar(); pintar(); verReto(); aviso('Listo. Dale dos semanas antes de volver a cambiar.'); },
   repetirSemana: () => confirmar('¿Repetir esta semana?', `La semana ${I.semanaReto(S.perfil)} empieza de nuevo hoy. Úsalo si te enfermaste, viajaste o no pudiste entrenar.`, 'Repetir', () => { const r = S.perfil.reto, f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() - (I.semanaReto(S.perfil) - 1) * 7); r.desde ||= r.inicio; r.inicio = f.getTime(); guardar(); pintar(); aviso('Listo. Retomas la misma semana.'); }),
   dejarReto: () => confirmar('¿Dejar el reto?', 'Se borran las medidas y los hábitos del reto. Tus entrenamientos y tu peso se quedan, y vuelves a tu plan de antes.', 'Dejar el reto', () => { const p = S.perfil; Object.assign(p, p.reto.antes || {}); delete p.reto; guardar(); pintar(true); aviso('Volviste a tu plan de antes.'); }, true),
   cerrarReto: () => confirmar('¿Terminar el reto?', 'Se borran sus medidas y hábitos. Sigues con tus días y tu objetivo actuales, sin etapas.', 'Terminar', () => { delete S.perfil.reto; S.ajustes.sinReto = true; guardar(); pintar(true); }, true),
-  sinMedidas: () => { delete borrador.altura; delete borrador.kg; paso++; pintar(true); },
+  sinMedidas: () => { delete borrador.altura; delete borrador.kg; paso++; if (seSalta()) paso++; pintar(true); },
   despuesCuerpo: () => { S.ajustes.sinCuerpo = true; guardar(); pintar(); aviso('Puedes ponerlo cuando quieras en Perfil.'); },
   alerta: () => { borrador.alerta = !borrador.alerta; pintar(); },
   campo: d => {
@@ -1083,7 +965,9 @@ const ACC = {
     if (c === 'enfoque') p.enfoqueElegido = true;
     if (c === 'genero' && !Object.hasOwn(I.enfoquesPara(v), p.enfoque)) p.enfoqueElegido = false; // ese enfoque es solo para hombres
     if (c === 'genero' && !p.enfoqueElegido) p.enfoque = I.GENEROS[v].enfoque; // solo propone: respeta la zona que ya eligió
-    if (c === 'genero' && S.perfil && vista === 'hoy') aviso(`Listo. Zona con más trabajo: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}. Puedes cambiarla en Perfil.`);
+    if (c === 'genero') ponerMeta(p);
+    if (c === 'genero' && S.perfil && v === 'hombre') aviso('Listo. Tu plan apunta a un cuerpo atlético en V.');
+    else if (c === 'genero' && S.perfil && vista === 'hoy') aviso(`Listo. Zona con más trabajo: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}. Puedes cambiarla en Perfil.`);
     if (S.perfil) guardar();
     const ab = $$('details').map(x => x.open); pintar(); $$('details').forEach((x, i) => x.open = ab[i]);
     $(`[data-a="campo"][data-c="${c}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
@@ -1148,7 +1032,7 @@ const ACC = {
   anular: () => {
     if (enEntreno && A().fase === 'serie') leerCampos();
     const n = seriesHechas(); pendiente = () => { S.activa = null; if (enEntreno) salirEntreno(); else { guardar(); pintar(true); } aviso('Entrenamiento anulado.'); };
-    hoja(`<h2>¿Anular este entrenamiento?</h2><p>${n ? `Se ${n === 1 ? 'borra la serie que registraste' : `borran las ${n} series que registraste`} en ${esc(A().nombre)} y no ganas monedas por ${n === 1 ? 'ella' : 'ellas'}.` : 'No registraste series, así que no pierdes nada.'} Tu historial no cambia y esta rutina te sigue tocando.</p>
+    hoja(`<h2>¿Anular este entrenamiento?</h2><p>${n ? `Se ${n === 1 ? 'borra la serie que registraste' : `borran las ${n} series que registraste`} en ${esc(A().nombre)}.` : 'No registraste series, así que no pierdes nada.'} Tu historial no cambia y esta rutina te sigue tocando.</p>
       <div class="pila"><button class="btn peligro" data-a="confirmado">Sí, anular</button>${n && enEntreno ? '<button class="btn suave" data-a="terminarYa">Terminar y guardar lo que hice</button>' : ''}<button class="btn suave" data-a="cerrar">${enEntreno ? 'Seguir entrenando' : 'No anular'}</button></div>`);
   },
   cerrarFin: () => { S.activa = null; salirEntreno(); },
@@ -1157,7 +1041,7 @@ const ACC = {
   zona: d => { zonaVer = zonaVer === d.v ? '' : d.v; refrescaCuerpo(true); const n = $('.nav-sem'); if (zonaVer && n.getBoundingClientRect().top < 0) n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $(`[data-a="zona"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   semCuerpo: d => { semCuerpo = Math.max(0, semCuerpo + +d.v); refrescaCuerpo(false); },
   verSesion: d => verSesion(d.v),
-  borrarSesion: d => confirmar('¿Borrar esta sesión?', `Desaparece de tu historial y de tus gráficos${monedasDeSesion(d.v) ? `, y se descuentan las ${monedasDeSesion(d.v)} monedas que te dio` : ''}. No se puede deshacer.`, 'Borrar', () => { S.avatar.monedas = Math.max(0, S.avatar.monedas - monedasDeSesion(d.v)); S.historial = S.historial.filter(h => h.id !== +d.v); guardar(); pintar(); aviso('Sesión borrada.'); }, true),
+  borrarSesion: d => confirmar('¿Borrar esta sesión?', `Desaparece de tu historial y de tus gráficos. No se puede deshacer.`, 'Borrar', () => { S.historial = S.historial.filter(h => h.id !== +d.v); guardar(); pintar(); aviso('Sesión borrada.'); }, true),
   unidad: d => {
     if (!S.perfil) { const a = $('#altura').value, k = parseFloat($('#kgCuerpo').value.replace(',', '.')); if (k > 0 && !(Math.abs(k - aVer(borrador.kg || 0)) < 0.01)) borrador.kg = aKg(k); S.ajustes.unidad = d.v; borrador.pesoBarra = d.v === 'lb' ? 45 / LB : 20; pintar(); $('#altura').value = a; return; }
     S.ajustes.unidad = d.v; if ([undefined, 20, 45 / LB].some(x => x === S.perfil.pesoBarra)) S.perfil.pesoBarra = d.v === 'lb' ? 45 / LB : 20; guardar(); ACC.repintar(); },
@@ -1167,7 +1051,7 @@ const ACC = {
   ocultarInstalar: () => { S.ajustes.ocultarInstalar = true; guardar(); pintar(); aviso('Encuentras las instrucciones en Perfil.'); },
   exportar, importar: () => $('#archivo').click(),
   resumen: async () => { try { await navigator.clipboard.writeText(resumen()); aviso('Resumen copiado. Pégalo en tu chat conmigo.'); } catch { hoja(`<h2>Resumen</h2><p>Mantén presionado el texto para copiarlo.</p><textarea readonly rows="12">${esc(resumen())}</textarea>`); } },
-  borrarTodo: () => confirmar('¿Borrar todo?', 'Se eliminan tu perfil, tu historial, tus registros de peso, tu avatar y sus monedas de este celular. No se puede deshacer. Guarda una copia antes si la quieres conservar.', 'Borrar todo', () => { S = conAvatar(structuredClone(NUEVO)); borrador = { ...borrador, nombre: '', dias: [1, 3, 5], equipo: [], molestias: [], vetados: [], cambios: {}, alerta: false, pesoBarra: undefined, altura: undefined, kg: undefined }; paso = 0; vista = 'hoy'; guardar(); pintar(true); }, true),
+  borrarTodo: () => confirmar('¿Borrar todo?', 'Se eliminan tu perfil, tu historial y tus registros de peso de este celular. No se puede deshacer. Guarda una copia antes si la quieres conservar.', 'Borrar todo', () => { S = structuredClone(NUEVO); borrador = { ...borrador, nombre: '', dias: [1, 3, 5], equipo: [], molestias: [], vetados: [], cambios: {}, alerta: false, pesoBarra: undefined, altura: undefined, kg: undefined }; paso = 0; vista = 'hoy'; guardar(); pintar(true); }, true),
   actualizar: () => location.reload(),
 };
 
@@ -1192,7 +1076,7 @@ document.addEventListener('change', async ev => {
     let d = null; try { d = validar(JSON.parse(await t.files[0].text())); } catch { /* se avisa abajo */ }
     t.value = '';
     if (!d) return aviso('Ese archivo no es una copia de esta app. Busca uno que empiece con "entrenamientos".');
-    const usar = () => { S = conAvatar(conKg(d)); vista = 'hoy'; if (guardar()) aviso(`Copia recuperada: ${plural(d.historial.length, 'sesión', 'sesiones')}.`); pintar(true); };
+    const usar = () => { S = conKg(d); ponerMeta(S.perfil); vista = 'hoy'; if (guardar()) aviso(`Copia recuperada: ${plural(d.historial.length, 'sesión', 'sesiones')}.`); pintar(true); };
     S.perfil ? confirmar('¿Reemplazar tus datos?', `La copia tiene ${plural(d.historial.length, 'sesión', 'sesiones')}. Lo que hay ahora en este celular se reemplaza.`, 'Reemplazar', usar, true) : usar();
   }
 });
@@ -1213,7 +1097,6 @@ document.addEventListener('submit', ev => {
 addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
   if (hojaAbierta) return cerrarHoja(true);
-  if (vista === 'avatar' && !enEntreno) { vista = vistaAntes; prueba = {}; return pintar(true); }
   if (enEntreno) { if (A()?.fase === 'fin') S.activa = null; else if (A()?.fase === 'serie') leerCampos(); salirEntreno(true); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (enEntreno && A()?.fase !== 'fin') pantallaEncendida(true); latido(); if (!enEntreno && !hojaAbierta && S.perfil && vista === 'hoy') pintar(); } else if (enEntreno) { if (A()?.fase === 'serie') leerCampos(); guardar(); } });
