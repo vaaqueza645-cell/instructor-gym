@@ -29,25 +29,36 @@ export const MOLESTIAS = { rodilla: 'Rodilla', espalda: 'Espalda baja', hombro: 
 // El género propone un punto de partida (zona y pesos iniciales); la zona siempre se puede cambiar.
 export const GENEROS = {
   mujer: { n: 'Mujer', enfoque: 'gluteos' },
-  hombre: { n: 'Hombre', enfoque: 'torso' },
+  hombre: { n: 'Hombre', enfoque: 'atleta' },
   nodecir: { n: 'Prefiero no decirlo', enfoque: 'equilibrado' },
 };
 export const ENFOQUES = {
+  atleta: { n: 'Cuerpo atlético en V', d: 'Hombros anchos, espalda en V, pecho alto, brazos y abdomen marcado', solo: 'hombre' },
   equilibrado: { n: 'Todo por igual', d: 'El mismo trabajo para todo el cuerpo' },
   gluteos: { n: 'Glúteos y piernas', d: 'Más cadera, glúteos y parte de atrás' },
   torso:   { n: 'Pecho, hombros y brazos', d: 'Más empuje y hombro lateral' },
   espalda: { n: 'Espalda y postura', d: 'Más jalones y hombro posterior' },
   abdomen: { n: 'Abdomen', d: 'Más fuerza en el centro del cuerpo' },
 };
+// El cuerpo atlético solo se ofrece a los hombres
+export const enfoquesPara = genero => Object.fromEntries(Object.entries(ENFOQUES).filter(([, x]) => !x.solo || x.solo === genero));
+export const esAtleta = p => p.enfoque === 'atleta' && p.genero === 'hombre';
+// Los ejercicios que más ayudan a ese físico y cuánto se prefieren. Pecho alto: press inclinado (el pecho superior crece más que con el plano).
+// Espalda en V: jalones y dominadas. Bíceps y tríceps: los que los trabajan estirados. Abdomen: con carga, para que se marque.
+const CLAVE_ATLETA = { 'press-inclinado': 3, 'press-inclinado-barra': 2.5, 'jalon-pecho': 2, dominadas: 2.5, 'dominadas-asistida': 1, 'pullover-polea': 0.5, 'elev-lateral-polea': 1, 'elev-lateral': 1.5, 'curl-inclinado': 3, 'curl-martillo': 1,
+  'triceps-polea-alta': 3, 'ext-triceps': 1.5, 'crunch-polea': 4, 'rodillas-silla': 3, 'rodillas-colgado': 3, 'elev-piernas': 2, rueda: 1 };
+const DESDE_CERO = new Set(['press-inclinado', 'elev-lateral-polea', 'crunch-polea']); // con poco peso los puede hacer quien recién empieza
+const DE_ATLETA = new Set(['curl-inclinado', 'triceps-polea-alta', 'pullover-polea']); // en los demás planes quedan como reemplazo
 // Qué patrones se agregan o se adelantan. Primero busca por sesión y luego por zona. Nunca se agrega algo que ya
 // toca el día anterior o el siguiente (ver vecinos): por eso la zona elegida crece dentro de sus propios días.
 const ENFASIS = {
   gluteos: { todo: ['gluteo', 'femoral'], abajo: ['gluteo', 'gluteo'], arriba: [], gluteos: [] },
   torso:   { todo: ['lateral', 'triceps'], cuerpo1: ['apertura', 'triceps'], cuerpo3: ['lateral', 'apertura'], arriba: ['lateral', 'triceps'], abajo: [], pechoEspalda: ['apertura'], pechoTriceps: ['apertura', 'lateral'], hombrosPecho: ['lateral', 'apertura'], torsoBrazos: ['lateral', 'biceps'], espaldaBiceps: ['biceps'], espaldaBrazos: ['biceps'] },
+  atleta:  { todo: ['lateral', 'jalonV'], cuerpo1: ['apertura', 'lateral'], cuerpo2: ['jalonV', 'posterior'], cuerpo3: ['lateral', 'jalonV'], arriba: ['lateral', 'jalonV'], abajo: ['core'], pechoEspalda: ['jalonV', 'lateral', 'apertura'], torsoBrazos: ['lateral', 'empujeH'], pechoTriceps: ['lateral', 'apertura'], hombrosPecho: ['lateral', 'empujeH'], espaldaBiceps: ['jalonV', 'biceps'], espaldaBrazos: ['jalonV', 'biceps'] },
   espalda: { todo: ['jalonV', 'posterior'], cuerpo2: ['jalonH', 'posterior'], arriba: ['posterior', 'jalonH'], abajo: [], pechoTriceps: [], hombrosPecho: [] },
   abdomen: { todo: ['core', 'core'], arriba: ['core', 'core'], abajo: ['core', 'core'] },
 };
-const OTRA_ZONA = { gluteos: 'arriba', torso: 'abajo', espalda: 'abajo' };
+const OTRA_ZONA = { gluteos: 'arriba', torso: 'abajo', espalda: 'abajo', atleta: 'abajo' };
 
 // Cada día tiene una parte protagonista. Los repartos son ruedas: ningún músculo grande cae en dos rutinas vecinas (tampoco
 // la última con la primera), así que da igual en qué día empiece la persona o si falta uno: nunca le toca lo mismo dos días seguidos.
@@ -135,14 +146,16 @@ function puntaje(e, perfil, lugar) {
   if (perfil.objetivo === 'fuerza' && e.eq.includes('barra')) p += 3;
   if (lugar === 'gym' && MI_GYM.has(e.id)) p += 1;                                        // está en su gym
   else if (lugar === 'gym' && e.eq.some(x => x === 'maquina' || x === 'cardioMaq')) p -= 1; // máquina que no vi en sus fotos
-  p -= Math.abs(perfil.nivel - e.nivel) * 1.2;
+  const atleta = esAtleta(perfil);
+  if (atleta) p += CLAVE_ATLETA[e.id] || 0; else if (DE_ATLETA.has(e.id)) p -= 20;
+  if (!(atleta && DESDE_CERO.has(e.id))) p -= Math.abs(perfil.nivel - e.nivel) * 1.2;
   if (e.seg && e.slot !== 'core' && e.slot !== 'cardio') p -= 2;
   return p;
 }
 export function candidatos(slot, perfil, lugar, usados = []) {
   const eq = equipoDisponible(perfil, lugar);
   return EJERCICIOS
-    .filter(e => e.slot === slot && e.nivel <= perfil.nivel && !usados.includes(e.id) && puedeHacer(e, eq, perfil) && !(lugar === 'gym' && (e.eq.includes('banda') || SOLO_CASA.has(e.id))))
+    .filter(e => e.slot === slot && (e.nivel <= perfil.nivel || esAtleta(perfil) && DESDE_CERO.has(e.id)) && !usados.includes(e.id) && puedeHacer(e, eq, perfil) && !(lugar === 'gym' && (e.eq.includes('banda') || SOLO_CASA.has(e.id))))
     .map(e => ({ e, p: puntaje(e, perfil, lugar) }))
     .sort((a, b) => b.p - a.p || a.e.id.localeCompare(b.e.id))
     .map(x => x.e);
@@ -162,7 +175,9 @@ const familia = {}; IGUALES.forEach((l, i) => l.forEach(id => { familia[id] = i;
 function elegir(slot, perfil, lugar, usados, turno, usos = {}, principal = false) {
   // reemplazos elegidos con la versión anterior (lugar:patrón:turno): se siguen prefiriendo
   const antes = new Set(Object.entries(perfil.cambios || {}).filter(([k]) => k.startsWith(`${lugar}:${slot}:`)).map(([, v]) => v));
-  for (const l of [[slot], RESPALDO[slot] || []]) {
+  // Espalda en V sin polea ni barra: un remo con peso construye más que un ejercicio en el piso
+  const piso = slot === 'jalonV' && esAtleta(perfil) && !candidatos(slot, perfil, lugar).some(e => e.eq.length);
+  for (const l of piso ? [['jalonH'], [slot]] : [[slot], RESPALDO[slot] || []]) {
     const c = l.flatMap(s => candidatos(s, perfil, lugar, usados)).map((e, i) => ({ e, i, p: puntaje(e, perfil, lugar) + (antes.has(e.id) ? 2 : 0) - 4.2 * (usos[e.id] || 0) - (principal && LIGEROS.has(e.id) ? 3 : 0) - (familia[e.id] !== undefined && usados.some(u => familia[u] === familia[e.id]) ? 2.6 : 0) })).sort((a, b) => b.p - a.p || a.i - b.i);
     if (c.length) { const top = c.filter(x => c[0].p - x.p <= 1.5).slice(0, 4); return top[turno % top.length].e; } // rota solo entre los que están casi empatados
   }
@@ -322,6 +337,7 @@ export function patronesDe(clave, perfil, corto = false) {
   let extra = en?.[clave] ?? en?.[zona] ?? [];
   if (muchos && ajena) extra = [];                                  // ya se trabaja lo suficiente en sus propios días
   if (muchos && perfil.enfoque === 'abdomen') extra = extra.slice(0, 1);
+  if (muchos && perfil.enfoque === 'atleta' && clave === 'pechoEspalda') extra = extra.filter(x => x !== 'apertura'); // con 5 días o más el pecho ya tiene otro día
   const cerca = vecinos(repartoDe(perfil), clave); extra = extra.filter(x => !cerca.has(PARTE[x]));
   const desde = !corto && (perfil.enfoque === 'abdomen' || ajena) ? 3 : 2;
   extra.forEach((x, i) => {
@@ -380,9 +396,10 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   const fuerza = [], usados = [], visto = {}; let puestos = 0;
   let total = fijos;
   // Un ejercicio de abdomen por día basta (dos en el día de glúteos y abdomen, o si es la zona elegida)
-  const maxCore = ses.suave || clave === 'gluteosAbdomen' || perfil.enfoque === 'abdomen' ? 2 : 1;
+  const abdomenDoble = esAtleta(perfil) && ses.zona === 'abajo' && (perfil.dias || []).length < 5, maxE = esAtleta(perfil) && ses.zona === 'abajo' ? 7 : 9; // las piernas se entrenan bien, sin que se lleven el plan
+  const maxCore = ses.suave || clave === 'gluteosAbdomen' || perfil.enfoque === 'abdomen' || abdomenDoble ? 2 : 1;
   // Series directas por músculo en una sesión: pasado cierto punto, las que sobran cansan más de lo que construyen
-  const cupo = {}, grupo = s => PARTE[s] === 'piernas' ? s : PARTE[s] || s, tope1 = s => Math.min(12, (perfil.etapa === 2 ? 2 : 0) + topeBase(s)), topeBase = s => ({ biceps: 6, triceps: 6, hombros: perfil.nivel === 1 ? 6 : 8, posterior: perfil.nivel === 1 ? 3 : 4 })[grupo(s)] ?? (perfil.nivel === 1 ? 8 : 10) + (foco.has(s) && (perfil.dias || []).length < 6 ? 2 : 0), libre = s => tope1(s) - (cupo[grupo(s)] || 0);
+  const cupo = {}, grupo = s => PARTE[s] === 'piernas' ? s : PARTE[s] || s, tope1 = s => Math.min(12, (perfil.etapa === 2 ? 2 : 0) + topeBase(s)), topeBase = s => ({ biceps: 6, triceps: 6, hombros: perfil.nivel === 1 ? 6 : 8, posterior: perfil.nivel === 1 ? 3 : 4 })[grupo(s)] ?? (perfil.nivel === 1 ? 8 : 10) + ((foco.has(s) || esAtleta(perfil) && ['pecho', 'espalda'].includes(PARTE[s])) && (perfil.dias || []).length < 6 ? 2 : 0), libre = s => tope1(s) - (cupo[grupo(s)] || 0);
   const cerca = vecinos(reparto, clave);
   const agregar = (slot, estricto) => {
     if (slot === 'core' && (visto.core || 0) >= maxCore) return;
@@ -391,6 +408,7 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
     const original = fijo && !usados.includes(fijo.id) ? fijo : elegir(slot, perfil, lugar, usados, bloque + vuelta + n, usos);
     if (!original) return;
     const e = preferido(original, perfil, lugar, usados), it = { id: e.id, tipo: 'fuerza', slot, de: original.id, ...dosis(e, perfil, descarga) };
+    if (esAtleta(perfil) && ses.zona === 'arriba' && fuerza.length < 2 && perfil.objetivo === 'musculo' && !descarga) it.sets = Math.max(it.sets, 4); // lo que da la forma no se queda corto
     if (ses.suave) it.sets = Math.min(it.sets, 2);
     if (corto && it.sets > 2) it.sets = fuerza.length < 1 ? 3 : 2;
     // Con 45 minutos o menos, 4 series solo en los dos principales: así alcanza el tiempo para los demás músculos
@@ -404,7 +422,8 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
     }
     total += s; usados.push(e.id); fuerza.push(it); cupo[grupo(original.slot)] = (cupo[grupo(original.slot)] || 0) + it.sets; if (original !== fijo) usos[original.id] = (usos[original.id] || 0) + 1;
   };
-  for (const slot of lista) if (fuerza.length < 8) agregar(slot);
+  const c1 = lista.indexOf('core'), orden = abdomenDoble ? lista.filter((s, i) => s !== 'core' || i === c1).flatMap((s, i) => i === 5 ? ['core', s] : [s]) : lista;
+  for (const slot of orden) if (fuerza.length < Math.min(8, maxE)) agregar(slot);
   // Los tres primeros entran siempre: si la sesión se pasó, recorta series empezando por el último
   for (let v = 0; v < 3 && total > tope + 120; v++) for (const it of [...fuerza].reverse()) {
     if (total <= tope + 120 || it.sets <= 2) continue;
@@ -413,12 +432,29 @@ function unaSesion(perfil, reparto, pos, { lugar, minutos, vuelta, descarga, blo
   while (total > tope + 240 && fuerza.length > 2) total -= segundosDe(fuerza.pop());
   // Si sobra tiempo: una serie más en los principales y luego ejercicios de complemento
   if (!descarga && !ses.suave) for (const it of [...fuerza].sort((a, b) => foco.has(b.slot) - foco.has(a.slot))) { // la zona elegida va primero
-    if (!(PRINCIPAL.has(it.slot) || (masSeries && foco.has(it.slot))) || it.sets >= 4 + (perfil.nivel > 1 && PRINCIPAL.has(it.slot)) || libre(it.slot) < 1) continue;
+    if (!(PRINCIPAL.has(it.slot) || (masSeries && foco.has(it.slot))) || it.sets >= 4 + (perfil.nivel > 1 && PRINCIPAL.has(it.slot)) || libre(it.slot) < 1 || (maxE < 9 && PARTE[it.slot] === 'piernas')) continue;
     const mas = segundosDe({ ...it, sets: it.sets + 1 }) - segundosDe(it);
     if (total + mas <= tope - 60) { it.sets++; total += mas; cupo[grupo(it.slot)] = (cupo[grupo(it.slot)] || 0) + 1; }
   }
-  for (const slot of [...(perfil.enfoque === 'abdomen' ? [] : foco), ...COMPLEMENTO[ses.zona]]) if (!ses.suave && tope - total > 300 && fuerza.length < 9 && !cerca.has(PARTE[slot])) agregar(slot, true);
+  for (const slot of [...(perfil.enfoque === 'abdomen' ? [] : foco), ...COMPLEMENTO[ses.zona]]) if (!ses.suave && tope - total > 300 && fuerza.length < maxE && !cerca.has(PARTE[slot])) agregar(slot, true);
   return { clave, nombre: ses.n, todo: !!ses.todo, suave: !!ses.suave, lugar, minutos, descarga, items: [...cal, ...fuerza, ...(cardio ? [cardio] : []), ...est] };
+}
+
+/* ---------- cuerpo atlético: lo que cuenta para esa forma ---------- */
+export const PARTES_ATLETA = {
+  hombros: { n: 'Hombros', z: ['hombros'], s: ['lateral', 'empujeV', 'posterior'], d: 'Son los que más ensanchan. El costado del hombro trabaja poco en los press de pecho, por eso tiene sus elevaciones aparte.' },
+  espalda: { n: 'Espalda', z: ['espalda'], s: ['jalonV', 'jalonH'], d: 'Los lados de la espalda hacen la V y que la cintura se vea más angosta. Se trabajan con jalones, dominadas y remos.' },
+  pecho: { n: 'Pecho', z: ['pecho'], s: ['empujeH', 'apertura'], d: 'El press inclinado llena la parte alta, cerca de la clavícula. El press plano y las aperturas completan el resto.' },
+  brazos: { n: 'Brazos', z: ['biceps', 'triceps'], s: ['biceps', 'triceps'], d: 'El tríceps es la mayor parte del brazo. El curl inclinado y el tríceps sobre la cabeza trabajan el músculo estirado.' },
+  abdomen: { n: 'Abdomen', z: ['abdomen'], s: ['core'], d: 'Se entrena con peso, como cualquier músculo, para que los cuadros sean más gruesos. Que se vean depende de tener poca grasa.' },
+};
+// Series por semana y ejercicios de cada parte según su propio plan (promedio de una vuelta completa)
+export function planAtleta(perfil, lugar, indice = 0, ahora = Date.now()) {
+  const n = repartoDe(perfil).length, ini = Math.floor(indice / n) * n, dias = (perfil.dias || []).length;
+  const it = Array.from({ length: n }, (_, i) => armarSesion(perfil, { lugar, minutos: perfil.minutos, indice: ini + i, ahora })).flatMap(s => s.items.filter(i => i.tipo === 'fuerza'));
+  const w = trabajo([{ fecha: 1, items: it.map(i => ({ ...i, logs: Array(i.sets).fill({}) })) }]);
+  return Object.fromEntries(Object.entries(PARTES_ATLETA).map(([k, p]) => [k, { series: Math.round(p.z.reduce((a, z) => a + w[z].series, 0) * dias / n),
+    ids: [...new Set(it.filter(i => p.s.includes(POR_ID[i.id].slot)).map(i => i.id))].sort((a, b) => (CLAVE_ATLETA[b] || 0) - (CLAVE_ATLETA[a] || 0)) }]));
 }
 
 /* ---------- qué toca cada día ---------- */
@@ -486,9 +522,9 @@ const FUERZA = {
   'press-banca': [51, 70, 92, 19, 31, 47], 'press-manc': [17, 26, 37, 7, 12, 19], 'press-piso': [13, 21, 32, 7, 11, 17], 'press-inclinado': [15, 23, 33, 6, 11, 17], 'press-maq': [36, 57, 85, 11, 21, 36], 'press-inclinado-barra': [45, 61, 81, 14, 25, 39], 'press-botellas': [6, 10, 14, 3, 6, 9], 'flex-mochila': [5, 10, 16, 3, 7, 11],
   aperturas: [7, 14, 22, 4, 7, 11], 'cruce-polea': [7, 18, 34, 3, 9, 18], 'peck-deck': [30, 48, 70, 12, 21, 34],
   'press-hombro-manc': [14, 21, 29, 6, 10, 15], 'press-militar': [32, 44, 59, 15, 22, 31], 'press-hombro-maq': [26, 46, 71, 8, 17, 30], 'elev-lateral': [5, 9, 16, 3, 6, 9], 'elev-lateral-polea': [3, 8, 15, 2, 5, 10], 'elev-lateral-casa': [3, 6, 9, 2, 4, 6], pajaros: [5, 9, 16, 3, 5, 9], 'pajaros-maq': [27, 43, 63, 10, 18, 29], 'face-pull': [14, 27, 44, 10, 19, 32],
-  'remo-manc': [17, 27, 40, 9, 14, 21], 'remo-barra': [44, 61, 83, 18, 29, 43], 'remo-polea': [44, 61, 83, 21, 32, 45], 'remo-maq': [43, 67, 98, 21, 34, 51], 'remo-mochila': [10, 17, 25, 6, 10, 15], 'jalon-pecho': [44, 61, 81, 23, 33, 46], 'jalon-cerrado': [48, 66, 86, 25, 35, 49],
-  'curl-manc': [8, 13, 21, 4, 7, 12], 'curl-martillo': [10, 15, 23, 5, 8, 12], 'curl-barra': [20, 31, 44, 8, 14, 23], 'curl-polea': [18, 31, 49, 7, 15, 24], 'curl-maq': [23, 37, 55, 8, 16, 26], 'curl-mochila': [7, 11, 16, 4, 6, 9],
-  'ext-triceps': [8, 14, 22, 5, 8, 12], 'patada-triceps': [4, 8, 14, 2, 5, 8], 'triceps-polea': [20, 34, 53, 9, 17, 28], 'triceps-maq': [30, 48, 72, 14, 24, 39],
+  'remo-manc': [17, 27, 40, 9, 14, 21], 'remo-barra': [44, 61, 83, 18, 29, 43], 'remo-polea': [44, 61, 83, 21, 32, 45], 'remo-maq': [43, 67, 98, 21, 34, 51], 'remo-mochila': [10, 17, 25, 6, 10, 15], 'jalon-pecho': [44, 61, 81, 23, 33, 46], 'jalon-cerrado': [48, 66, 86, 25, 35, 49], 'pullover-polea': [20, 32, 48, 9, 16, 26],
+  'curl-manc': [8, 13, 21, 4, 7, 12], 'curl-martillo': [10, 15, 23, 5, 8, 12], 'curl-barra': [20, 31, 44, 8, 14, 23], 'curl-polea': [18, 31, 49, 7, 15, 24], 'curl-maq': [23, 37, 55, 8, 16, 26], 'curl-mochila': [7, 11, 16, 4, 6, 9], 'curl-inclinado': [7, 12, 19, 3, 6, 10],
+  'ext-triceps': [8, 14, 22, 5, 8, 12], 'patada-triceps': [4, 8, 14, 2, 5, 8], 'triceps-polea': [20, 34, 53, 9, 17, 28], 'triceps-maq': [30, 48, 72, 14, 24, 39], 'triceps-polea-alta': [16, 28, 44, 7, 14, 23],
   pallof: [12, 20, 30, 8, 13, 20], 'crunch-polea': [24, 41, 65, 15, 29, 47],
   'dominadas-asistida': [44, 61, 81, 23, 33, 46], 'fondos-asistidos': [50, 72, 95, 25, 38, 55], // de su propio cuerpo; lo que falta lo pone la máquina
 };

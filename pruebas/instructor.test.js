@@ -60,7 +60,7 @@ test('discos por lado', () => {
 test('cada día es distinto y la semana trabaja todo el cuerpo', () => {
   const CLAVES = ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'abdomen', 'gluteos', 'cuadriceps', 'femoral'];
   for (const nivel of [1, 2, 3]) for (const enfoque of Object.keys(I.ENFOQUES)) for (const nd of [1, 2, 3, 4, 5, 6, 7]) for (const [lugar, equipo] of [['gym', []], ['casa', ['mancuernas', 'banda']], ['casa', []]]) {
-    const p = { ...base, nivel, enfoque, equipo, dias: Array.from({ length: nd }, (_, i) => i) }, n = I.repartoDe(p).length, caso = JSON.stringify({ nivel, enfoque, nd, lugar, equipo });
+    const p = { ...base, genero: I.ENFOQUES[enfoque].solo, nivel, enfoque, equipo, dias: Array.from({ length: nd }, (_, i) => i) }, n = I.repartoDe(p).length, caso = JSON.stringify({ nivel, enfoque, nd, lugar, equipo });
     const vuelta = v => Array.from({ length: n }, (_, i) => I.armarSesion(p, { lugar, minutos: 45, indice: v * n + i })), s = vuelta(0), ids = s.map(x => x.items.filter(i => i.tipo === 'fuerza').map(i => i.id));
     assert.equal(new Set(s.map(x => x.nombre)).size, n, 'nombres repetidos ' + caso);
     for (let i = 1; i < n; i++) assert.ok(ids[i].filter(x => ids[i - 1].includes(x)).length <= (lugar === 'gym' ? 1 : 3), 'dos días seguidos iguales ' + caso + ids[i - 1] + ' | ' + ids[i]);
@@ -220,7 +220,7 @@ const combinaciones = Array.from({ length: 127 }, (_, m) => [0, 1, 2, 3, 4, 5, 6
 // Músculos que trabajan de verdad (el ejercicio los pinta de rojo). El hombro de atrás va con la espalda, aparte del hombro de empuje
 const grandes = s => new Set(s.items.filter(i => i.tipo === 'fuerza' && POR_ID[i.id].slot !== 'cardio').flatMap(i => POR_ID[i.id].slot === 'posterior' ? ['posterior'] : Object.entries(I.zonasDe(POR_ID[i.id])).filter(([k, v]) => v === 1 && !['abdomen', 'pantorrillas', 'antebrazos', 'baja', 'alta'].includes(k)).map(x => x[0])));
 test('ningún músculo grande toca dos días seguidos', () => {
-  for (const [genero, enfoque] of [['hombre', 'torso'], ['hombre', 'equilibrado'], ['hombre', 'espalda'], ['hombre', 'gluteos'], ['mujer', 'gluteos'], ['mujer', 'equilibrado'], ['nodecir', 'abdomen']])
+  for (const [genero, enfoque] of [['hombre', 'atleta'], ['hombre', 'torso'], ['hombre', 'equilibrado'], ['hombre', 'espalda'], ['hombre', 'gluteos'], ['mujer', 'gluteos'], ['mujer', 'equilibrado'], ['nodecir', 'abdomen']])
     for (const dias of combinaciones) for (const nivel of [1, 2, 3]) for (const [lugar, equipo, minutos] of [['gym', [], 45], ['gym', [], 75], ['casa', ['mancuernas', 'banda'], 45]]) {
       const p = perfilDe({ genero, enfoque, nivel, dias, equipo });
       for (let ini = 0; ini < I.repartoDe(p).length; ini++) { // da igual por qué rutina vaya la fila
@@ -236,6 +236,27 @@ test('el plan de hombre para ganar músculo reparte bien las series', () => {
     for (const k of ['pecho', 'espalda', 'cuadriceps']) assert.ok(f(k) >= 8 && f(k) <= 25, `${k}: ${f(k)} series ${caso}`);
     for (const k of ['hombros', 'biceps', 'triceps', 'femoral', 'gluteos']) assert.ok(f(k) >= 5, `${k}: ${f(k)} series ${caso}`);
     for (const s of ses) { const c = {}; for (const i of s.items) if (i.tipo === 'fuerza') { const g = { empujeH: 'pecho', apertura: 'pecho', jalonH: 'espalda', jalonV: 'espalda' }[POR_ID[i.id].slot] || POR_ID[i.id].slot; c[g] = (c[g] || 0) + i.sets; } for (const g in c) assert.ok(c[g] <= 12, `${g}: ${c[g]} series en una sesión ${caso}`); }
+  }
+});
+test('el cuerpo atlético es solo de hombres y entrena lo que da esa forma', () => {
+  assert.equal(I.GENEROS.hombre.enfoque, 'atleta');
+  assert.ok('atleta' in I.enfoquesPara('hombre')); for (const g of ['mujer', 'nodecir', undefined]) assert.ok(!('atleta' in I.enfoquesPara(g)));
+  const nuevos = ['curl-inclinado', 'triceps-polea-alta', 'pullover-polea'], de = (p, o) => Array.from({ length: I.repartoDe(p).length * 2 }, (_, indice) => I.armarSesion(p, { ...o, indice, ahora: LUN })).flatMap(s => s.items.filter(i => i.tipo === 'fuerza'));
+  for (const genero of ['mujer', 'nodecir', 'hombre']) for (const enfoque of Object.keys(I.enfoquesPara('mujer'))) for (const dias of [[1, 4], [1, 2, 4, 5], [1, 2, 3, 4, 5, 6]]) for (const nivel of [1, 3])
+    assert.ok(!de(perfilDe({ genero, enfoque, dias, nivel }), { lugar: 'gym', minutos: 60 }).some(i => nuevos.includes(i.id)), 'los demás planes no cambian');
+  const inclinado = i => /inclinado/.test(i.id) && POR_ID[i.id].slot === 'empujeH', suma = (l, f) => l.filter(f).reduce((a, i) => a + i.sets, 0);
+  for (const nivel of [1, 2, 3]) for (const minutos of [45, 60, 75]) for (const dias of [[1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]]) for (const [lugar, equipo] of [['gym', []], ['casa', ['mancuernas', 'banco']]]) {
+    const p = perfilDe({ genero: 'hombre', enfoque: 'atleta', nivel, dias, equipo, minutos }), caso = JSON.stringify({ nivel, minutos, dias, lugar }), l = de(p, { lugar, minutos }), v = dias.length / (I.repartoDe(p).length * 2), en = (...s) => suma(l, i => s.includes(POR_ID[i.id].slot)) * v;
+    assert.ok(suma(l, inclinado) / suma(l, i => POR_ID[i.id].slot === 'empujeH') >= 0.25, 'poco pecho alto ' + caso);
+    assert.ok(en('empujeH', 'apertura') >= 7 && en('jalonV', 'jalonH') >= 9 && en('lateral') >= 4 && en('core') >= 6, 'falta trabajo clave ' + caso + [en('empujeH', 'apertura'), en('jalonV', 'jalonH'), en('lateral'), en('core')]);
+    assert.ok(en('sentadilla', 'zancada', 'cuadriceps', 'femoral', 'bisagra', 'gluteo') >= 12, 'descuida las piernas ' + caso);
+    if (lugar === 'gym') { assert.ok(en('jalonV') >= 4, 'poca espalda en V ' + caso); assert.ok(l.some(i => i.id === 'crunch-polea' || /^rodillas-/.test(i.id)), 'abdomen sin carga ' + caso); }
+    const pl = I.planAtleta(p, lugar, 0, LUN); for (const k in I.PARTES_ATLETA) assert.ok(pl[k].series >= 5 && pl[k].ids.length >= 2, `${k} ${pl[k].series} ${caso}`);
+  }
+  // con molestias o sin equipo también se puede armar y nada de lo prohibido se cuela
+  for (const molestias of subconjuntos(Object.keys(I.MOLESTIAS))) for (const [lugar, equipo] of [['gym', []], ['casa', []], ['casa', ['banda']]]) for (const minutos of [20, 45, 75]) for (const dias of [[2], [1, 3, 5], [1, 2, 3, 4, 5, 6, 0]]) {
+    const p = perfilDe({ genero: 'hombre', enfoque: 'atleta', nivel: 1, molestias, equipo, dias });
+    for (let i = 0; i < I.repartoDe(p).length; i++) { const s = I.armarSesion(p, { lugar, minutos, indice: i, ahora: LUN }), f = s.items.filter(x => x.tipo === 'fuerza'); assert.ok(f.length >= 2 && new Set(f.map(x => x.id)).size === f.length); assert.ok(f.every(x => I.puedeHacer(POR_ID[x.id], I.equipoDisponible(p, lugar), p))); assert.ok(I.minutosDe(s.items) - minutos <= 8, `${I.minutosDe(s.items)} de ${minutos}`); }
   }
 });
 test('al cambiar de plan o dejar una sesión a medias no se repite lo de ayer', () => {

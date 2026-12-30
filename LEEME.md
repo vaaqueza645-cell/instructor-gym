@@ -25,6 +25,7 @@ Las figuras de los ejercicios se mueven siempre, aunque el celular tenga activad
 
 - Los repartos (`REPARTO` en `js/instructor.js`) son ruedas: ningún músculo grande está en dos rutinas vecinas, tampoco entre la última y la primera. Por eso nunca toca lo mismo dos días seguidos, empiece donde empiece la fila. Una prueba lo revisa en las 127 combinaciones de días.
 - Cuerpo completo solo con días separados. Con días seguidos, o en hombres con 3 días, se alterna parte de arriba y piernas.
+- `atleta` ("Cuerpo atlético en V") es la zona por defecto de los hombres y solo se les ofrece a ellos (`enfoquesPara`, `esAtleta`). Prefiere press inclinado, jalones, elevaciones laterales, curl inclinado, tríceps sobre la cabeza y abdomen con carga (`CLAVE_ATLETA`); las piernas llevan hasta 7 ejercicios, con abdomen doble si entrena menos de 5 días. Los hombres que ya usaban la app y nunca eligieron zona cambian solos; a los demás se les pregunta en Hoy (`conAtleta` y `bloqueAtleta` en `app.js`). `curl-inclinado`, `triceps-polea-alta` y `pullover-polea` en los otros planes solo salen como reemplazo.
 - Lo que agrega la zona elegida o el relleno de tiempo respeta a los vecinos (`vecinos`) y un tope de series por músculo y sesión.
 - `alinear` mueve la fila si cambió el plan o si una sesión quedó a medias, para no repetir lo de ayer.
 - Bases: unas 10 series por músculo y semana (ACSM 2026), 1.6 a 2.2 g/kg de proteína y subir 0.25 a 0.5 % del peso por semana (Iraki 2019), descansos de más de 60 s (Singer 2024), series cerca del fallo (Robinson 2024).

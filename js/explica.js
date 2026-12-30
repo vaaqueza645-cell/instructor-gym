@@ -316,6 +316,9 @@ X('jalon-pecho', 'Ajusta la almohadilla para que sujete tus muslos. Agarra la ba
 X('jalon-cerrado', 'Coloca el agarre en V y ajusta la almohadilla sobre los muslos. Palmas enfrentadas y brazos estirados.',
   ['Saca pecho y baja los hombros.', 'Jala hacia la parte alta del pecho con los codos cerca del cuerpo.', 'Aprieta un segundo.', 'Sube en 3 segundos.'],
   ['Aprieta el abdomen y baja el peso.', 'Estira los brazos del todo y siente cómo se alarga la espalda.'], 'A los lados de la espalda y en los bíceps.', { dificil: 'jalon-pecho' });
+X('pullover-polea', 'Polea arriba del todo con barra. Da un paso atrás, inclina un poco el torso desde la cadera y agarra la barra al ancho de los hombros, con los brazos casi estirados.',
+  ['Baja los hombros y saca pecho.', 'Lleva la barra a los muslos en un arco, sin doblar más los codos.', 'Aprieta un segundo los lados de la espalda.', 'Sube en 3 segundos hasta la altura de la frente.'],
+  ['Deja el codo apenas doblado y fijo; si se dobla, baja el peso.', 'Pon un pie adelante y aprieta el abdomen.'], 'A los lados de la espalda, debajo de las axilas.', { dificil: 'jalon-pecho' });
 X('jalon-banda', 'Ancla la banda en lo alto de una puerta cerrada que se abra hacia el otro lado. Arrodíllate frente a ella con los brazos estirados hacia arriba.',
   ['Saca pecho y baja los hombros.', 'Lleva los codos hacia las costillas.', 'Aprieta un segundo.', 'Sube en 3 segundos hasta estirar los brazos.'],
   ['Cierra la puerta con seguro y jala fuerte una vez antes de empezar.', 'Aleja los hombros de las orejas antes de jalar.'], 'A los lados de la espalda.', { facil: 'jalon-piso', dificil: 'dominadas-banda' });
@@ -339,6 +342,9 @@ X('curl-barra', 'De pie, barra con las palmas hacia arriba y las manos al ancho 
 X('curl-polea', 'Polea en el punto más bajo, con barra corta. Da un paso atrás, codos pegados al cuerpo y palmas hacia arriba.',
   ['Sube la barra hasta la altura del pecho.', 'Aprieta un segundo.', 'Baja en 3 segundos, resistiendo.'],
   ['Pon un pie adelante y aprieta el abdomen.', 'Pégalos a las costillas toda la serie.'], 'Delante del brazo.', {});
+X('curl-inclinado', 'Pon el banco a unos 45 grados. Siéntate con la espalda y la cabeza apoyadas, una mancuerna en cada mano. Los brazos cuelgan a los lados del banco, con las palmas hacia adelante.',
+  ['Deja los codos quietos, apuntando al piso.', 'Dobla los brazos y sube las mancuernas.', 'Aprieta un segundo.', 'Baja en 3 segundos hasta estirar los brazos.'],
+  ['Deja la parte de arriba del brazo colgando toda la serie.', 'Usa menos peso y pega los hombros al respaldo.'], 'Delante del brazo, con estiramiento abajo.', { facil: 'curl-manc' });
 X('curl-maq', 'Ajusta el asiento para que la axila quede apoyada arriba del cojín y los codos en línea con el eje de la máquina. Agarra las manijas con las palmas hacia arriba.',
   ['Deja la parte de atrás de los brazos pegada al cojín.', 'Sube las manijas doblando los codos.', 'Aprieta un segundo arriba.', 'Baja en 3 segundos hasta casi estirar.'],
   ['Deja los codos pegados al cojín todo el tiempo.', 'Frena toda la bajada.'], 'Delante del brazo.', { facil: 'curl-polea', dificil: 'curl-barra' });
@@ -366,6 +372,9 @@ X('patada-triceps', 'Inclina el torso con la espalda recta. Codos pegados al cue
 X('triceps-polea', 'Polea alta con barra o cuerda. Párate cerca, inclina apenas el torso y pega los codos a las costillas.',
   ['Baja los hombros.', 'Empuja hacia abajo hasta estirar los brazos.', 'Aprieta un segundo.', 'Sube en 3 segundos hasta la altura del pecho.'],
   ['Imagina que sujetas una toalla bajo cada axila.', 'Mantén el torso quieto y baja el peso.'], 'Atrás del brazo.', { dificil: 'ext-triceps' });
+X('triceps-polea-alta', 'Polea arriba con cuerda. Ponte de espaldas a la polea, con la cuerda detrás de la cabeza. Un pie adelante, abdomen apretado y codos cerca de las orejas.',
+  ['Deja los codos quietos, apuntando al frente.', 'Estira los brazos hacia arriba y un poco adelante.', 'Aprieta un segundo.', 'Vuelve en 3 segundos hasta sentir que se estira atrás del brazo.'],
+  ['Acerca los codos a la cabeza, hasta donde estés cómodo.', 'Aprieta el abdomen y baja las costillas.'], 'Atrás del brazo, con estiramiento al volver.', { facil: 'triceps-polea' });
 X('triceps-maq', 'Ajusta el asiento para que las manijas queden a la altura del pecho bajo. Pega la espalda al respaldo y agarra las manijas con los codos doblados junto al cuerpo.',
   ['Empuja las manijas hacia abajo.', 'Estira los brazos sin trabar los codos.', 'Sube en 3 segundos hasta el ángulo recto.'],
   ['Pega la espalda; si te despegas, baja el peso.', 'Lleva los codos atrás, cerca de las costillas.'], 'Atrás del brazo.', { facil: 'triceps-polea', dificil: 'fondos-asistidos' });

@@ -322,6 +322,9 @@ E('jalon-pecho', 'Jalón al pecho', 'espalda', 'jalonV', ['polea'], 1, 'jalon', 
 E('jalon-cerrado', 'Jalón con agarre cerrado', 'espalda', 'jalonV', ['polea'], 1, 'jalon', ['Dorsales', 'Bíceps'],
   ['Usa el agarre en V, pecho alto.', 'Jala hacia la parte alta del pecho.', 'Vuelve lento estirando.'],
   ['Balancear el torso', 'Cortar el recorrido arriba'], 'Suele ser el agarre más cómodo para los hombros.');
+E('pullover-polea', 'Jalón con brazos estirados', 'espalda', 'jalonV', ['polea'], 1, 'pullPolea', ['Dorsales', 'Tríceps'],
+  ['De pie frente a la polea alta, torso un poco inclinado.', 'Con los brazos casi estirados, lleva la barra a los muslos.', 'Sube lento hasta la altura de la frente.'],
+  ['Doblar los codos', 'Balancear el torso'], 'Trabaja los lados de la espalda sin cansar los bíceps.', { alias: 'pullover en polea straight arm pulldown jalon brazos rectos' });
 E('jalon-banda', 'Jalón con banda', 'espalda', 'jalonV', ['banda'], 1, 'jalonBanda', ['Dorsales', 'Bíceps'],
   ['Ancla la banda en lo alto de una puerta bien cerrada.', 'De rodillas o sentado, jala hacia el pecho.', 'Sube lento.'],
   ['Anclaje flojo', 'Encoger los hombros'], 'Jala la puerta hacia su marco, para que no pueda abrirse.');
@@ -349,6 +352,9 @@ E('curl-barra', 'Curl con barra', 'brazos', 'biceps', ['barra'], 2, 'curlBarra',
 E('curl-polea', 'Curl en polea', 'brazos', 'biceps', ['polea'], 1, 'curlPolea', ['Bíceps'],
   ['Polea abajo, codos pegados al cuerpo.', 'Sube y aprieta un segundo.', 'Baja resistiendo.'],
   ['Echarte atrás', 'Adelantar los codos'], 'Buena opción para terminar la sesión.');
+E('curl-inclinado', 'Curl en banco inclinado', 'brazos', 'biceps', ['mancuernas', 'banco'], 1, 'curlInclinado', ['Bíceps'],
+  ['Banco a unos 45 grados, espalda y cabeza apoyadas.', 'Deja colgar los brazos con las palmas hacia adelante.', 'Sube las mancuernas sin mover los codos.', 'Baja en 3 segundos hasta estirar.'],
+  ['Adelantar los codos al subir', 'Despegar los hombros del banco'], 'Usa menos peso que de pie: aquí el bíceps trabaja estirado.', { alias: 'incline curl curl inclinado' });
 E('curl-maq', 'Curl de bíceps en máquina', 'brazos', 'biceps', ['maquina'], 1, 'curlMaq', ['Bíceps'],
   ['Ajusta el asiento para que los codos queden en el borde del cojín.', 'Apoya la parte de atrás de los brazos.', 'Sube las manijas doblando los codos.', 'Baja lento hasta casi estirar.'],
   ['Despegar los codos del cojín', 'Soltar el peso al bajar'], 'Con el brazo apoyado no puedes hacer trampa con la espalda.', { alias: 'biceps curl' });
@@ -376,6 +382,9 @@ E('patada-triceps', 'Patada de tríceps', 'brazos', 'triceps', ['mancuernas'], 1
 E('triceps-polea', 'Extensión de tríceps en polea', 'brazos', 'triceps', ['polea'], 1, 'triPolea', ['Tríceps'],
   ['Codos pegados al cuerpo.', 'Empuja hacia abajo hasta estirar los brazos.', 'Sube lento hasta la altura del pecho.'],
   ['Separar los codos', 'Empujar con el cuerpo'], 'Con cuerda, separa las manos al final.', { alias: 'polea con cuerda' });
+E('triceps-polea-alta', 'Tríceps en polea sobre la cabeza', 'brazos', 'triceps', ['polea'], 1, 'triPoleaAlta', ['Tríceps'],
+  ['De espaldas a la polea alta, cuerda detrás de la cabeza.', 'Codos cerca de las orejas, apuntando al frente.', 'Estira los brazos hacia arriba y adelante.', 'Vuelve lento hasta sentir estiramiento.'],
+  ['Abrir mucho los codos', 'Arquear la espalda'], 'Con los brazos arriba trabaja más la parte larga del tríceps.', { evita: ['hombro'], alias: 'overhead triceps extension polea alta cuerda' });
 E('triceps-maq', 'Press de tríceps en máquina', 'brazos', 'triceps', ['maquina'], 1, 'triMaq', ['Tríceps'],
   ['Siéntate con la espalda pegada al respaldo.', 'Agarra las manijas a los lados con los codos doblados.', 'Empuja hacia abajo hasta estirar los brazos.', 'Sube lento hasta que el codo quede en ángulo recto.'],
   ['Separar la espalda del respaldo', 'Abrir los codos hacia afuera'], 'Los codos van pegados al cuerpo, como rieles.', { alias: 'press de tríceps triceps press fondos sentado fondos en máquina' });

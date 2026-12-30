@@ -57,6 +57,9 @@ export const AJUSTES = {
   jalon: { cam: [-36, 12], zm: 26, barraAncho: 34, mano3: [[10, 51, 26], [13, 11, 26]], codoDir: [-0.15, -1, 0.3] }, jalonBanda: { cam: PUERTA, zm: 10 },
   superman: { ancla: 'cadera', cam: [26, 14], zm: 12, d: [['colcha', 14, 186]] },
   curl: { cam: [42, 10], agarre: 'supino', zm: 19 }, curlBarra: { cam: [42, 10] }, curlPolea: { cam: [38, 10], agarre: 'supino', zm: 14 }, curlBanda: { cam: [42, 10], agarre: 'supino', asaZ: 9, asa: [98, 1.5, 0] }, curlMoch: { cam: [42, 10], zm: 6.5, mochAde: 6 },
+  curlInclinado: { cam: [46, 12], agarre: 'supino', zm: 23, codo: 0.1, d: [['bancoI', 50, 74, 94, 24, 122, 24]] },
+  triPoleaAlta: { cam: [40, 8], zm: 5, codo: 0.05, cuerdaT: true, nudo: 10, puno: 1, agarre: [0, 0, -1], o: [['cable', 'm', 34, -12]] },
+  pullPolea: { cam: [36, 10], zm: 17, barraAncho: 24, puno: 1, agarre: 'barra' },
   triceps: { cam: [40, 8], zm: 3.5, codo: 0.05, o: [['mancV', 'm']], agarre: [0, 0, -1] }, patadaTri: { cam: [24, 12] }, triPolea: { cam: [34, 10], zm: 5, cuerdaT: true, nudo: 10, agarre: [0, 0, -1], o: [['cable', 'm', 118, -26]] }, triBanda: { cam: PUERTA, zm: 8 },
   fondosSilla: { cam: [32, 12], fija: true, plana: 38, zm: 16, codo: 0 }, fondosPar: { cam: [38, 8], d: [['paralelas', 64, 142, 72, 19]], zm: 19, fija: true, agarre: 'frente', ancla: 'hombro', codo: 0.05, sinPiso: true, ve: [[100, 2, 0, 2]] },
 

@@ -208,6 +208,9 @@ angeles: { p: [SALTO, [[0.3, 0.95, 0], [0.1, 0.99, 0]]].map(b => F([100, 80], [1
   curlMoch: V('curl', { o: [['mochila', 'm', 2, 14]] }),
   triPolea: V('triPolea', { d: [TORRE(150, -22, 118)] }),
   triBanda: V('triPolea', { d: [['puerta', 126]], o: [['banda', 'm', 127, -20]] }),
+  triPoleaAlta: { p: [P([92, 80], [97, 37], [81, 19], [94, 141]), P([92, 80], [97, 37], [106, -5], [94, 141])], d: [TORRE(12, -12, 34)], o: [['cable', 'm', 34, -12], ['barraL', 'm']] },
+  pullPolea: { p: [P([84, 80], [95, 38], [133, 16], [92, 141]), P([84, 80], [95, 38], [103, 81], [92, 141])], d: [TORRE(160, -22, 152)], o: [['cable', 'm', 152, -22], ['barraL', 'm']] },
+  curlInclinado: V('pressInclinado', { p: [P([104, 114], [74, 82], [74, 125], [136, 141]), P([104, 114], [74, 82], [89, 86], [136, 141])] }),
   facePull: V('facePull', { d: [TORRE(158, 30)], o: [['cable', 'm', 158, 30]] }),
   crunchPolea: V('crunchPolea', { d: [TORRE(160, -22, 130)] }),
   pallof: V('pallof', { o: [['barraL', 'm']], nota: 'La polea queda a tu costado y quiere girarte' }),
@@ -673,10 +676,10 @@ const FASES = {};
 for (const [pal, ids] of [
   ['Baja|Sube', 'sentadilla goblet sentBarra gobletK gobletMoch sentSilla sentFrontal hack rdlManc rdlBarra buenosDias rdlUna zancada zancadaManc bulgara bulgaraManc fondosSilla fondosPar fondosAsist crunchPolea'],
   ['Baja|Empuja', 'prensa prensaSentado flexion flexRodillas flexDeclinada flexMochila flexMesa flexInclinada pica'], ['Acércate|Empuja', 'flexPared'], ['Baja al lado|Vuelve', 'lateral'],
-  ['Sube|Baja', 'puente puenteUna hipthrust hipthrustM hipthrustMaq patada pesoMuerto pesoMuertoK swing hiperext subida pantorrilla pantorrillaManc pantorrillaMaq superman curl curlMaq curlBarra curlPolea curlBanda curlMoch elevLateral elevBotellas elevBanda elevPolea crunch elevPiernas rodillasColgado rodillasSilla dominada dominadaBanda dominadaAsist omoplatos planchaLateral'],
+  ['Sube|Baja', 'puente puenteUna hipthrust hipthrustM hipthrustMaq patada pesoMuerto pesoMuertoK swing hiperext subida pantorrilla pantorrillaManc pantorrillaMaq superman curl curlMaq curlBarra curlPolea curlBanda curlMoch curlInclinado elevLateral elevBotellas elevBanda elevPolea crunch elevPiernas rodillasColgado rodillasSilla dominada dominadaBanda dominadaAsist omoplatos planchaLateral'],
   ['Empuja|Baja', 'pressBanca pressBancaManc pressPiso pressInclinado pressInclinadoBarra pressHombro pressBotellas pressHombroMaq pressHombroBanda pressMilitar'], ['Empuja|Vuelve', 'pressMaq pressBanda pallof pallofBanda'],
   ['Estira|Baja', 'extCuad'], ['Dobla|Estira', 'curlFem curlFemBanda curlFemSentado'], ['Cierra|Abre', 'aductora'], ['Patea atrás|Vuelve', 'gluteoMaq'], ['Abre|Cierra', 'pajarosMaq'], ['Empuja|Sube', 'triMaq'], ['Echa atrás|Vuelve', 'extEspaldaMaq'], ['Pie adelante|Abajo|Atrás|Arriba', 'eliptica'], ['Aleja|Acerca', 'curlDesliz'], ['Cierra|Abre', 'apertura cruce peckDeck'], ['Abre|Cierra', 'abductora jack pasoLateral'], ['Abre|Vuelve', 'abduccion separaBanda'], ['Abre|Baja', 'pajaros'],
-  ['Jala|Vuelve', 'remoDePie remoUna remoBarra remoSentado remoMaq remoBanda remoMoch facePull jalonPiso'], ['Jala|Baja', 'remoInv'], ['Jala|Sube', 'jalon jalonBanda'], ['Estira|Dobla', 'triceps patadaTri triPolea triBanda'],
+  ['Jala|Vuelve', 'remoDePie remoUna remoBarra remoSentado remoMaq remoBanda remoMoch facePull jalonPiso'], ['Jala|Baja', 'remoInv'], ['Jala|Sube', 'jalon jalonBanda pullPolea'], ['Estira|Dobla', 'triceps patadaTri triPolea triBanda triPoleaAlta'],
   ['Estira|Vuelve', 'bicho birddog'], ['Avanza|Vuelve', 'rueda'], ['Gira|Gira', 'giros'], ['Baja los brazos|Sube los brazos', 'angeles'], ['Arquea|Redondea', 'gato'], ['Salta|Cae suave', 'sentSalto'], ['Empuja y jala|Vuelve', 'remoErg'],
   ['Manos al piso|Pies atrás|Pies adelante|Salta|De pie', 'burpee'], ['Manos al piso|Avanza|Regresa|De pie', 'oruga'],
 ]) ids.split(' ').forEach(n => { FASES[n] = pal.split('|'); });

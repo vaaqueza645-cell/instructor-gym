@@ -13,11 +13,18 @@ const NUEVO = {
 };
 let S = cargar();
 function cargar() {
-  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conAvatar(conKg({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } })); } catch { /* datos dañados: empieza de cero */ }
+  try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.historial)) return conAvatar(conKg(conAtleta({ ...structuredClone(NUEVO), ...d, ajustes: { ...NUEVO.ajustes, ...d.ajustes } }))); } catch { /* datos dañados: empieza de cero */ }
   return conAvatar(structuredClone(NUEVO));
 }
 // Quien ya entrenaba antes de que hubiera avatar recibe las monedas de esas sesiones
 function conAvatar(d) { d.avatar ||= AV.estrenar(d.historial); return d; }
+// Los hombres que nunca eligieron zona pasan al enfoque atlético. A quien eligió una, o va a mitad del reto, se le pregunta en Hoy
+function conAtleta(d) {
+  const p = d.perfil; if (!p) return d;
+  if (p.enfoque === 'atleta' && p.genero !== 'hombre') p.enfoque = 'equilibrado';
+  if (p.genero === 'hombre' && p.enfoque !== 'atleta' && !p.enfoqueElegido && !p.reto && !d.activa) { p.enfoque = 'atleta'; d.ajustes.atleta = 'nuevo'; }
+  return d;
+}
 // El plan calcula los pesos con el último peso corporal registrado
 function conKg(d) { if (d.perfil && d.pesos?.length) d.perfil.kg = d.pesos.at(-1).kg; return d; }
 function guardar() {
@@ -143,7 +150,7 @@ const PASOS = [
     <p>Responde unas preguntas y armo tu plan. Todo queda en tu celular y funciona sin internet.</p>
     <label class="campo">¿Cómo te llamas?<input id="nombre" maxlength="24" autocomplete="given-name" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>`,
   p => `<h1>Tu plan, a tu medida</h1><p>Tu género ajusta los pesos para empezar y te propone una zona. Puedes cambiarla.</p>${opciones(p, 'genero', I.GENEROS)}
-    <h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.ENFOQUES)}`,
+    <h2 class="sub">¿Qué zona quieres trabajar más?</h2>${opciones(p, 'enfoque', I.enfoquesPara(p.genero))}`,
   p => `<h1>¿Cuánto mides y cuánto pesas?</h1><p>Con esto calculo cuánto peso cargar en cada ejercicio para empezar. Se guarda solo en tu celular.</p>${selUnidad()}${camposCuerpo(p)}
     <p class="nota">El cálculo es prudente a propósito. Si tienes más de 60 años o vuelves después de mucho tiempo, empieza con la mitad.</p><button class="enlace" data-a="sinMedidas">No lo sé ahora</button>`,
   p => `<h1>¿Qué buscas?</h1><p>Define las repeticiones, los descansos y el cardio.</p>${opciones(p, 'objetivo', I.OBJETIVOS)}`,
@@ -357,6 +364,7 @@ function verHoy() {
   ${semana()}
   <button class="btn suave ver-semana" data-a="verSemana">Ver qué toca cada día</button>
   ${cuerpoHoy()}
+  ${bloqueAtleta()}
   ${tarjetaAvatar()}
   ${bloqueReto()}
   ${faltaCuerpo() && !S.ajustes.sinCuerpo && p.genero ? `<section class="caja"><h2>¿Cuánto debes cargar?</h2><p>Dime tu altura y tu peso, y calculo con cuánto empezar en cada ejercicio. Los que ya registraste no cambian.</p>${formCuerpo('Calcular mis pesos')}<button class="enlace" data-a="despuesCuerpo">Ahora no</button></section>` : ''}
@@ -377,6 +385,31 @@ function verHoy() {
   <div class="rapidas">${Object.entries(I.RAPIDAS).map(([k, r]) => `<button data-a="rapida" data-v="${k}"><b>${r.n}</b><small>${r.d}</small></button>`).join('')}</div>
   ${bloqueInstalar()}
   ${S.activa ? '' : `<div class="accion"><button class="btn grande" data-a="empezar">${toca && !ya ? 'Empezar entrenamiento' : 'Entrenar de todos modos'}</button></div>`}`;
+}
+
+/* ---------- cuerpo atlético en V (solo hombres) ---------- */
+function bloqueAtleta() {
+  const p = S.perfil; if (p.genero !== 'hombre' || p.alerta) return '';
+  if (!I.esAtleta(p)) return S.ajustes.atleta === 'no' ? '' : `<section class="caja"><h2>Nuevo: cuerpo atlético en V</h2><p>Hombros anchos, espalda en V, pecho alto, brazos y abdomen marcado. Cambia los ejercicios de tu plan; tus registros${p.reto ? ', tu reto' : ''} y tus monedas siguen igual.</p><div class="pila"><button class="btn" data-a="usarAtleta">Usar este enfoque</button><button class="btn texto" data-a="sinAtleta">Seguir con ${esc(I.ENFOQUES[p.enfoque || 'equilibrado'].n.toLowerCase())}</button></div></section>`;
+  const w = datosCuerpo().w, plan = I.planAtleta(p, lugarHoy(), S.indice);
+  return `<section class="caja atleta"><h2>Tu meta: cuerpo atlético en V</h2>${S.ajustes.atleta === 'nuevo' ? '<p>Tu plan ahora apunta a esta meta. Tus registros siguen igual.</p>' : ''}
+    <ul>${Object.entries(I.PARTES_ATLETA).map(([k, x]) => { const s = Math.round(x.z.reduce((a, z) => a + w[z].series, 0)), m = plan[k].series; return `<li><b>${x.n}</b><i><u style="width:${Math.min(100, s / m * 100)}%"></u></i><span>${s} de ${m}</span></li>`; }).join('')}</ul>
+    <p>Series de esta semana. Si un músculo solo ayuda, la serie cuenta la mitad.</p><button class="btn suave" data-a="verAtleta">Cómo se logra</button></section>`;
+}
+function verAtleta() {
+  const p = S.perfil, plan = I.planAtleta(p, lugarHoy(), S.indice), kg = p.kg, menor = p.edad > 0 && p.edad < 18, meta = p.altura && kg && !menor ? I.metaSugerida(p) : '';
+  const forma = { nivel: { del: 1, dor: 0.95, tra: 0.6, pec: 0.85, bic: 0.9, tri: 0.9, ant: 0.6, abd: 1, obl: 0.8, cua: 0.5, isq: 0.5, glu: 0.4, gem: 0.5 }, mus: { del: 1, dor: 1, pec: 1, bic: 2, tri: 2, abd: 2, obl: 2 } };
+  hoja(`<h2>Cómo se logra un cuerpo atlético en V</h2><p>Se construye con tres cosas: más músculo arriba, abdomen fuerte y poca grasa.</p>
+    ${puedeGirar() ? `<div class="cuadros">${[['Por delante', 80], ['Por detrás', -95]].map(([t, yaw]) => `<figure>${persona({ ...forma, yaw, asp: 0.72 })}<figcaption>${t}</figcaption></figure>`).join('')}</div><ul class="leyenda"><li class="pri">Lo que da la forma</li><li class="ayu">Lo que la completa</li></ul>` : ''}
+    <h3>Tus ejercicios para lograrlo</h3><p>Salen de tu plan ${lugarHoy() === 'gym' ? 'del gym' : 'de casa'}. Toca una parte para verlos.</p>
+    ${Object.entries(I.PARTES_ATLETA).map(([k, x]) => `<details class="plegable"><summary>${x.n}, ${plan[k].series} series por semana</summary><p>${x.d}</p><ul class="lista">${plan[k].ids.map(id => `<li><button class="fila" data-a="detalle" data-v="${id}"><span class="mini">${figura(POR_ID[id].anim, { sec: POR_ID[id].sec })}</span><span class="txt"><b>${esc(POR_ID[id].n)}</b></span></button></li>`).join('')}</ul></details>`).join('')}
+    <h3>Las piernas también</h3><p>Siguen en tu plan. Sin ellas el cuerpo se ve disparejo y pierdes fuerza.</p>
+    <h3>Que se marque</h3><p>${menor ? 'A tu edad no hagas dietas para bajar de peso. Come variado, con proteína en cada comida, y deja que el entrenamiento haga su trabajo.'
+    : { subir: 'Por tu altura y tu peso, primero te conviene ganar músculo: come un poco más de lo que gastas. Bajar grasa ahora te dejaría delgado, sin forma.', ambas: 'Por tu altura y tu peso, te conviene ganar músculo y bajar cintura a la vez: come casi lo mismo que gastas, con más proteína.', marcar: 'Por tu altura y tu peso, primero te conviene bajar grasa comiendo un poco menos, sin dejar las pesas ni la proteína.' }[meta] || 'Los abdominales aparecen cuando baja la grasa de todo el cuerpo. Pon tu altura y tu peso en Perfil y te digo qué te conviene primero.'}</p>
+    ${kg && !menor ? `<p>Tu proteína: de ${Math.round(kg * 1.6)} a ${Math.round(kg * 2.2)} g al día. ` : '<p>'}Hacer muchos abdominales no quita la grasa de la barriga. Eso lo hace la comida.</p>
+    <h3>Cuánto demora</h3><p>En 3 meses constantes ya se nota: más fuerza y, si recién empiezas, cerca de 1 o 2 kilos de músculo. Un cuerpo muy marcado suele tomar años, y tu forma de huesos también influye. Compárate contigo, no con una foto.</p>
+    <div class="pila">${menor ? '' : `<button class="btn" data-a="verReto">${p.reto ? 'Ver mi reto de 3 meses' : 'Ver el reto de 3 meses'}</button>`}<button class="btn suave" data-a="verSemana">Ver qué toca cada día</button></div>
+    <p class="nota">Es una guía para adultos sanos. Si tienes una condición médica, habla antes con tu médico.</p>`);
 }
 
 /* ---------- ganar músculo ---------- */
@@ -921,7 +954,7 @@ function verPerfil() {
   ${tarjetaAvatar()}
   ${p.alerta ? '' : `<section class="caja"><h2>Reto de 3 meses</h2><p>${p.reto ? (I.retoTerminado(p) ? 'Terminado.' : `Vas en la semana ${I.semanaReto(p)} de 12.`) : 'Entrenamiento por etapas, comida, hábitos y medidas durante 12 semanas.'}</p><button class="btn suave" data-a="verReto">${p.reto ? 'Ver mi reto' : 'Ver el reto'}</button></section>`}
   ${sec('Altura y peso', `<p>Con esto calculo el peso para empezar cada ejercicio nuevo. En los que ya registraste, mandan tus repeticiones.</p>${formCuerpo('Guardar')}`)}
-  ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.ENFOQUES)}`)}
+  ${sec('Género y zona a priorizar', `<p>El género ajusta los pesos para empezar. La zona cambia qué ejercicios se repiten más.</p>${opciones(p, 'genero', I.GENEROS)}<h3>Zona a priorizar</h3>${opciones({ enfoque: 'equilibrado', ...p }, 'enfoque', I.enfoquesPara(p.genero))}`)}
   ${sec('Objetivo', opciones(p, 'objetivo', I.OBJETIVOS))}${sec('Experiencia', opciones(p, 'nivel', I.NIVELES))}
   ${sec('Días y tiempo', `<p>${textoDias(p.dias.length, p)}</p>${selDias(p)}<h3>Minutos por sesión</h3>${selMin(p.minutos)}<h3>Lo que harás cada día</h3><p>Toca un día para ver sus ejercicios.</p>${htmlAgenda(p)}`)}
   ${sec('Equipo en casa', opciones(p, 'equipo', equipoCasa(), true))}${sec('Zonas que cuidar', opciones(p, 'molestias', I.MOLESTIAS, true))}
@@ -963,7 +996,7 @@ function validar(d) {
   if (!p || !I.OBJETIVOS[p.objetivo] || !I.NIVELES[p.nivel] || !Array.isArray(d.historial) || !Array.isArray(p.dias) || !p.dias.length) return null;
   const lista = (a, ok) => Array.isArray(a) ? a.filter(ok) : [];
   return { ...structuredClone(NUEVO),
-    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.ENFOQUES, p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.edad) && p.edad >= 14 && p.edad <= 90 ? { edad: p.edad } : {}), ...(retoValido(p.reto) ? { reto: retoValido(p.reto) } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
+    perfil: { ...borrador, nombre: String(p.nombre || '').slice(0, 24), genero: Object.hasOwn(I.GENEROS, p.genero) ? p.genero : undefined, enfoque: Object.hasOwn(I.enfoquesPara(p.genero), p.enfoque) ? p.enfoque : 'equilibrado', enfoqueElegido: !!p.enfoqueElegido, objetivo: p.objetivo, nivel: +p.nivel, dias: lista(p.dias, x => ORDEN.includes(x)), lugar: LUGARES[p.lugar] ? p.lugar : 'ambos', minutos: [20, 30, 45, 60, 75].includes(p.minutos) ? p.minutos : 45, equipo: lista(p.equipo, x => EQUIPO_CASA.includes(x)), molestias: lista(p.molestias, x => I.MOLESTIAS[x]), alerta: !!p.alerta, vetados: lista(p.vetados, x => POR_ID[x]), cambios: Object.fromEntries(Object.entries(p.cambios || {}).filter(([, v]) => POR_ID[v])), inicio: n(p.inicio) ? p.inicio : Date.now(), ...(n(p.pesoBarra) ? { pesoBarra: p.pesoBarra } : {}), ...(n(p.edad) && p.edad >= 14 && p.edad <= 90 ? { edad: p.edad } : {}), ...(retoValido(p.reto) ? { reto: retoValido(p.reto) } : {}), ...(n(p.altura) && p.altura >= 120 && p.altura <= 230 ? { altura: p.altura } : {}) },
     historial: d.historial.filter(h => n(h?.id) && n(h.fecha) && Array.isArray(h.items)).map(h => ({ id: h.id, fecha: h.fecha, nombre: String(h.nombre || 'Sesión').slice(0, 60), clave: String(h.clave || ''), lugar: h.lugar === 'gym' ? 'gym' : 'casa', rapida: !!h.rapida, descarga: !!h.descarga, min: n(h.min) ? h.min : 0, ...(n(h.monedas) ? { monedas: Math.max(0, Math.round(h.monedas)) } : {}), ...(h.sem ? { sem: true } : {}),
       items: h.items.filter(i => POR_ID[i?.id] && Array.isArray(i.logs)).map(i => ({ id: i.id, sets: n(i.sets) ? i.sets : 1, seg: n(i.seg) ? i.seg : 0, esfuerzo: ['facil', 'bien', 'duro'].includes(i.esfuerzo) ? i.esfuerzo : undefined, logs: i.logs.filter(l => n(l?.r) || n(l?.s)).map(l => n(l.s) ? { s: l.s } : { w: n(l.w) ? l.w : 0, r: l.r }) })).filter(i => i.logs.length) })),
     pesos: lista(d.pesos, x => n(x?.t) && n(x.kg)), indice: n(d.indice) ? Math.max(0, Math.floor(d.indice)) : 0, rapidas: n(d.rapidas) ? d.rapidas : 0, avatar: AV.validar(d.avatar),
@@ -998,6 +1031,9 @@ const ACC = {
   cerrar: () => cerrarHoja(),
   lento: (d, b) => { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); b.textContent = si ? 'Ver a velocidad normal' : 'Ver en cámara lenta'; ponerLento(si); },
   verDe: (d, b) => verDe(b),
+  verAtleta: () => { if (S.ajustes.atleta === 'nuevo') { delete S.ajustes.atleta; guardar(); } verAtleta(); },
+  usarAtleta: () => { Object.assign(S.perfil, { enfoque: 'atleta', enfoqueElegido: true }); delete S.ajustes.atleta; guardar(); pintar(true); aviso('Listo. Tu plan ya apunta a un cuerpo atlético en V.'); },
+  sinAtleta: () => { S.ajustes.atleta = 'no'; guardar(); pintar(); aviso('Puedes elegirlo cuando quieras en Perfil.'); },
   confirmado: () => { const f = pendiente; pendiente = null; cerrarHoja(); f?.(); },
   // bienvenida
   sigue: () => {
@@ -1045,6 +1081,7 @@ const ACC = {
     const p = S.perfil || borrador, c = d.c; let v = ['nivel', 'minutos', 'dias'].includes(c) ? +d.v : d.v;
     if (d.m) { const l = p[c]; if (c === 'dias' && l.includes(v) && l.length === 1) return aviso('Deja al menos un día.'); p[c] = l.includes(v) ? l.filter(x => x !== v) : [...l, v]; } else p[c] = v;
     if (c === 'enfoque') p.enfoqueElegido = true;
+    if (c === 'genero' && !Object.hasOwn(I.enfoquesPara(v), p.enfoque)) p.enfoqueElegido = false; // ese enfoque es solo para hombres
     if (c === 'genero' && !p.enfoqueElegido) p.enfoque = I.GENEROS[v].enfoque; // solo propone: respeta la zona que ya eligió
     if (c === 'genero' && S.perfil && vista === 'hoy') aviso(`Listo. Zona con más trabajo: ${I.ENFOQUES[p.enfoque || 'equilibrado'].n}. Puedes cambiarla en Perfil.`);
     if (S.perfil) guardar();
